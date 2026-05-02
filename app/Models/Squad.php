@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Squad extends Model
+{
+    use HasFactory;
+
+    // Que columnas se pueden rellenar desde un form web -MB
+    protected $fillable = [
+        'leader_user_id',
+        'squad_name',
+        'specialty',
+        'reputation_score',
+    ];
+
+    // Error update_at, cuando cree la columna, lo quitamos -MB
+    const UPDATED_AT = null;
+
+    /**
+     * Relación: Un Squad pertenece a un Líder (que es un Usuario)
+     * Busca la columna 'leader_user_id' en la tabla squads y la conecta con 'id' de users.
+     */
+    public function leader(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'leader_user_id');
+    }
+
+    public function members(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class);
+    }
+}
