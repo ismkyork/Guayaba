@@ -13,12 +13,13 @@ return new class extends Migration
 {
     Schema::create('users', function (Blueprint $table) {
         $table->id();
-        $table->string('name'); //[cite: 2]
-        $table->string('last_name'); //[cite: 2]
-        $table->string('email')->unique(); //[cite: 2]
-        $table->string('password'); //[cite: 2]
-        $table->boolean('kyc_verified')->default(false); // tinyint(1)[cite: 2]
-        $table->timestamp('created_at')->nullable(); // Tu SQL solo tiene created_at[cite: 2]
+        $table->string('name'); 
+        $table->string('last_name'); 
+        $table->string('email')->unique(); 
+        $table->string('password'); 
+        $table->boolean('kyc_verified')->default(false); 
+        $table->foreignId('role_id')->constrained('roles')->onDelete('cascade');
+        $table->timestamps();
     });
 }
 
