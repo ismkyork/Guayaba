@@ -12,13 +12,21 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['name', 'last_name', 'email', 'password', 'kyc_verified'])]
 
 #[Hidden(['password'])]
 class User extends Authenticatable
 {
     use HasFactory, Notifiable;
-
+    
+    protected $fillable = [
+        'name',
+        'last_name', 
+        'email',
+        'password',
+        'kyc_verified',
+        'role_id',
+    ];
+    
     protected function casts(): array
     {
         return [
