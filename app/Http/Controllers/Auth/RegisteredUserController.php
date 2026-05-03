@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+// Importaciones necesarias
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RegisterRequest;
 use App\Models\User;
@@ -13,10 +14,11 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
+// Maneja el flujo de registro de usuarios
 class RegisteredUserController extends Controller
 {
     /**
-     * Display the registration view.
+     * Muestra el formulario de registro
      */
     public function create(): Response
     {
@@ -24,24 +26,27 @@ class RegisteredUserController extends Controller
     }
 
     /**
-     * Handle an incoming registration request.
+     * Procesa el formulario de registro
      *
      * @throws ValidationException
      */
     public function store(RegisterRequest $request): RedirectResponse
-    {
+
+    {   //Array con los datos válidados
         $data = $request->validated();
         
-
+        // Creación del usuario
         $user = User::create([
             'name' => $data['name'],
             'last_name' => $data['last_name'],
             'email' => $data['email'],
-            'password' => Hash::make($data['password']),
+            'password' => Hash::make($data['password']), //Contraseña encriptada
         ]);
 
+        //Evento de Laravel
         event(new Registered($user));
 
+        // Usario recien registrado entra directamente
         Auth::login($user);
 
         return redirect(route('dashboard', absolute: false));
