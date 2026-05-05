@@ -30,6 +30,7 @@ class RegisteredUserController extends Controller
      *
      * @throws ValidationException
      */
+    // Cambio de párametro original por clase personalizada RegisterRequest
     public function store(RegisterRequest $request): RedirectResponse
 
     {   //Array con los datos válidados
@@ -41,6 +42,7 @@ class RegisteredUserController extends Controller
             'last_name' => $data['last_name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']), //Contraseña encriptada
+            'role_id' => 3, // Por los momentos está fijo en ese rol
         ]);
 
         //Evento de Laravel

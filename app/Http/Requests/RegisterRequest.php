@@ -29,14 +29,8 @@ class RegisterRequest extends FormRequest
             'name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email',
-            //Reglas de seguridad
-            'password' => [
-                'required',
-                'confirmed',
-                Password::min(8) //Mínimo 8 caracteres
-                ->mixedCase() //Mayúscula y minúscula
-                ->numbers()  // Por lo menos 1 número
-                ->symbols()], //Por lo menos 1 simbolo
+            //Reglas de seguridad, las hereda del archivo global del sistema
+            'password' => ['required','confirmed', \Illuminate\Validation\Rules\Password::defaults()],
         ];
     }
 

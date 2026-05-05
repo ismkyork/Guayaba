@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Auth;
 
+//Importaciones necesarias
+use App\Models\User;
 use App\Http\Controllers\Controller;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
@@ -28,7 +30,7 @@ class NewPasswordController extends Controller
     }
 
     /**
-     * Handle an incoming new password request.
+     * Sistema de olvido su contraseña.
      *
      * @throws ValidationException
      */
@@ -37,7 +39,16 @@ class NewPasswordController extends Controller
         $request->validate([
             'token' => 'required',
             'email' => 'required|email',
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            // La validación de la contraseña asume las reglas globales
+            'password' => ['required', 'confirmed', Password::defaults(),
+                function ($attribute, $value, $fail) use ($request){
+                    $user = User::where('email', $request->email)->first();
+
+                    if ($user && Hash::check($value, $user->password)){
+                        $fail('La contraseña no puede ser la misma que la actual');
+                    }
+                }
+            ]
         ]);
 
         // Here we will attempt to reset the user's password. If it is successful we
