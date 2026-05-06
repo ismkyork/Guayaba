@@ -18,5 +18,6 @@ return [
     'throttled' => 'Por favor espera antes de intentar de nuevo.',
     'token' => 'El token de restablecimiento de contraseña es inválido.',
     'user' => "No podemos encontrar un usuario con esa dirección de correo electrónico.",
+    'same_password' => 'La contraseña no puede ser la misma que la actual.',
 
 ];
