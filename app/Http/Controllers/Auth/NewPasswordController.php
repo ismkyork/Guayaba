@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Auth;
 
+//Importaciones necesarias
+use App\Models\User;
 use App\Http\Controllers\Controller;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +19,7 @@ use Inertia\Response;
 class NewPasswordController extends Controller
 {
     /**
-     * Display the password reset view.
+     * Vista de restablecimiento de contraseña.
      */
     public function create(Request $request): Response
     {
@@ -28,21 +30,30 @@ class NewPasswordController extends Controller
     }
 
     /**
-     * Handle an incoming new password request.
+     * Procesa la solicitud de restablecimiento de contraseña y actualiza la credencial
      *
      * @throws ValidationException
      */
     public function store(Request $request): RedirectResponse
     {
+        // Válida que el token, el correo y la nueva contraseña cumplan con las reglas de seguridad
         $request->validate([
             'token' => 'required',
             'email' => 'required|email',
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            // La validación de la contraseña asume las reglas globales
+            'password' => ['required', 'confirmed', \Illuminate\Validation\Rules\Password::defaults(),
+                function ($attribute, $value, $fail) use ($request){
+                    $user = User::where('email', $request->email)->first();
+
+                    // Si la nueva credencial es igual que la anterior lanza un error
+                    if ($user && Hash::check($value, $user->password)){
+                        $fail(__('passwords.same_password'));
+                    }
+                }
+            ]
         ]);
 
-        // Here we will attempt to reset the user's password. If it is successful we
-        // will update the password on an actual user model and persist it to the
-        // database. Otherwise we will parse the error and return the response.
+        // Ejecuta el restablecimiento de la credencial y dispara el evento
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function ($user) use ($request) {
@@ -55,13 +66,11 @@ class NewPasswordController extends Controller
             }
         );
 
-        // If the password was successfully reset, we will redirect the user back to
-        // the application's home authenticated view. If there is an error we can
-        // redirect them back to where they came from with their error message.
+        // Si se cumple con éxito redirige al login con mensaje de estado 
         if ($status == Password::PASSWORD_RESET) {
             return redirect()->route('login')->with('status', __($status));
         }
-
+        // de lo contrario manda un error de validación
         throw ValidationException::withMessages([
             'email' => [trans($status)],
         ]);

@@ -30,9 +30,10 @@ class RegisteredUserController extends Controller
      *
      * @throws ValidationException
      */
+    // Cambio de parámetro original por clase personalizada RegisterRequest
     public function store(RegisterRequest $request): RedirectResponse
 
-    {   //Array con los datos válidados
+    {   //Array con los datos validados
         $data = $request->validated();
         
         // Creación del usuario
@@ -41,9 +42,10 @@ class RegisteredUserController extends Controller
             'last_name' => $data['last_name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']), //Contraseña encriptada
+            'role_id' => 3, // Por los momentos está fijo en ese rol
         ]);
 
-        //Evento de Laravel
+        //Evento que envía el email
         event(new Registered($user));
 
         // Usario recien registrado entra directamente
