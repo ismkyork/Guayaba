@@ -25,3 +25,10 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+
+Route::get('/kyc/verify', function () {
+    // La ruta apunta exactamente a la carpeta donde guardaste tu Verify.vue
+    return Inertia::render('Auth/Kyc/Verify'); 
+})->middleware(['auth', 'verified'])->name('kyc.verify');
+
