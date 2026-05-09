@@ -12,6 +12,7 @@ const form = useForm({
     email: '',
     password: '',
     password_confirmation: '',
+    role_id: 3, // Por defecto Cliente (rol 3)
 });
 
 const submit = () => {
@@ -105,6 +106,23 @@ const submit = () => {
                     class="mt-2"
                     :message="form.errors.password_confirmation"
                 />
+            </div>
+
+            <!-- Campo de selección de roles -->
+            <div class="mt-4">
+                <InputLabel for="role" value="Role" />
+
+                <select
+                    id="role"
+                    v-model="form.role_id"
+                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                    required
+                >
+                    <option value="3">Client</option>
+                    <option value="2">Squad User</option>
+                </select>
+
+                <InputError class="mt-2" :message="form.errors.role_id" />
             </div>
 
             <div class="mt-4 flex items-center justify-end">
