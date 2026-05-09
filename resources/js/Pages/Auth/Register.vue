@@ -118,8 +118,8 @@ const submit = () => {
                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                     required
                 >
-                    <option value="3">Client</option>
-                    <option value="2">Squad User</option>
+                    <option value="2">Client</option>
+                    <option value="3">Squad User</option>
                 </select>
 
                 <InputError class="mt-2" :message="form.errors.role_id" />

@@ -31,6 +31,8 @@ class RegisterRequest extends FormRequest
             'email' => 'required|string|email|max:255|unique:users,email',
             //Reglas de seguridad, las hereda del archivo global del sistema
             'password' => ['required','confirmed', \Illuminate\Validation\Rules\Password::defaults()],
+            // Solo permite registro de clientes o miembros de squad
+            'role_id' => ['required', 'integer', 'in:2,3'], 
         ];
     }
 

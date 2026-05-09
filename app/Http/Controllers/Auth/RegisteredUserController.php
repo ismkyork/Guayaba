@@ -42,7 +42,7 @@ class RegisteredUserController extends Controller
             'last_name' => $data['last_name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']), //Contraseña encriptada
-            'role_id' => 3, // Por los momentos está fijo en ese rol
+            'role_id' => $data['role_id'], 
         ]);
 
         //Evento que envía el email
