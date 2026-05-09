@@ -10,7 +10,7 @@ use Illuminate\Validation\Rules\Password;
 class AppServiceProvider extends ServiceProvider
 {
     /**
-     *  Inicializa servicios globales.
+     *  Inicializa los servicios globales.
      */
     public function boot(): void
     {

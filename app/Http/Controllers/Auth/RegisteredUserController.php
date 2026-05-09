@@ -48,7 +48,7 @@ class RegisteredUserController extends Controller
         //Evento que envía el email
         event(new Registered($user));
 
-        // Usario recien registrado entra directamente
+        // Usuario recien registrado entra directamente
         Auth::login($user);
 
         return redirect(route('dashboard', absolute: false));
