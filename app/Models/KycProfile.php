@@ -15,5 +15,6 @@ class KycProfile extends Model
         'document_type',
         'document_number',
         'document_photo_path',
-    ];
+        'face_photo_path',
+        ];
 }

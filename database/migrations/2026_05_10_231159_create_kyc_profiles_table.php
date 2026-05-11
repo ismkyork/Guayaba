@@ -25,6 +25,7 @@ return new class extends Migration
             $table->string('document_type'); // Tipo (Cédula, Pasaporte, etc)
             $table->string('document_number'); // Número de documento
             $table->string('document_photo_path'); // Ruta de la foto del documento
+            $table->string('face_photo_path'); // Ruta de la foto de la cara
             
             $table->timestamps();
         });
