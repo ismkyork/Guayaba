@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Laravel\Sanctum\HasApiTokens; //IMPORTAR SANCTUM AQUÍ
 
 
 #[Hidden(['password'])]
@@ -19,7 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 // verificación de email obligatoria (MustVerifyEmail)
 class User extends Authenticatable implements MustVerifyEmail
 {
-    use HasFactory, Notifiable;
+    // 2. AÑADIR HasApiTokens AL INICIO DE ESTA LÍNEA
+    use HasApiTokens, HasFactory, Notifiable;
 
     
 
