@@ -13,12 +13,12 @@ return new class extends Migration
 {
     Schema::create('clients', function (Blueprint $table) {
         $table->id();
-        $table->foreignId('user_id')->constrained('users')->cascadeOnDelete(); //[cite: 2]
-        $table->enum('client_type', ['individual', 'company'])->default('individual'); //[cite: 2]
-        $table->string('company_name')->nullable(); //[cite: 2]
-        $table->string('industry')->nullable(); //[cite: 2]
-        $table->text('description')->nullable(); //[cite: 2]
-        $table->timestamp('created_at')->nullable(); //[cite: 2]
+        $table->foreignId('user_id')->constrained('users')->cascadeOnDelete(); 
+        $table->enum('client_type', ['individual', 'company'])->default('individual'); 
+        $table->string('company_name')->nullable(); 
+        $table->string('industry')->nullable(); 
+        $table->text('description')->nullable(); 
+        $table->timestamps();
     });
 }
 

@@ -13,11 +13,11 @@ return new class extends Migration
 {
     Schema::create('squads', function (Blueprint $table) {
         $table->id();
-        $table->foreignId('leader_user_id')->constrained('users')->cascadeOnDelete(); //[cite: 2]
-        $table->string('squad_name'); //[cite: 2]
-        $table->string('specialty'); //[cite: 2]
-        $table->decimal('reputation_score', 3, 2)->default(0.00); //[cite: 2]
-        $table->timestamp('created_at')->nullable(); //[cite: 2]
+        $table->foreignId('leader_user_id')->constrained('users')->cascadeOnDelete(); 
+        $table->string('squad_name'); 
+        $table->string('specialty'); 
+        $table->decimal('reputation_score', 3, 2)->default(0.00); 
+        $table->timestamps();
     });
 }
 
