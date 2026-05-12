@@ -22,7 +22,7 @@ return new class extends Migration
             $table->string('postal_code')->nullable(); // Código postal (Opcional)
 
             // Datos del documento
-            $table->enum('document_type', ['cedula_v', 'cedula_e', 'pasaporte', 'licencia']);
+            $table->enum('document_type', ['cedula_v', 'cedula_e', 'passport', 'license']);
             $table->string('document_number'); // Número de documento
             $table->string('document_photo_path'); // Ruta de la foto del documento
             $table->string('face_photo_path'); // Ruta de la foto de la cara
