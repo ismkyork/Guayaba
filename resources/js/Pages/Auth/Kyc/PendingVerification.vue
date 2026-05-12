@@ -43,19 +43,6 @@ onUnmounted(() => {
             {{ countdown }} segundos
         </p>
 
-        <!-- Caja del Código QR -->
-        <div class="w-full bg-[#181a20] border border-gray-700 rounded-xl p-5 flex items-center justify-start gap-5 mb-8">
-            <!-- QR Simulado en SVG -->
-            <div class="bg-white p-2 rounded-lg shrink-0">
-                <svg class="w-16 h-16" viewBox="0 0 24 24" fill="black">
-                    <path d="M3 3h6v6H3V3zm2 2v2h2V5H5zm8-2h6v6h-6V3zm2 2v2h2V5h-2zM3 15h6v6H3v-6zm2 2v2h2v-2H5zm13-2h-2v2h2v-2zm-2 2h-2v2h2v-2zm2 2h-2v2h2v-2zm-4-4h-2v2h2v-2zm-2 4h-2v2h2v-2zm-2-2h-2v2h2v-2zm0-4h-2v2h2v-2zm-2 2h-2v2h2v-2zM15 3h-2v2h2V3zm0 4h-2v2h2V7zm-2 2h-2v2h2V9zm0 4h-2v2h2v-2z"/>
-                </svg>
-            </div>
-            <div class="text-left">
-                <h3 class="text-white font-bold text-sm mb-1">Escanea el código QR y abre la App.</h3>
-                <p class="text-gray-500 text-xs">Admitimos sistemas operativos iOS y Android</p>
-            </div>
-        </div>
 
         <!-- Botón Volver al inicio -->
         <Link 

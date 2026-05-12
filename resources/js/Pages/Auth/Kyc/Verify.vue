@@ -1,32 +1,61 @@
 <script setup>
 import { ref } from 'vue';
-import { Head, usePage, Link } from '@inertiajs/vue3';
+import { Head, usePage, Link, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PersonalInfo from './PersonalInfo.vue'; 
 import AddressInfo from './AddressInfo.vue';
 import DocumentVerification from './DocumentVerification.vue';
+import UploadDocuments from './UploadDocuments.vue';
 import PendingVerification from './PendingVerification.vue';
 
 const user = usePage().props.auth.user;
 const currentStep = ref(1);
 
-const form = ref({
+// Usamos useForm para habilitar el envío automático de datos e imágenes a Laravel
+const form = useForm({
+    // Variables visuales (no se envían directamente, se usan para lógica o cálculo)
     country: 'Venezuela',
     termsAccepted: false,
-    nationality: 'Venezuela',
     hasDni: true,
     firstName: user.name || '',
     lastName: user.last_name || '',
     dobYear: '',
     dobMonth: '',
     dobDay: '',
-    address: '',
+
+    // Variables EXACTAS para tu base de datos (KycProfile)
+    birth_date: '',
+    domicile: '',
     city: '',
-    postalCode: ''
+    postal_code: '',
+    document_type: 'Cédula de Identidad (V)', // <-- CORRECCIÓN: Debe coincidir con tu ENUM de MySQL
+    document_number: '', // <-- CORRECCIÓN: Lo dejamos vacío desde el inicio
+    document_file: null,         // Archivo de la cédula
+    face_photo: null             // Archivo de la selfie
 });
 
 const nextStep = () => currentStep.value++;
 const prevStep = () => currentStep.value--;
+
+// Función que empaqueta y envía los datos al backend
+const submitKyc = () => {
+    // 1. Armamos la fecha protegiendo las variables con String()
+    form.birth_date = `${form.dobYear}-${String(form.dobMonth).padStart(2, '0')}-${String(form.dobDay).padStart(2, '0')}`;
+    
+    // 2. Enviamos la petición POST
+    form.post(route('kyc.store'), {
+        preserveScroll: true,
+        preserveState: true, // <-- CORRECCIÓN: ¡ESTO ES VITAL PARA QUE AVANCE AL PASO 6!
+        onSuccess: () => {
+            // Si todo sale perfecto, pasamos al reloj de arena
+            currentStep.value = 6; 
+        },
+        onError: (errors) => {
+            // Esto mostrará en pantalla exactamente qué campo falló
+            alert("Laravel rechazó estos campos:\n\n" + JSON.stringify(errors, null, 2));
+        }
+    });
+};
 </script>
 
 <template>
@@ -36,14 +65,9 @@ const prevStep = () => currentStep.value--;
         <div class="py-12 bg-[#0b0e14] min-h-screen flex justify-center items-start pt-20">
             <div class="max-w-md w-full px-6">
                 
-                <!-- ========================================== -->
-                <!-- HEADER GLOBAL (Atrás + Dashboard + Barra)  -->
-                <!-- ========================================== -->
-                <div v-if="currentStep < 5" class="mb-8">
-                    <!-- Botones superiores -->
+                <div v-if="currentStep < 6" class="mb-8">
                     <div class="flex items-center justify-between mb-4 h-6">
                         
-                        <!-- Botón Atrás (Alineado a la izquierda) -->
                         <button 
                             v-if="currentStep > 1" 
                             @click="prevStep" 
@@ -51,10 +75,7 @@ const prevStep = () => currentStep.value--;
                         >
                             <i class="fa-solid fa-arrow-left mr-2"></i> Atrás
                         </button>
-                        <div v-else></div> <!-- Espaciador para mantener el botón de salir a la derecha en el paso 1 -->
-
-                        <!-- Botón Salir al Dashboard (Alineado a la derecha) -->
-                        <Link 
+                        <div v-else></div> <Link 
                             :href="route('dashboard')"
                             class="text-gray-500 hover:text-red-500 transition-colors text-sm font-medium flex items-center"
                         >
@@ -62,16 +83,14 @@ const prevStep = () => currentStep.value--;
                         </Link>
                     </div>
                     
-                    <!-- Barra de progreso animada -->
                     <div class="w-full bg-[#1e2329] h-1.5 rounded-full overflow-hidden">
                         <div 
                             class="bg-red-600 h-full rounded-full transition-all duration-500 ease-out"
-                            :style="{ width: (currentStep / 5) * 100 + '%' }"
+                            :style="{ width: (currentStep / 6) * 100 + '%' }"
                         ></div>
                     </div>
                 </div>
 
-                <!-- PASO 1: TÉRMINOS Y CONDICIONES -->
                 <div v-if="currentStep === 1" class="animate-fade-in">
                     <h1 class="text-3xl font-bold text-white mb-8">Verifiquemos tu cuenta</h1>
 
@@ -115,17 +134,15 @@ const prevStep = () => currentStep.value--;
                     </button>
                 </div>
 
-                <!-- PASO 2: INFORMACIÓN PERSONAL -->
                 <PersonalInfo v-if="currentStep === 2" v-model="form" @next="nextStep" />
 
-                <!-- PASO 3: DOMICILIO -->
                 <AddressInfo v-if="currentStep === 3" v-model="form" @next="nextStep" />
 
-                <!-- PASO 4: VERIFICACIÓN DE DOCUMENTOS -->
                 <DocumentVerification v-if="currentStep === 4" @next="nextStep" />
 
-                <!-- PASO 5: ESPERANDO VERIFICACIÓN -->
-                <PendingVerification v-if="currentStep === 5" />
+                <UploadDocuments v-if="currentStep === 5" v-model="form" @next="submitKyc" />
+
+                <PendingVerification v-if="currentStep === 6" />
 
             </div>
         </div>

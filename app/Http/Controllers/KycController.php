@@ -13,15 +13,22 @@ class KycController extends Controller
     {
         $user = $request->user();
 
-        // 1. Guardar el archivo físicamente en el servidor
+        // 1. Guardar la Cédula físicamente
         $rutaArchivo = null;
         if ($request->hasFile('document_file')) {
             $archivo = $request->file('document_file');
-            $rutaArchivo = $archivo->store('kyc_documents', 'local'); 
+            $rutaArchivo = $archivo->store('kyc_documents', 'local');
         }
 
-        // 2. Guardar los datos en la NUEVA tabla kyc_profiles (Inserción)
-        // 2. Guardar los datos en la NUEVA tabla kyc_profiles (Inserción)
+        // --- NUEVO: Guardar la Selfie físicamente ---
+        $rutaRostro = null;
+        if ($request->hasFile('face_photo')) {
+            $rostro = $request->file('face_photo');
+            $rutaRostro = $rostro->store('kyc_faces', 'local');
+        }
+        // ---------------------------------------------
+
+        // 2. Guardar los datos en la tabla kyc_profiles
         KycProfile::create([
             'user_id'             => $user->id,
             'birth_date'          => $request->birth_date,
@@ -31,14 +38,15 @@ class KycController extends Controller
             'document_type'       => $request->document_type,
             'document_number'     => $request->document_number,
             'document_photo_path' => $rutaArchivo,
+            'face_photo_path'     => $rutaRostro, // <-- NUEVO: Enviar la ruta a la BD
         ]);
-    
 
-        // 3. Actualizar el estado del usuario (Actualización)
-        $user->kyc_verified = true;
+        // 3. Actualizar el estado del usuario
+        $user->kyc_status = 'pending'; // Recuerda usar la columna correcta aquí
         $user->save();
 
-        // 4. Redirigir al usuario al Dashboard
-        return redirect()->route('dashboard')->with('success', '¡Identidad verificada con éxito!');
+        // 4. Redirigir (Inertia lo maneja automáticamente)
+        return back();
     }
 }
+
