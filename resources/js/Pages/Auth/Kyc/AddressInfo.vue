@@ -14,46 +14,42 @@ const handleCityInput = () => {
 
 // Limpia el código postal permitiendo estrictamente solo números
 const handlePostalCodeInput = () => {
-    props.modelValue.postalCode = props.modelValue.postalCode.replace(/\D/g, '');
+    props.modelValue.postal_code = props.modelValue.postal_code.replace(/\D/g, '');
 };
 
 // Validación reforzada para activar el botón
 const isValid = computed(() => {
-    const address = props.modelValue.address?.trim() || '';
+    const domicile = props.modelValue.domicile?.trim() || '';
     const city = props.modelValue.city?.trim() || '';
-    const postalCode = props.modelValue.postalCode?.trim() || '';
+    const postalCode = props.modelValue.postal_code?.trim() || '';
 
-    const isAddressValid = address.length >= 5; 
+    const isDomicileValid = domicile.length >= 5; 
     const isCityValid = city.length >= 3;       
     
     // VALIDACIÓN IPOSTEL: Si decide ponerlo, debe tener 4 dígitos y estar entre 1000 y 8999
     const isPostalCodeValid = postalCode.length === 0 || 
         (postalCode.length === 4 && parseInt(postalCode) >= 1000 && parseInt(postalCode) <= 8999);
 
-    return isAddressValid && isCityValid && isPostalCodeValid;
+    return isDomicileValid && isCityValid && isPostalCodeValid;
 });
 </script>
 
 <template>
     <div class="animate-fade-in">
-        <!-- Botón de retroceso -->
-        
         <h1 class="text-3xl font-bold text-white mb-8">Domicilio</h1>
 
         <div class="border border-gray-700 rounded-lg p-5 bg-[#181a20] space-y-6">
             
-            <!-- Domicilio -->
             <div>
                 <label class="block text-sm font-bold text-white mb-2">Domicilio</label>
                 <input 
-                    v-model="modelValue.address" 
+                    v-model="modelValue.domicile" 
                     type="text" 
                     placeholder="Ej. Urb. La Castellana, Av. Principal"
                     class="w-full bg-[#0b0e14] border border-gray-700 text-white rounded-lg px-4 py-3 focus:outline-none focus:border-red-500"
                 >
             </div>
 
-            <!-- Ciudad -->
             <div>
                 <label class="block text-sm font-bold text-white mb-2">Ciudad</label>
                 <input 
@@ -65,11 +61,10 @@ const isValid = computed(() => {
                 >
             </div>
 
-            <!-- Código Postal (Opcional) -->
             <div>
                 <label class="block text-sm font-bold text-white mb-2">Código postal (opcional)</label>
                 <input 
-                    v-model="modelValue.postalCode" 
+                    v-model="modelValue.postal_code" 
                     @input="handlePostalCodeInput"
                     type="text" 
                     placeholder="Ej. 1060"
@@ -79,7 +74,6 @@ const isValid = computed(() => {
             </div>
         </div>
 
-        <!-- País bloqueado -->
         <div class="mt-6">
             <label class="block text-sm font-bold text-white mb-2">País/región</label>
             <div class="w-full bg-[#1e2329] border border-gray-700 text-gray-400 rounded-lg px-4 py-3 cursor-not-allowed flex items-center">
@@ -92,7 +86,6 @@ const isValid = computed(() => {
             Al continuar, confirmas que los datos personales extraídos anteriormente son correctos.
         </p>
 
-        <!-- Botón Continuar -->
         <button 
             @click="$emit('next')"
             :disabled="!isValid"

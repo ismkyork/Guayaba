@@ -12,39 +12,53 @@ const user = usePage().props.auth.user;
 if (!props.modelValue.firstName) props.modelValue.firstName = user.name || '';
 if (!props.modelValue.lastName) props.modelValue.lastName = user.last_name || '';
 
+if (props.modelValue.document_number === '00000000') props.modelValue.document_number = '';
+if (!props.modelValue.document_type) props.modelValue.document_type = 'Cédula de Identidad (V)';
+
 // --- FUNCIONES DE RESTRICCIÓN EN TIEMPO REAL ---
 
+// Resetea el número de documento si el usuario cambia el tipo en el selector
+const handleDocumentTypeChange = () => {
+    props.modelValue.document_number = '';
+};
+
+// Formatea en vivo: Solo números y longitud máxima según el tipo
+const handleDocumentNumberInput = () => {
+    let val = props.modelValue.document_number.replace(/\D/g, ''); // Extrae solo números
+    const type = props.modelValue.document_type;
+
+    if (type === 'Pasaporte') {
+        val = val.slice(0, 9); // Máximo 9 dígitos
+    } else {
+        val = val.slice(0, 8); // Cédula o Licencia: Máximo 8 dígitos
+    }
+
+    props.modelValue.document_number = val;
+};
+
 const handleYearInput = () => {
-    let val = props.modelValue.dobYear.replace(/\D/g, ''); // Solo números
+    let val = props.modelValue.dobYear.replace(/\D/g, ''); 
     const currentYear = new Date().getFullYear();
     
-    // Solo validamos cuando ya escribió los 4 dígitos
     if (val.length === 4) {
         let yearInt = parseInt(val);
-        
-        // Si escribe un año mayor al actual, lo limitamos al año actual
-        if (yearInt > currentYear) {
-            val = currentYear.toString();
-        } 
-        // Si escribe un año menor a 1900, lo limitamos a 1900 por coherencia
-        else if (yearInt < 1900) {
-            val = '1900';
-        }
+        if (yearInt > currentYear) val = currentYear.toString();
+        else if (yearInt < 1900) val = '1900';
     }
     
     props.modelValue.dobYear = val;
-    handleDayInput(); // Reajusta el día por si es año bisiesto
+    handleDayInput(); 
 };
 
 const handleMonthInput = () => {
     let val = props.modelValue.dobMonth.replace(/\D/g, '');
     if (val !== '') {
         let m = parseInt(val);
-        if (m > 12) val = '12'; // Límite de mes
-        if (val === '00') val = '01'; // Evitar mes 0
+        if (m > 12) val = '12'; 
+        if (val === '00') val = '01'; 
     }
     props.modelValue.dobMonth = val;
-    handleDayInput(); // Reajusta el día máximo según el nuevo mes
+    handleDayInput(); 
 };
 
 const handleDayInput = () => {
@@ -53,17 +67,15 @@ const handleDayInput = () => {
         let day = parseInt(val);
         let month = parseInt(props.modelValue.dobMonth) || 1;
         let year = parseInt(props.modelValue.dobYear) || new Date().getFullYear();
-        
-        // Calcula los días exactos del mes (ej. Febrero = 28 o 29, Enero = 31)
         let maxDays = new Date(year, month, 0).getDate();
         
-        if (day > maxDays) val = maxDays.toString(); // Límite dinámico del día
-        if (val === '00') val = '01'; // Evitar día 0
+        if (day > maxDays) val = maxDays.toString(); 
+        if (val === '00') val = '01'; 
     }
     props.modelValue.dobDay = val;
 };
 
-// --- VALIDACIÓN FINAL (EDAD) ---
+// --- VALIDACIÓN FINAL ---
 
 const isAgeValid = computed(() => {
     const { dobYear, dobMonth, dobDay } = props.modelValue;
@@ -76,9 +88,8 @@ const isAgeValid = computed(() => {
     const dob = new Date(year, month - 1, day);
     const today = new Date();
     
-    if (dob > today) return false; // Fecha en el futuro
+    if (dob > today) return false; 
 
-    // Verificamos que la fecha es real y JS no la mutó (ej. saltar de Feb 30 a Mar 2)
     if (dob.getFullYear() !== year || dob.getMonth() !== (month - 1) || dob.getDate() !== day) {
         return false;
     }
@@ -93,18 +104,30 @@ const isAgeValid = computed(() => {
     return age >= 18;
 });
 
+// Validación dinámica por tipo de documento para activar el botón
+const isDocumentValid = computed(() => {
+    const docNum = props.modelValue.document_number;
+    const type = props.modelValue.document_type;
+
+    if (!docNum) return false;
+
+    if (type === 'Pasaporte') {
+        return docNum.length === 9; // Pasaporte: ESTRICTAMENTE 9 dígitos
+    } else {
+        return docNum.length >= 6 && docNum.length <= 8; // Cédula o Licencia: 6 a 8 dígitos
+    }
+});
+
 const isValid = computed(() => {
     return isAgeValid.value === true && 
            props.modelValue.firstName.length > 0 && 
            props.modelValue.lastName.length > 0 &&
-           props.modelValue.hasDni === true; // <-- ¡Esta es la regla mágica!
+           isDocumentValid.value === true;
 });
 </script>
 
 <template>
     <div class="animate-fade-in">
-        
-        
         <h1 class="text-3xl font-bold text-white mb-2">Información personal</h1>
         <p class="text-gray-400 text-sm mb-8">
             Confirma que la información a continuación coincide con tu documento de identidad.
@@ -120,16 +143,29 @@ const isValid = computed(() => {
                 </div>
             </div>
 
-            <div class="flex items-start">
-                <input 
-                    id="hasDni" 
-                    v-model="modelValue.hasDni" 
-                    type="checkbox" 
-                    class="h-5 w-5 mt-0.5 rounded border-gray-500 bg-[#0b0e14] text-red-600 focus:ring-red-500"
+            <div>
+                <label class="block text-sm font-bold text-white mb-2">Tipo de documento</label>
+                <select 
+                    v-model="modelValue.document_type"
+                    @change="handleDocumentTypeChange"
+                    class="w-full bg-[#0b0e14] border border-gray-700 text-white rounded-lg px-4 py-3 focus:outline-none focus:border-red-500 cursor-pointer"
                 >
-                <label for="hasDni" class="ml-3 block text-sm text-white cursor-pointer">
-                    Tengo un documento de identidad emitido en Venezuela (Cédula de Identidad).
-                </label>
+                    <option value="Cédula de Identidad (V)">Cédula de Identidad (V)</option>
+                    <option value="Cédula de Identidad (E)">Cédula de Identidad (E)</option>
+                    <option value="Pasaporte">Pasaporte</option>
+                    <option value="Licencia de Conducir">Licencia de Conducir</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-bold text-white mb-2">Número de documento</label>
+                <input 
+                    v-model="modelValue.document_number" 
+                    @input="handleDocumentNumberInput"
+                    type="text" 
+                    placeholder="Ej. 12345678"
+                    class="w-full bg-[#0b0e14] border border-gray-700 text-white rounded-lg px-4 py-3 focus:outline-none focus:border-red-500"
+                >
             </div>
 
             <div>
