@@ -13,24 +13,27 @@ if (!props.modelValue.firstName) props.modelValue.firstName = user.name || '';
 if (!props.modelValue.lastName) props.modelValue.lastName = user.last_name || '';
 
 if (props.modelValue.document_number === '00000000') props.modelValue.document_number = '';
-if (!props.modelValue.document_type) props.modelValue.document_type = 'Cédula de Identidad (V)';
+
+// CAMBIO 1: El valor por defecto ahora es la llave limpia
+if (!props.modelValue.document_type || props.modelValue.document_type === 'Cédula de Identidad (V)') {
+    props.modelValue.document_type = 'cedula_v';
+}
 
 // --- FUNCIONES DE RESTRICCIÓN EN TIEMPO REAL ---
 
-// Resetea el número de documento si el usuario cambia el tipo en el selector
 const handleDocumentTypeChange = () => {
     props.modelValue.document_number = '';
 };
 
-// Formatea en vivo: Solo números y longitud máxima según el tipo
+// CAMBIO 2: Actualizamos la condición para usar 'passport'
 const handleDocumentNumberInput = () => {
-    let val = props.modelValue.document_number.replace(/\D/g, ''); // Extrae solo números
+    let val = props.modelValue.document_number.replace(/\D/g, ''); 
     const type = props.modelValue.document_type;
 
-    if (type === 'Pasaporte') {
-        val = val.slice(0, 9); // Máximo 9 dígitos
+    if (type === 'passport') {
+        val = val.slice(0, 9); // Pasaporte: Máximo 9 dígitos
     } else {
-        val = val.slice(0, 8); // Cédula o Licencia: Máximo 8 dígitos
+        val = val.slice(0, 8); // Cédulas y Licencia: Máximo 8 dígitos
     }
 
     props.modelValue.document_number = val;
@@ -104,17 +107,17 @@ const isAgeValid = computed(() => {
     return age >= 18;
 });
 
-// Validación dinámica por tipo de documento para activar el botón
+// CAMBIO 3: Actualizamos la condición de validación visual
 const isDocumentValid = computed(() => {
     const docNum = props.modelValue.document_number;
     const type = props.modelValue.document_type;
 
     if (!docNum) return false;
 
-    if (type === 'Pasaporte') {
+    if (type === 'passport') {
         return docNum.length === 9; // Pasaporte: ESTRICTAMENTE 9 dígitos
     } else {
-        return docNum.length >= 6 && docNum.length <= 8; // Cédula o Licencia: 6 a 8 dígitos
+        return docNum.length >= 6 && docNum.length <= 8; // Cédulas y Licencia: 6 a 8 dígitos
     }
 });
 
@@ -145,15 +148,16 @@ const isValid = computed(() => {
 
             <div>
                 <label class="block text-sm font-bold text-white mb-2">Tipo de documento</label>
+                <!-- CAMBIO 4: Modificamos el atributo 'value' de cada option -->
                 <select 
                     v-model="modelValue.document_type"
                     @change="handleDocumentTypeChange"
                     class="w-full bg-[#0b0e14] border border-gray-700 text-white rounded-lg px-4 py-3 focus:outline-none focus:border-red-500 cursor-pointer"
                 >
-                    <option value="Cédula de Identidad (V)">Cédula de Identidad (V)</option>
-                    <option value="Cédula de Identidad (E)">Cédula de Identidad (E)</option>
-                    <option value="Pasaporte">Pasaporte</option>
-                    <option value="Licencia de Conducir">Licencia de Conducir</option>
+                    <option value="cedula_v">Cédula de Identidad (V)</option>
+                    <option value="cedula_e">Cédula de Identidad (E)</option>
+                    <option value="passport">Pasaporte</option>
+                    <option value="license">Licencia de Conducir</option>
                 </select>
             </div>
 
