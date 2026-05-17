@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\KycController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -25,3 +26,13 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+
+Route::get('/kyc/verify', function () {
+    // La ruta apunta exactamente a la carpeta donde guardaste tu Verify.vue
+    return Inertia::render('Auth/Kyc/Verify'); 
+})->middleware(['auth', 'verified'])->name('kyc.verify');
+Route::post('/kyc/verify', [KycController::class, 'store'])
+    ->middleware(['auth', 'verified'])
+    ->name('kyc.store');
+

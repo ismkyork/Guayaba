@@ -12,32 +12,41 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Laravel\Sanctum\HasApiTokens; //IMPORTAR SANCTUM AQUÍ
+use App\Models\Client;
 
 
-#[Hidden(['password'])]
 
 // verificación de email obligatoria (MustVerifyEmail)
 class User extends Authenticatable implements MustVerifyEmail
 {
-    use HasFactory, Notifiable;
+    // 2. AÑADIR HasApiTokens AL INICIO DE ESTA LÍNEA
+    use HasApiTokens, HasFactory, Notifiable;
 
-    
+
+
 
     protected $fillable = [
         'name',
-        'last_name', 
+        'last_name',
         'email',
         'password',
         'kyc_verified',
+        'kyc_status', // Peticion de Molina para estado de KYC
         'role_id',
     ];
-    
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
     protected function casts(): array
     {
         return [
             'password' => 'hashed',
             // kyc_verified es booleano porque en la BDD es 1 o 0 -MB
-            'kyc_verified' => 'boolean', 
+            'kyc_verified' => 'boolean',
         ];
     }
 
@@ -60,5 +69,20 @@ class User extends Authenticatable implements MustVerifyEmail
     public function squads(): BelongsToMany
     {
         return $this->belongsToMany(Squad::class, 'squad_user')->withTimestamps();
+    }
+
+
+    //Relación: Un usuario tiene un perfil KYC.
+
+    public function kycProfile(): HasOne
+    {
+        return $this->hasOne(KycProfile::class);
+    }
+
+    //Relación: Un usuario tiene un rol (Admin, Cliente, Programador).
+
+    public function role(): BelongsTo
+    {
+        return $this->belongsTo(Role::class);
     }
 }
