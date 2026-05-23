@@ -4,7 +4,7 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Validation Language Lines
+    | Mensajes de Validación
     |--------------------------------------------------------------------------
     |
     | The following language lines contain the default error messages used by

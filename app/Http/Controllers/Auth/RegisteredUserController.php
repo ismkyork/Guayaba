@@ -10,6 +10,7 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -45,7 +46,31 @@ class RegisteredUserController extends Controller
             'role_id' => $data['role_id'], 
         ]);
 
-        //Evento que envía el email
+        //Si el formulario trae un token se procesa la invitación
+        if (!empty($data['invitation_token'])) {
+            
+            $invitation = DB::table('squad_invitations')
+                ->where('token', $data['invitation_token'])
+                ->where('status', 'pending')
+                ->first();
+
+            if ($invitation) {
+                // Se agrega al equipo
+                DB::table('squad_user')->insert([
+                    'squad_id'   => $invitation->squad_id,
+                    'user_id'    => $user->id,
+                    'created_at' => now(),
+                    'updated_at' => now()
+                ]);
+
+                // Cambia el status a "aceptado"
+                DB::table('squad_invitations')
+                    ->where('id', $invitation->id)
+                    ->update(['status' => 'accepted']);
+            }
+        }
+
+        //Evento que hace que se envie el email
         event(new Registered($user));
 
         // Usuario recien registrado entra directamente

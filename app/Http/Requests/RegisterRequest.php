@@ -33,6 +33,7 @@ class RegisterRequest extends FormRequest
             'password' => ['required','confirmed', \Illuminate\Validation\Rules\Password::defaults()],
             // Solo permite registro de clientes o miembros de squad
             'role_id' => ['required', 'integer', 'in:2,3'], 
+            'invitation_token' => ['nullable', 'string'],
         ];
     }
 

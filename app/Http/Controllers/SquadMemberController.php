@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\SquadInvitationMail;
 
 
 class SquadMemberController extends Controller
@@ -56,6 +58,10 @@ class SquadMemberController extends Controller
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        //Enviar el correo al usuario
+        Mail::to($request->email)->send(new SquadInvitationMail($squad, $token));
+
         // Retorna a la vista anterior con mensaje de éxito
         return back()->with('success', 'Te has unido al equipo exitosamente.');
 
