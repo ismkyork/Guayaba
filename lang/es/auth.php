@@ -4,7 +4,7 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Authentication Language Lines
+    | Mensajes de Autenticación
     |--------------------------------------------------------------------------
     |
     | The following language lines are used during authentication for various
