@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SquadMemberController;
 use App\Http\Controllers\KycController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -35,4 +36,9 @@ Route::get('/kyc/verify', function () {
 Route::post('/kyc/verify', [KycController::class, 'store'])
     ->middleware(['auth', 'verified'])
     ->name('kyc.store');
+
+// Ruta de unir usuarios a equipos
+Route::post('/squads/join', [SquadMemberController::class, 'store'])
+    ->middleware(['auth', 'verified'])
+    ->name('squads.join');
 
