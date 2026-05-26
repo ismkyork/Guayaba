@@ -5,6 +5,7 @@ use App\Http\Controllers\SquadMemberController;
 use App\Http\Controllers\KycController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\SquadController;
 use Inertia\Inertia;
 
 Route::get('/', function () {
@@ -28,17 +29,25 @@ Route::middleware('auth')->group(function () {
 
 require __DIR__.'/auth.php';
 
+// Grupo maestro para rutas protegidas (solo usuarios logueados y verificados)
+Route::middleware(['auth', 'verified'])->group(function () {
+    
+    // Rutas KYC
+    Route::get('/kyc/verify', function () {
+        return Inertia::render('Auth/Kyc/Verify'); 
+    })->name('kyc.verify');
+    Route::post('/kyc/verify', [KycController::class, 'store'])->name('kyc.store');
 
-Route::get('/kyc/verify', function () {
-    // La ruta apunta exactamente a la carpeta donde guardaste tu Verify.vue
-    return Inertia::render('Auth/Kyc/Verify'); 
-})->middleware(['auth', 'verified'])->name('kyc.verify');
-Route::post('/kyc/verify', [KycController::class, 'store'])
-    ->middleware(['auth', 'verified'])
-    ->name('kyc.store');
+    // Rutas de Equipos (Squads)
+    Route::get('/squads', [SquadController::class, 'index'])->name('squads.index');
+    Route::get('/squads/create', [SquadController::class, 'create'])->name('squads.create');
+    Route::post('/squads', [SquadController::class, 'store'])->name('squads.store');
+    
+    // IMPORTANTE: Las rutas con parámetros dinámicos ({id}, {token}) deben ir al final
+    Route::get('/squads/{id}', [SquadController::class, 'show'])->name('squads.show');
+    
+    // Rutas de Invitaciones y Miembros
+    Route::post('/squads/join', [SquadMemberController::class, 'store'])->name('squads.join');
+    Route::get('/squads/invitation/{token}', [SquadMemberController::class, 'accept'])->name('squads.invitation.accept');
 
-// Ruta de unir usuarios a equipos
-Route::post('/squads/join', [SquadMemberController::class, 'store'])
-    ->middleware(['auth', 'verified'])
-    ->name('squads.join');
-
+});
