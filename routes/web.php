@@ -28,6 +28,8 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+// Rutas públicas
+Route::get('/squads/check/{token}', [SquadMemberController::class, 'check'])->name('squads.check');
 
 // Grupo maestro para rutas protegidas (solo usuarios logueados y verificados)
 Route::middleware(['auth', 'verified'])->group(function () {

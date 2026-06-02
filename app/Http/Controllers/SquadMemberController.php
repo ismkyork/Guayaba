@@ -3,68 +3,86 @@
 namespace App\Http\Controllers;
 
 use App\Models\Squad;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\SquadInvitationMail;
+use App\Models\SquadInvitation;
+use App\Http\Requests\StoreSquadInvitationRequest;
 
 class SquadMemberController extends Controller
 {
     // ---------------------------------------------------------
     // 1. Registro y generación de invitaciones (Envío de correo)
     // ---------------------------------------------------------
-    public function store(Request $request)
+    public function store(StoreSquadInvitationRequest $request)
     {
-        // Pedir id del equipo y correo electrónico
-        $request->validate([
-            'squad_id' => ['required', 'integer', 'exists:squads,id'],
-            'email' => ['required', 'email'],
-        ]);
+        $data = $request->validated();
 
-        // Buscar al equipo en la bdd
-        $squad = Squad::findOrFail($request->squad_id);
-
-        // Verificar que el líder los esté registrando
-        if ($squad->leader_user_id !== Auth::id()) {
-            abort(403, 'Solo el líder puede invitar miembros');
-        }
-
-        // El líder no puede ser parte del squad como invitado
-        if (Auth::user()->email === $request->email) {
-            return back()->withErrors(['email' => 'No puedes invitarte a ti mismo']);
-        }
-
-        // Añadir al usuario sin duplicar registros
-        $invitation = DB::table('squad_invitations')
-            ->where('squad_id', $squad->id)
-            ->where('email', $request->email)
-            ->where('status', 'pending')
-            ->first();
-
-        if ($invitation) {
-            return back()->withErrors(['email' => 'Ya existe una invitación pendiente']);
-        }
-
-        // Token único
+        // Token oara identificar y validar la invitación
         $token = Str::random(32);
 
-        // Agregar los datos a la tabla
-        DB::table('squad_invitations')->insert([
-            'squad_id' => $squad->id,
-            'email' => $request->email,
+        $squad = Squad::find($data['squad_id']);
+      
+
+        // Guarda la invitación en estado pendiente 
+        SquadInvitation::create([
+            'squad_id' => $data['squad_id'],
+            'email' => $data['email'],
             'token' => $token,
             'status' => 'pending',
-            'created_at' => now(),
-            'updated_at' => now(),
         ]);
 
         // Enviar el correo al usuario
         Mail::to($request->email)->send(new SquadInvitationMail($squad, $token));
 
         // Retorna a la vista anterior con mensaje de éxito (Actualizado)
-        return back()->with('success', 'Invitación enviada exitosamente.');
+        return back()->with('success', __('messages.squads.invitation_sent'));
+    }
+
+    //Verifica la validez de una invitación antes de permitir su aceptación
+    public function check(string $token)
+    {
+        //Busca la invitación pendiente asociada al token
+        $invitation = SquadInvitation::where('token', $token)
+            ->where('status', 'pending')
+            ->first();
+
+        //Si la invitación no existe o ya fue utilizada te manda al login
+        if (!$invitation) {
+            return redirect()->route('login')->withErrors(['error' => __('messages.squads.invitation_invalid')]);
+        }
+
+        //Si el usuario ya inicio sesión
+        if (Auth::check()) {
+            // Permite continuar si el correo es igual que el destinatario de la invitación
+            if (Auth::user()->email === $invitation->email) {
+                // Un usuario autenticado continua con la aceptación
+                return redirect()->route('squads.invitation.accept', $token);
+            } else {
+                // Impide que otra cuenta utilice una invitación que no le corresponde
+                return redirect()->route('dashboard')->withErrors(['error' => __('messages.squads.wrong_account')]);
+            }
+        }
+
+        // Guarda la url de destino y se redirige al usuario después de iniciar sesión o registrarse
+        session()->put('url.intended', route('squads.invitation.accept', $token));
+        session()->put('guayaba_pending_invitation', route('squads.invitation.accept', $token));
+
+        // Revisamos si el usuario ya está registrado en Guayaba
+        $userExists = User::where('email', $invitation->email)->exists();
+
+        // Si el usuario está registrado
+        if ($userExists) {
+            // Lo lleva al login
+            return redirect()->route('login', ['email' => $invitation->email]);
+        } else {
+            // En caso contrario lo lleva al registro
+            return redirect()->route('register', ['email' => $invitation->email]);
+        }
     }
 
 
@@ -72,41 +90,31 @@ class SquadMemberController extends Controller
     // 2. Validación de token y unión al equipo (Recepción)
     // ---------------------------------------------------------
     // Validación de token y unión al equipo (Recepción)
-    public function accept($token)
+    public function accept(string $token)
     {
-        $invitation = DB::table('squad_invitations')
-            ->where('token', $token)
+        //Solo obtiene invitaciones pedientes
+        $invitation = SquadInvitation::where('token', $token)
             ->where('status', 'pending')
             ->first();
 
         if (!$invitation) {
-            return redirect()->route('squads.index')->withErrors(['error' => 'Invitación inválida.']);
+            return redirect()->route('squads.index')->withErrors(['error' => __('messages.squads.invitation_invalid')]);
         }
 
+        /** @var \App\Models\User $user */
         $user = Auth::user();
 
+        //El correo autenticado debe coincidir con el invitado
         if ($user->email !== $invitation->email) {
-            return redirect()->route('squads.index')->withErrors(['error' => 'Debes iniciar sesión con el correo invitado.']);
+            return redirect()->route('squads.index')->withErrors(['error' => __('messages.squads.login_required')]);
         }
 
-        $exists = DB::table('squad_user')
-            ->where('squad_id', $invitation->squad_id)
-            ->where('user_id', $user->id)
-            ->exists();
+        //Agrega el squad al usuario
+        $user->squads()->syncWithoutDetaching([$invitation->squad_id]);
 
-        if (!$exists) {
-            DB::table('squad_user')->insert([
-                'squad_id' => $invitation->squad_id,
-                'user_id' => $user->id,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
+        //Marca la invitación como utilizada
+        $invitation->update(['status' => 'accepted']);
 
-        DB::table('squad_invitations')
-            ->where('id', $invitation->id)
-            ->update(['status' => 'accepted', 'updated_at' => now()]);
-
-        return redirect()->route('squads.index')->with('success', '¡Bienvenido al equipo!');
+        return redirect()->route('squads.index')->with('success', __('messages.squads.welcome'));
     }
 }
