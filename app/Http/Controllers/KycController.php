@@ -12,6 +12,8 @@ class KycController extends Controller
     public function store(KycVerificationRequest $request)
     {
         $user = $request->user();
+        // Datos validados
+        $data = $request->validated();
 
         // 1. Guardar la Cédula físicamente
         $rutaArchivo = null;
@@ -31,12 +33,12 @@ class KycController extends Controller
         // 2. Guardar los datos en la tabla kyc_profiles
         KycProfile::create([
             'user_id'             => $user->id,
-            'birth_date'          => $request->birth_date,
-            'domicile'            => $request->domicile,
-            'city'                => $request->city,
-            'postal_code'         => $request->postal_code,
-            'document_type'       => $request->document_type,
-            'document_number'     => $request->document_number,
+            'birth_date'          => $data->birth_date,
+            'domicile'            => $data->domicile,
+            'city'                => $data->city,
+            'postal_code'         => $data->postal_code,
+            'document_type'       => $data->document_type,
+            'document_number'     => $data->document_number,
             'document_photo_path' => $rutaArchivo,
             'face_photo_path'     => $rutaRostro, // <-- NUEVO: Enviar la ruta a la BD
         ]);

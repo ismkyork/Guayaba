@@ -9,6 +9,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SquadController;
 use Inertia\Inertia;
+use App\Http\Controllers\AiGeneratorController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -19,18 +20,24 @@ Route::get('/', function () {
     ]);
 });
 
-//  RUTA DE REDIRECCIÓN 
+
+// RUTAS PÚBLICAS (Invitaciones por correo)
+// Esta ruta DEBE estar afuera del middleware auth para que un usuario sin cuenta pueda entrar
+Route::get('/squad/invitation/check/{token}', [SquadMemberController::class, 'check'])->name('squads.invitation.check');
+
+
+// --- RUTA DE REDIRECCIÓN ---
 // Esta es la ÚNICA que se llama /dashboard
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 
-//  RUTAS DEL ADMINISTRADOR 
+// --- RUTAS DEL ADMINISTRADOR ---
 Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::get('/admin/dashboard', [DashboardController::class, 'adminDashboard'])->name('admin.dashboard');
 });
 
-// RUTAS DEL PROGRAMADOR (Squad Member) 
+// --- RUTAS DEL PROGRAMADOR (Squad Member) ---
 Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () {
     Route::get('/developer/dashboard', [DashboardController::class, 'devDashboard'])->name('dev.dashboard');
     
@@ -40,13 +47,13 @@ Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () 
     
     // Rutas de Equipos
     Route::get('/squads', [SquadController::class, 'index'])->name('squads.index');
-    //  El nombre coincide exactamente con el href de tu Dashboard.vue
+    // El nombre coincide exactamente con el href de tu Dashboard.vue
     Route::get('/squads/create', [SquadController::class, 'create'])->name('squads.create');
     Route::get('/squads/{id}', [SquadController::class, 'show'])->name('squads.show');
     Route::post('/squads/create', [SquadController::class, 'store'])->name('squads.store');
 });
 
-//  RUTAS DEL CLIENTE 
+// --- RUTAS DEL CLIENTE ---
 Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     // Su dashboard principal
     Route::get('/client/dashboard', [DashboardController::class, 'clientDashboard'])->name('client.dashboard');
@@ -69,7 +76,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     
 }); 
 
-// RUTAS DEL PERFIL DE USUARIO 
+// --- RUTAS DEL PERFIL DE USUARIO ---
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
