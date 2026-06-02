@@ -7,6 +7,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SquadController;
 use Inertia\Inertia;
+use App\Http\Controllers\AiGeneratorController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
