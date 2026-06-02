@@ -4,55 +4,54 @@ namespace App\Http\Controllers;
 
 use App\Models\Squad;
 use Illuminate\Http\Request;
+use App\Http\Requests\StoreSquadRequest; 
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class SquadController extends Controller
 {
-    // 1. Muestra la pantalla principal con los datos reales
-    public function index()
+  public function index(Request $request)
     {
-        $user = Auth::user();
+        $user = $request->user();
 
-        // Equipos que el usuario administra
-        $managedSquads = Squad::where('leader_user_id', $user->id)->get()->map(function ($squad) {
-            $membersCount = DB::table('squad_user')->where('squad_id', $squad->id)->count();
-            $pendingRequests = DB::table('squad_invitations')
-                                 ->where('squad_id', $squad->id)
-                                 ->where('status', 'pending')
-                                 ->count();
+        // 1. Equipos que el usuario administra
+        // Usamos Eloquent. 
+        $managedSquads = Squad::where('leader_user_id', $user->id)
+            ->withCount('members') // Usa la relación members() del modelo Squad
+            ->get()
+            ->map(function ($squad) {
+               
+                $pendingRequests = \App\Models\SquadInvitation::where('squad_id', $squad->id)
+                                    ->where('status', 'pending')
+                                    ->count();
 
+                return [
+                    'id'               => $squad->id,
+                    'squad_name'       => $squad->squad_name,
+                    'status'           => 'Activo',
+                    'members_count'    => $squad->members_count + 1, // +1 para incluir al líder
+                    'max_members'      => 5,
+                    'pending_funds'    => '0.00',
+                    'pending_requests' => $pendingRequests
+                ];
+            })->toArray();
+
+        // 2. Equipos a los que pertenece
+        $memberSquads = $user->squads()->with('leader')->get()->map(function ($squad) {
             return [
-                'id' => $squad->id,
-                'squad_name' => $squad->squad_name,
-                'status' => 'Activo', 
-                'members_count' => $membersCount + 1, // +1 para incluir al líder
-                'max_members' => 5, 
-                'pending_money' => '0.00', 
-                'pending_requests' => $pendingRequests
+                'id'            => $squad->id,
+                'squad_name'    => $squad->squad_name,
+                'leader_name'   => $squad->leader ? $squad->leader->name : 'Desconocido',
+                'role'          => 'Miembro',
+                'pending_tasks' => 0 // Dato mockeado para el frontend
             ];
-        })->toArray(); // <-- El toArray() previene errores en Vue
-
-        // Equipos a los que pertenece
-        $memberSquadIds = DB::table('squad_user')->where('user_id', $user->id)->pluck('squad_id');
-        
-        $memberSquads = Squad::whereIn('id', $memberSquadIds)->get()->map(function ($squad) {
-            $leader = DB::table('users')->where('id', $squad->leader_user_id)->first();
-
-            return [
-                'id' => $squad->id,
-                'squad_name' => $squad->squad_name,
-                'leader_name' => $leader ? $leader->name : 'Desconocido',
-                'role' => 'Miembro', 
-                'pending_tasks' => 0 
-            ];
-        })->toArray(); // <-- El toArray() previene errores en Vue
+        })->toArray();
 
         // Enviamos los datos a Vue
         return Inertia::render('Squads/Index', [
             'managedSquads' => $managedSquads,
-            'memberSquads' => $memberSquads
+            'memberSquads'  => $memberSquads
         ]);
     }
 
@@ -62,56 +61,45 @@ class SquadController extends Controller
         return Inertia::render('Squads/Create');
     }
 
-    // 3. Guarda el equipo en la base de datos
-    public function store(Request $request)
+   public function store(StoreSquadRequest $request)
     {
-        $request->validate([
-            'squad_name' => 'required|string|max:255|unique:squads,squad_name',
-            'specialty'  => 'required|string|max:255',
+        // Como pasó el authorize() y el rules() del Request, el usuario 
+        // tiene el KYC verificado, es programador y los datos son correctos.
+        
+        // Creamos el equipo usando Eloquent 
+        $squad = Squad::create([
+            'leader_user_id' => $request->user()->id,
+            'squad_name'     => $request->squad_name,
+            'specialty'      => $request->specialty,
         ]);
 
-        $user = Auth::user();
-
-        // Creamos el equipo. El usuario autenticado es el líder automáticamente.
-        Squad::create([
-            'leader_user_id'   => $user->id,
-            'squad_name'       => $request->squad_name,
-            'specialty'        => $request->specialty,
-            'reputation_score' => 0,
-        ]);
-
-        // Redirigimos al index
-        return redirect()->route('squads.index');
+        // Redirigimos a la vista de invitaciones (o al show)
+        return redirect()->route('squads.show', $squad->id)
+                         ->with('success', 'Squad creado exitosamente.');
     }
-
-    // Muestra el panel de administración de un equipo específico
-    public function show($id)
+   public function show($id)
     {
+        // Eloquent busca el squad o lanza un 404 automáticamente
         $squad = Squad::findOrFail($id);
-        $user = Auth::user();
+        $user = auth()->user();
 
         // Verificar que solo el líder pueda acceder a esta vista
-        if ($squad->leader_user_id !== $user->id) {
-            abort(403, 'Acceso denegado. Solo el líder puede administrar este equipo.');
-        }
+        abort_if($squad->leader_user_id !== $user->id, 403, 'Acceso denegado. Solo el líder puede administrar este equipo.');
 
-        // Obtener miembros activos (unión entre squad_user y users)
-        $members = DB::table('squad_user')
-            ->join('users', 'squad_user.user_id', '=', 'users.id')
-            ->where('squad_user.squad_id', $squad->id)
-            ->select('users.name', 'users.email', 'users.last_name', 'squad_user.created_at')
-            ->get();
+        // Obtener miembros activos (Usando la relación Eloquent)
+        // Agregamos select para no enviar contraseñas u ocultos a la vista
+        $members = $squad->members()
+                         ->select('users.id', 'users.name', 'users.last_name', 'users.email', 'squad_user.created_at')
+                         ->get();
 
-        // Obtener invitaciones pendientes
-        $pendingInvitations = DB::table('squad_invitations')
-            ->where('squad_id', $squad->id)
-            ->where('status', 'pending')
-            ->select('email', 'created_at')
-            ->get();
+        // Obtener invitaciones pendientes (Usando el Modelo)
+        $pendingInvitations = \App\Models\SquadInvitation::where('squad_id', $squad->id)
+                                ->where('status', 'pending')
+                                ->get();
 
         return Inertia::render('Squads/Show', [
-            'squad' => $squad,
-            'members' => $members,
+            'squad'              => $squad,
+            'members'            => $members,
             'pendingInvitations' => $pendingInvitations
         ]);
     }

@@ -12,9 +12,9 @@ use App\Mail\SquadInvitationMail;
 
 class SquadMemberController extends Controller
 {
-    // ---------------------------------------------------------
+    
     // 1. Registro y generación de invitaciones (Envío de correo)
-    // ---------------------------------------------------------
+   
     public function store(Request $request)
     {
         // Pedir id del equipo y correo electrónico
@@ -68,10 +68,7 @@ class SquadMemberController extends Controller
     }
 
 
-    // ---------------------------------------------------------
     // 2. Validación de token y unión al equipo (Recepción)
-    // ---------------------------------------------------------
-    // Validación de token y unión al equipo (Recepción)
     public function accept($token)
     {
         $invitation = DB::table('squad_invitations')

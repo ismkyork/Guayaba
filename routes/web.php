@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SquadMemberController;
+use App\Http\Controllers\ClientController;
 use App\Http\Controllers\KycController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -17,37 +19,51 @@ Route::get('/', function () {
     ]);
 });
 
-Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+// --- RUTA DE REDIRECCIÓN ---
+// Esta es la ÚNICA que se llama /dashboard
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
 
-Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+// --- RUTAS DEL ADMINISTRADOR ---
+Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
+    Route::get('/admin/dashboard', [DashboardController::class, 'adminDashboard'])->name('admin.dashboard');
 });
 
-require __DIR__.'/auth.php';
+// --- RUTAS DEL PROGRAMADOR (Squad Member) ---
+Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () {
+    Route::get('/developer/dashboard', [DashboardController::class, 'devDashboard'])->name('dev.dashboard');
+    // Rutas de Invitaciones y Miembros
+    Route::post('/squads/join', [\App\Http\Controllers\SquadMemberController::class, 'store'])->name('squads.join');
+    Route::get('/squad/invitation/{token}', [\App\Http\Controllers\SquadMemberController::class, 'accept'])->name('squads.invitation.accept');
+    //  crear equipo
+    // Rutas de Equipos 
+    Route::get('/squads', [\App\Http\Controllers\SquadController::class, 'index'])->name('squads.index');
+    Route::get('/squads/create', [\App\Http\Controllers\SquadController::class, 'create'])->name('squads.create.view');
+    Route::get('/squads/{id}', [\App\Http\Controllers\SquadController::class, 'show'])->name('squads.show');
+    Route::post('/squads/create', [\App\Http\Controllers\SquadController::class, 'store'])->name('squads.store');
+});
 
-// Grupo maestro para rutas protegidas (solo usuarios logueados y verificados)
+// --- RUTAS DEL CLIENTE ---
+Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
+    
+    // Su dashboard principal
+    Route::get('/client/dashboard', [DashboardController::class, 'clientDashboard'])->name('client.dashboard');
+    
+    // Gestion de su Perfil de Cliente
+    Route::get('/client/profile', [ClientController::class, 'edit'])->name('client.profile.edit');
+    Route::post('/client/profile', [ClientController::class, 'store'])->name('client.profile.store');
+    
+});
+
+
+// GRUPO DE RUTAS GENERALES 
+
 Route::middleware(['auth', 'verified'])->group(function () {
     
     // Rutas KYC
     Route::get('/kyc/verify', function () {
-        return Inertia::render('Auth/Kyc/Verify'); 
+        return Inertia::render('Auth/Kyc/Verify');
     })->name('kyc.verify');
-    Route::post('/kyc/verify', [KycController::class, 'store'])->name('kyc.store');
-
-    // Rutas de Equipos (Squads)
-    Route::get('/squads', [SquadController::class, 'index'])->name('squads.index');
-    Route::get('/squads/create', [SquadController::class, 'create'])->name('squads.create');
-    Route::post('/squads', [SquadController::class, 'store'])->name('squads.store');
-    
-    // IMPORTANTE: Las rutas con parámetros dinámicos ({id}, {token}) deben ir al final
-    Route::get('/squads/{id}', [SquadController::class, 'show'])->name('squads.show');
-    
-    // Rutas de Invitaciones y Miembros
-    Route::post('/squads/join', [SquadMemberController::class, 'store'])->name('squads.join');
-    Route::get('/squads/invitation/{token}', [SquadMemberController::class, 'accept'])->name('squads.invitation.accept');
-
+    Route::post('/kyc/verify', [\App\Http\Controllers\KycController::class, 'store'])->name('kyc.store');
 });
