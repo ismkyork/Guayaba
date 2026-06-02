@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Mail;
 use App\Mail\SquadInvitationMail;
 use App\Models\SquadInvitation;
 use App\Http\Requests\StoreSquadInvitationRequest;
+use App\Http\Requests\DestroySquadMemberRequest;
+use App\Http\Requests\UpdateSquadRoleRequest;
 
 class SquadMemberController extends Controller
 {
@@ -87,7 +89,7 @@ class SquadMemberController extends Controller
 
 
     // 2. Validación de token y unión al equipo (Recepción)
-    // ---------------------------------------------------------
+
     // Validación de token y unión al equipo (Recepción)
     public function accept(string $token)
     {
@@ -116,4 +118,32 @@ class SquadMemberController extends Controller
 
         return redirect()->route('squads.index')->with('success', __('messages.squads.welcome'));
     }
+
+    // 3. Eliminar (Expulsar) a un miembro del escuadrón
+    // Cambiamos a tu nuevo Request personalizado
+    public function destroy(DestroySquadMemberRequest $request, Squad $squad, User $user)
+    {
+        // El Form Request ya verificó que eres el líder y no te estás auto-expulsando
+        
+        $squad->users()->detach($user->id);
+
+        return back()->with('success', 'El miembro ha sido expulsado del escuadrón.');
+    }
+
+    // 4. Actualizar el rol interno de un miembro
+    // Cambiamos a tu nuevo Request personalizado
+    public function update(UpdateSquadRoleRequest $request, Squad $squad, User $user)
+    {
+        // El Form Request ya verificó que eres el líder y que el rol es un texto válido
+        
+        $squad->users()->updateExistingPivot($user->id, [
+            'role' => $request->role
+        ]);
+
+        return back()->with('success', 'Rol del miembro actualizado correctamente.');
+    }
+
+
+
+
 }

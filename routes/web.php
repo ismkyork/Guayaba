@@ -51,6 +51,10 @@ Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () 
     Route::get('/squads/create', [SquadController::class, 'create'])->name('squads.create');
     Route::get('/squads/{id}', [SquadController::class, 'show'])->name('squads.show');
     Route::post('/squads/create', [SquadController::class, 'store'])->name('squads.store');
+    // 2. Actualizar: Cambiar el rol de un miembro (ej. ascender a co-líder)
+    Route::patch('/squads/{squad}/members/{user}', [SquadMemberController::class, 'update'])->name('squads.members.update');
+    // 3. Eliminar: Expulsar a un miembro del equipo
+    Route::delete('/squads/{squad}/members/{user}', [SquadMemberController::class, 'destroy'])->name('squads.members.destroy');
 });
 
 // --- RUTAS DEL CLIENTE ---
