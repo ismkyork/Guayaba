@@ -29,6 +29,7 @@ class KycVerificationRequest extends FormRequest
             'document_type'   => ['required', 'string'],
             'document_number' => ['required', 'string', 'max:50'],
             'document_file'   => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
+            'face_photo'      => ['required', 'file', 'mimes:jpg,jpeg,png', 'max:2048'],
         ];
     }
 
