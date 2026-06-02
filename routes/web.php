@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SquadMemberController;
+use App\Http\Controllers\ClientController;
 use App\Http\Controllers\KycController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -18,39 +20,68 @@ Route::get('/', function () {
     ]);
 });
 
-Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
 
+// RUTAS PÚBLICAS (Invitaciones por correo)
+// Esta ruta DEBE estar afuera del middleware auth para que un usuario sin cuenta pueda entrar
+Route::get('/squad/invitation/check/{token}', [SquadMemberController::class, 'check'])->name('squads.invitation.check');
+
+
+// --- RUTA DE REDIRECCIÓN ---
+// Esta es la ÚNICA que se llama /dashboard
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
+
+// --- RUTAS DEL ADMINISTRADOR ---
+Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
+    Route::get('/admin/dashboard', [DashboardController::class, 'adminDashboard'])->name('admin.dashboard');
+});
+
+// --- RUTAS DEL PROGRAMADOR (Squad Member) ---
+Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () {
+    Route::get('/developer/dashboard', [DashboardController::class, 'devDashboard'])->name('dev.dashboard');
+    
+    // Rutas de Invitaciones y Miembros
+    Route::post('/squads/join', [SquadMemberController::class, 'store'])->name('squads.join');
+    Route::get('/squad/invitation/{token}', [SquadMemberController::class, 'accept'])->name('squads.invitation.accept');
+    
+    // Rutas de Equipos
+    Route::get('/squads', [SquadController::class, 'index'])->name('squads.index');
+    // El nombre coincide exactamente con el href de tu Dashboard.vue
+    Route::get('/squads/create', [SquadController::class, 'create'])->name('squads.create');
+    Route::get('/squads/{id}', [SquadController::class, 'show'])->name('squads.show');
+    Route::post('/squads/create', [SquadController::class, 'store'])->name('squads.store');
+});
+
+// --- RUTAS DEL CLIENTE ---
+Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
+    // Su dashboard principal
+    Route::get('/client/dashboard', [DashboardController::class, 'clientDashboard'])->name('client.dashboard');
+    
+    // Gestión de su Perfil de Cliente
+    Route::get('/client/profile', [ClientController::class, 'edit'])->name('client.profile.edit');
+    Route::post('/client/profile', [ClientController::class, 'store'])->name('client.profile.store');
+});
+
+
+// GRUPO DE RUTAS GENERALES 
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    
+    // Rutas KYC
+    Route::get('/kyc/verify', function () {
+        return Inertia::render('Auth/Kyc/Verify');
+    })->name('kyc.verify');
+    Route::post('/kyc/verify', [KycController::class, 'store'])->name('kyc.store');
+    
+}); 
+
+// --- RUTAS DEL PERFIL DE USUARIO ---
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
+// EL ARCHIVO DE AUTENTICACIÓN
 require __DIR__.'/auth.php';
-// Rutas públicas
-Route::get('/squads/check/{token}', [SquadMemberController::class, 'check'])->name('squads.check');
-
-// Grupo maestro para rutas protegidas (solo usuarios logueados y verificados)
-Route::middleware(['auth', 'verified'])->group(function () {
-    
-    // Rutas KYC
-    Route::get('/kyc/verify', function () {
-        return Inertia::render('Auth/Kyc/Verify'); 
-    })->name('kyc.verify');
-    Route::post('/kyc/verify', [KycController::class, 'store'])->name('kyc.store');
-
-    // Rutas de Equipos (Squads)
-    Route::get('/squads', [SquadController::class, 'index'])->name('squads.index');
-    Route::get('/squads/create', [SquadController::class, 'create'])->name('squads.create');
-    Route::post('/squads', [SquadController::class, 'store'])->name('squads.store');
-    
-    // IMPORTANTE: Las rutas con parámetros dinámicos ({id}, {token}) deben ir al final
-    Route::get('/squads/{id}', [SquadController::class, 'show'])->name('squads.show');
-    
-    // Rutas de Invitaciones y Miembros
-    Route::post('/squads/join', [SquadMemberController::class, 'store'])->name('squads.join');
-    Route::get('/squads/invitation/{token}', [SquadMemberController::class, 'accept'])->name('squads.invitation.accept');
-
-});

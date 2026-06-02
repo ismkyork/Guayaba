@@ -7,21 +7,21 @@ use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
-    
-     //Recibe al usuario justo después del Login y lo redirige
-     
+    // Recibe al usuario justo después del Login y lo redirige
     public function index(Request $request)
     {
-        $role = $request->user()->role->name ?? null;
+     
+        $role = $request->user()->role?->name ?? null;
 
         if ($role === 'admin') {
             return redirect()->route('admin.dashboard');
-        } 
-        
+        }
+
         if ($role === 'squad_member') {
-            return redirect()->route('dashboard');
-        } 
-        
+            
+            return redirect()->route('dev.dashboard');
+        }
+
         if ($role === 'client') {
             return redirect()->route('client.dashboard');
         }
@@ -29,18 +29,16 @@ class DashboardController extends Controller
         abort(403, 'No tienes un rol asignado.');
     }
 
-    
-     //jesu y fer ponganle estos nombres a las vista
-     
+    //jesuy y fer ponganle estos nombres a las vista
     public function adminDashboard()
     {
-        return Inertia::render('Admin/Dashboard'); 
+        return Inertia::render('Admin/Dashboard');
     }
 
     public function devDashboard()
     {
-        
-        return Inertia::render('Dashboard'); 
+        // Se renderiza el Dashboard original sin romper el frontend
+        return Inertia::render('Dashboard');
     }
 
     public function clientDashboard()

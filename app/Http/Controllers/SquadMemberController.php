@@ -15,7 +15,7 @@ use App\Http\Requests\StoreSquadInvitationRequest;
 
 class SquadMemberController extends Controller
 {
-    // ---------------------------------------------------------
+    
     // 1. Registro y generación de invitaciones (Envío de correo)
     // ---------------------------------------------------------
     public function store(StoreSquadInvitationRequest $request)
@@ -86,7 +86,6 @@ class SquadMemberController extends Controller
     }
 
 
-    // ---------------------------------------------------------
     // 2. Validación de token y unión al equipo (Recepción)
     // ---------------------------------------------------------
     // Validación de token y unión al equipo (Recepción)
