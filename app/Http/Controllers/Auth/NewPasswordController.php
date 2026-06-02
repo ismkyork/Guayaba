@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 //Importaciones necesarias
 use App\Models\User;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\NewPasswordRequest;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,24 +35,8 @@ class NewPasswordController extends Controller
      *
      * @throws ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(NewPasswordRequest $request): RedirectResponse
     {
-        // Válida que el token, el correo y la nueva contraseña cumplan con las reglas de seguridad
-        $request->validate([
-            'token' => 'required',
-            'email' => 'required|email',
-            // La validación de la contraseña asume las reglas globales
-            'password' => ['required', 'confirmed', \Illuminate\Validation\Rules\Password::defaults(),
-                function ($attribute, $value, $fail) use ($request){
-                    $user = User::where('email', $request->email)->first();
-
-                    // Si la nueva credencial es igual que la anterior lanza un error
-                    if ($user && Hash::check($value, $user->password)){
-                        $fail(__('passwords.same_password'));
-                    }
-                }
-            ]
-        ]);
 
         // Ejecuta el restablecimiento de la credencial y dispara el evento
         $status = Password::reset(

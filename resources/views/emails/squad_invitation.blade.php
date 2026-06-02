@@ -5,7 +5,7 @@
     <p>Has sido invitado para unirte al equipo <strong>{{ $squad->squad_name }}</strong> en Guayaba.</p>
     <p>Para aceptar la invitación y comenzar a colaborar, haz clic en el siguiente enlace:</p>
     
-    <a href="{{ route('squads.invitation.accept', ['token' => $token]) }}" 
+    <a href="{{ route('squads.check', ['token' => $token]) }}" 
        style="background-color: #10B981; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">
        Aceptar Invitación
     </a>

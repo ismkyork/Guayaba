@@ -9,6 +9,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SquadController;
 use Inertia\Inertia;
+use App\Http\Controllers\AiGeneratorController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -58,6 +59,9 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
 
 
 // GRUPO DE RUTAS GENERALES 
+require __DIR__.'/auth.php';
+// Rutas públicas
+Route::get('/squads/check/{token}', [SquadMemberController::class, 'check'])->name('squads.check');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     
