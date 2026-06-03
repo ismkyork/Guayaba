@@ -38,7 +38,7 @@ class DashboardController extends Controller
     public function devDashboard()
     {
         // Se renderiza el Dashboard original sin romper el frontend
-        return Inertia::render('Dashboard');
+        return Inertia::render('Developer/Dashboard');
     }
 
     public function clientDashboard()
