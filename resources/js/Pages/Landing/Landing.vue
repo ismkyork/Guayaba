@@ -4,20 +4,10 @@ import { Head } from '@inertiajs/vue3';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-// 1. Recibimos los props de autenticación de Laravel
-defineProps({
-    canLogin: {
-        type: Boolean,
-    },
-    canRegister: {
-        type: Boolean,
-    },
-});
-
-// 2. Importamos el CSS (tres niveles arriba: Landing -> Pages -> js -> css)
+// Importamos la hoja de estilos
 import '../../../css/landing.css';
 
-// 3. Rutas a los Partials (como Landing.vue y Partials están en la misma carpeta, usamos ./)
+// Importamos los Partials
 import LandingNavbar from './Partials/LandingNavbar.vue';
 import LandingHero from './Partials/LandingHero.vue';
 import LandingFeatures from './Partials/LandingFeatures.vue';
@@ -27,6 +17,7 @@ import LandingPricing from './Partials/LandingPricing.vue';
 gsap.registerPlugin(ScrollTrigger);
 
 onMounted(() => {
+    // Animaciones globales de revelado (Se aplican a todo el DOM, incluyendo hijos)
     gsap.utils.toArray('.reveal-section').forEach((el) => {
         gsap.fromTo(
             el,
@@ -49,7 +40,7 @@ onUnmounted(() => {
 
 <template>
     <div class="min-h-screen bg-[#FAF8F6] text-slate-800 font-sans antialiased overflow-x-hidden selection:bg-[#E85D75]/25 selection:text-slate-900">
-        <Head title="Guayaba | Conecta con Squads" />
+        <Head title="Guayaba | Landing v2" />
 
         <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
             <div class="absolute -top-32 left-1/4 w-[520px] h-[520px] bg-[#E85D75]/40 blur-[90px]" />
@@ -57,9 +48,7 @@ onUnmounted(() => {
             <div class="absolute bottom-0 left-0 w-[400px] h-[400px] bg-rose-300/40 blur-[80px]" />
         </div>
 
-        <!-- 4. Le pasamos los props al Navbar -->
-        <LandingNavbar :canLogin="canLogin" :canRegister="canRegister" />
-        
+        <LandingNavbar />
         <LandingHero />
         <LandingFeatures />
         <LandingTrust />
