@@ -9,5 +9,6 @@ return [
         'wrong_account' => 'Estás usando una cuenta diferente a la de la invitación. Cierra sesión e intenta de nuevo.',
         'login_required' => 'Debes iniciar sesión con el correo invitado.',
         'welcome' => '¡Bienvenido al equipo!',
+        'logo_updated' => 'Logo del equipo actualizado correctamente.'
     ],
 ];

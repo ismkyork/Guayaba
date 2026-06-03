@@ -60,6 +60,8 @@ Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () 
     Route::patch('/squads/{squad}/members/{user}', [SquadMemberController::class, 'update'])->name('squads.members.update');
     // 3. Eliminar: Expulsar a un miembro del equipo
     Route::delete('/squads/{squad}/members/{user}', [SquadMemberController::class, 'destroy'])->name('squads.members.destroy');
+    // Carga del logo ruta
+    Route::post('/squads/{squad}/logo', [SquadController::class, 'updateLogo'])->name('squads.logo.update');
 });
 
 // --- RUTAS DEL CLIENTE ---
@@ -94,3 +96,4 @@ Route::middleware('auth')->group(function () {
 
 // EL ARCHIVO DE AUTENTICACIÓN
 require __DIR__.'/auth.php';
+

@@ -18,27 +18,25 @@ class KycController extends Controller
         // 1. Guardar la Cédula físicamente
         $rutaArchivo = null;
         if ($request->hasFile('document_file')) {
-            $archivo = $request->file('document_file');
-            $rutaArchivo = $archivo->store('kyc_documents', 'local');
+            $rutaArchivo = $request->file('document_file')->store('/', 'kyc_secure');
         }
 
         // --- NUEVO: Guardar la Selfie físicamente ---
         $rutaRostro = null;
         if ($request->hasFile('face_photo')) {
-            $rostro = $request->file('face_photo');
-            $rutaRostro = $rostro->store('kyc_faces', 'local');
+            $rutaRostro = $request->file('face_photo')->store('faces', 'kyc_secure');
         }
         // ---------------------------------------------
 
         // 2. Guardar los datos en la tabla kyc_profiles
         KycProfile::create([
             'user_id'             => $user->id,
-            'birth_date'          => $data->birth_date,
-            'domicile'            => $data->domicile,
-            'city'                => $data->city,
-            'postal_code'         => $data->postal_code,
-            'document_type'       => $data->document_type,
-            'document_number'     => $data->document_number,
+            'birth_date'          => $data['birth_date'],
+            'domicile'            => $data['domicile'],
+            'city'                => $data['city'],
+            'postal_code'         => $data['postal_code'],
+            'document_type'       => $data['document_type'],
+            'document_number'     => $data['document_number'],
             'document_photo_path' => $rutaArchivo,
             'face_photo_path'     => $rutaRostro, // <-- NUEVO: Enviar la ruta a la BD
         ]);
