@@ -23,19 +23,26 @@ class RegisterRequest extends FormRequest
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
-    public function rules(): array
+ public function rules(): array
     {
         return [
-            'name' => 'required|string|max:255',
-            'last_name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email',
-            //Reglas de seguridad, las hereda del archivo global del sistema
-            'password' => ['required','confirmed', \Illuminate\Validation\Rules\Password::defaults()],
-            // Solo permite registro de clientes o miembros de squad
+            'name' => 'required|string|max:80',
+            'last_name' => 'required|string|max:80',
+            
+            'email' => [
+                'required',
+                'string',
+                'lowercase',
+                'max:254',
+                // Regex estricta: 6-30 caracteres (letras, nums, puntos) + @ + dominio
+                'regex:/^[a-zA-Z0-9.]{6,30}@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/',
+                'unique:users,email'
+            ],
+            
+            'password' => ['required', 'confirmed', \Illuminate\Validation\Rules\Password::defaults()],
             'role_id' => ['required', 'integer', 'in:2,3'], 
             'invitation_token' => ['nullable', 'string'],
         ];
     }
-
     
 }
