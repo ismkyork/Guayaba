@@ -96,3 +96,4 @@ Route::middleware('auth')->group(function () {
 
 // EL ARCHIVO DE AUTENTICACIÓN
 require __DIR__.'/auth.php';
+
