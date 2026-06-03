@@ -3,7 +3,7 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import { Head, router, usePage, Link } from '@inertiajs/vue3';
 import gsap from 'gsap';
 
-// ========== SIDEBAR COLLAPSE ==========
+// ========== SIDEBAR COLLAPSE ===========
 const sidebarCollapsed = ref(false);
 
 // ========== SECCIONES ==========

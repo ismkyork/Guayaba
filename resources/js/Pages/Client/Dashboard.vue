@@ -3,7 +3,7 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import { Head, router, usePage, Link } from '@inertiajs/vue3';
 import gsap from 'gsap';
 
-// ========== OBTENER USUARIO ==========
+// ========== OBTENER USUARIO ===========
 const page = usePage();
 const user = page.props.auth?.user || null;
 
