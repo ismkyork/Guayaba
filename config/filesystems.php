@@ -60,6 +60,25 @@ return [
             'report' => false,
         ],
 
+        // Almacenamiento público
+        'squads' => [
+            'driver' => 'local',
+            // Se guarda dentro de public
+            'root' => storage_path('app/public/squads'),
+            'url' => env('APP_URL').'/storage/squads',
+            'visibility' => 'public',
+            'throw' => false,
+        ],
+
+        // Almacenamiento Privado
+        'kyc_secure' => [
+            'driver' => 'local',
+            // Fuera de public, no se puede acceder por la url
+            'root' => storage_path('app/kyc_documents'),
+            'visibility' => 'private',
+            'throw' => false,
+        ],
+
     ],
 
     /*

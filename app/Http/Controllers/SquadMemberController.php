@@ -24,7 +24,7 @@ class SquadMemberController extends Controller
     {
         $data = $request->validated();
 
-        // Token oara identificar y validar la invitación
+        // Token para identificar y validar la invitación
         $token = Str::random(32);
 
         $squad = Squad::find($data['squad_id']);
