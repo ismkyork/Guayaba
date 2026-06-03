@@ -1,10 +1,5 @@
 <script setup>
-import GuestLayout from '@/Layouts/GuestLayout.vue';
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 
 defineProps({
     status: {
@@ -17,52 +12,78 @@ const form = useForm({
 });
 
 const submit = () => {
-    form.post(route('password.email'));
+    form.post(route('password.email'), {
+        onFinish: () => form.reset('email'),
+    });
 };
 </script>
 
 <template>
-    <GuestLayout>
-        <Head title="Forgot Password" />
+    <Head title="Recuperar Contraseña | Guayaba" />
 
-        <div class="mb-4 text-sm text-gray-600">
-            Forgot your password? No problem. Just let us know your email
-            address and we will email you a password reset link that will allow
-            you to choose a new one.
+    <div class="guayaba-layout">
+        
+        <div class="absolute inset-0 pointer-events-none overflow-hidden -z-10">
+            <div class="absolute top-1/4 -left-20 w-[400px] h-[400px] bg-[#E85D75]/20 blur-[100px] rounded-full" />
+            <div class="absolute bottom-1/4 -right-20 w-[400px] h-[400px] bg-[#2D6A4F]/15 blur-[100px] rounded-full" />
         </div>
 
-        <div
-            v-if="status"
-            class="mb-4 text-sm font-medium text-green-600"
-        >
-            {{ status }}
+        <div class="guayaba-card">
+            
+            <div class="guayaba-logo-box">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4v-3l8.44-8.44A6 6 0 0115 7h0z"></path></svg>
+            </div>
+
+            <h2 class="guayaba-title">Recuperar Contraseña</h2>
+            
+            <p class="guayaba-subtitle">
+                ¿Olvidaste tu contraseña? No hay problema. Déjanos tu correo y te enviaremos un enlace para crear una nueva.
+            </p>
+
+            <div 
+                v-if="status" 
+                class="mb-6 w-full text-sm font-bold text-[#2D6A4F] bg-emerald-50 border-2 border-emerald-200 px-4 py-3 text-center"
+            >
+                {{ status }}
+            </div>
+
+            <form @submit.prevent="submit" class="w-full space-y-6">
+                
+                <div class="w-full">
+                    <label for="email" class="guayaba-label">Correo Electrónico</label>
+                    <input 
+                        id="email" 
+                        type="email" 
+                        class="guayaba-input"
+                        v-model="form.email" 
+                        @input="form.clearErrors('email')"
+                        required 
+                        autofocus 
+                        placeholder="tu@correo.com"
+                    >
+                    <div v-if="form.errors.email" class="guayaba-error">{{ form.errors.email }}</div>
+                </div>
+
+                <div class="pt-2">
+                    <button 
+                        type="submit" 
+                        :disabled="form.processing"
+                        class="guayaba-btn-primary"
+                    >
+                        {{ form.processing ? 'Enviando...' : 'Enviar Enlace' }}
+                    </button>
+                </div>
+
+                <div class="pt-2 text-center border-t-2 border-slate-100 mt-6">
+                    <Link 
+                        :href="route('login')" 
+                        class="text-xs font-bold text-slate-400 hover:text-[#E85D75] uppercase tracking-widest transition-colors mt-4 inline-block"
+                    >
+                        Volver al inicio de sesión
+                    </Link>
+                </div>
+
+            </form>
         </div>
-
-        <form @submit.prevent="submit">
-            <div>
-                <InputLabel for="email" value="Email" />
-
-                <TextInput
-                    id="email"
-                    type="email"
-                    class="mt-1 block w-full"
-                    v-model="form.email"
-                    required
-                    autofocus
-                    autocomplete="username"
-                />
-
-                <InputError class="mt-2" :message="form.errors.email" />
-            </div>
-
-            <div class="mt-4 flex items-center justify-end">
-                <PrimaryButton
-                    :class="{ 'opacity-25': form.processing }"
-                    :disabled="form.processing"
-                >
-                    Email Password Reset Link
-                </PrimaryButton>
-            </div>
-        </form>
-    </GuestLayout>
+    </div>
 </template>
