@@ -12,13 +12,14 @@ use Inertia\Inertia;
 use App\Http\Controllers\AiGeneratorController;
 
 Route::get('/', function () {
-    return Inertia::render('Welcome', [
+    return Inertia::render('Landing/Landing', [
         'canLogin' => Route::has('login'),
         'canRegister' => Route::has('register'),
         'laravelVersion' => Application::VERSION,
         'phpVersion' => PHP_VERSION,
     ]);
-});
+})->name('landing');
+
 
 
 // RUTAS PÚBLICAS (Invitaciones por correo)
@@ -51,6 +52,16 @@ Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () 
     Route::get('/squads/create', [SquadController::class, 'create'])->name('squads.create');
     Route::get('/squads/{id}', [SquadController::class, 'show'])->name('squads.show');
     Route::post('/squads/create', [SquadController::class, 'store'])->name('squads.store');
+
+    // --- GESTIÓN DEL ESCUADRON  ---
+    // 1. Leer: Vista de configuración del equipo y lista de miembros
+    Route::get('/squads/{squad}/edit', [SquadController::class, 'edit'])->name('squads.edit');
+    // 2. Actualizar: Cambiar el rol de un miembro 
+    Route::patch('/squads/{squad}/members/{user}', [SquadMemberController::class, 'update'])->name('squads.members.update');
+    // 3. Eliminar: Expulsar a un miembro del equipo
+    Route::delete('/squads/{squad}/members/{user}', [SquadMemberController::class, 'destroy'])->name('squads.members.destroy');
+    // Carga del logo ruta
+    Route::post('/squads/{squad}/logo', [SquadController::class, 'updateLogo'])->name('squads.logo.update');
 });
 
 // --- RUTAS DEL CLIENTE ---
@@ -85,3 +96,4 @@ Route::middleware('auth')->group(function () {
 
 // EL ARCHIVO DE AUTENTICACIÓN
 require __DIR__.'/auth.php';
+

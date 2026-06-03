@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Squad;
 use Illuminate\Http\Request;
-use App\Http\Requests\StoreSquadRequest; 
+use App\Http\Requests\StoreSquadRequest;
+use App\Http\Requests\UpdateSquadLogoRequest;
 use Inertia\Inertia;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -33,7 +35,8 @@ class SquadController extends Controller
                     'members_count'    => $squad->members_count + 1, // +1 para incluir al líder
                     'max_members'      => 5,
                     'pending_funds'    => '0.00',
-                    'pending_requests' => $pendingRequests
+                    'pending_requests' => $pendingRequests,
+                    'logo_url'         => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
                 ];
             })->toArray();
 
@@ -44,7 +47,8 @@ class SquadController extends Controller
                 'squad_name'    => $squad->squad_name,
                 'leader_name'   => $squad->leader ? $squad->leader->name : 'Desconocido',
                 'role'          => 'Miembro',
-                'pending_tasks' => 0 // Dato mockeado para el frontend
+                'pending_tasks' => 0, // Dato mockeado para el frontend
+                'logo_url'      => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
             ];
         })->toArray();
 
@@ -77,7 +81,7 @@ class SquadController extends Controller
         return redirect()->route('squads.show', $squad->id)
                          ->with('success', 'Squad creado exitosamente.');
     }
-   public function show($id)
+   public function show(string $id)
     {
         // Eloquent busca el squad o lanza un 404 automáticamente
         $squad = Squad::findOrFail($id);
@@ -100,7 +104,23 @@ class SquadController extends Controller
         return Inertia::render('Squads/Show', [
             'squad'              => $squad,
             'members'            => $members,
-            'pendingInvitations' => $pendingInvitations
+            'pendingInvitations' => $pendingInvitations,
+            'logo_url'           => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
         ]);
+    }
+
+    // Actualiza el logo del equipo
+    public function updateLogo (UpdateSquadLogoRequest $request, Squad $squad){
+        //Elimina el logo viejo
+        if ($squad->logo_path) {
+            Storage::disk('squads')->delete($squad->logo_path);
+        }
+        //Almacenamiento en disco
+        $ruta = $request->file('logo')->store('/', 'squads');
+        
+        //Sincroniza con la bdd
+        $squad->update(['logo_path' => $ruta]);
+        
+        return back()->with('success', __('messages.squads.logo_updated'));
     }
 }

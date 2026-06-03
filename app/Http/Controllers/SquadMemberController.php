@@ -12,17 +12,19 @@ use Illuminate\Support\Facades\Mail;
 use App\Mail\SquadInvitationMail;
 use App\Models\SquadInvitation;
 use App\Http\Requests\StoreSquadInvitationRequest;
+use App\Http\Requests\DestroySquadMemberRequest;
+use App\Http\Requests\UpdateSquadRoleRequest;
 
 class SquadMemberController extends Controller
 {
     
     // 1. Registro y generación de invitaciones (Envío de correo)
-    // ---------------------------------------------------------
+  
     public function store(StoreSquadInvitationRequest $request)
     {
         $data = $request->validated();
 
-        // Token oara identificar y validar la invitación
+        // Token para identificar y validar la invitación
         $token = Str::random(32);
 
         $squad = Squad::find($data['squad_id']);
@@ -87,7 +89,7 @@ class SquadMemberController extends Controller
 
 
     // 2. Validación de token y unión al equipo (Recepción)
-    // ---------------------------------------------------------
+  
     // Validación de token y unión al equipo (Recepción)
     public function accept(string $token)
     {
@@ -115,5 +117,44 @@ class SquadMemberController extends Controller
         $invitation->update(['status' => 'accepted']);
 
         return redirect()->route('squads.index')->with('success', __('messages.squads.welcome'));
+    }
+
+    // 3. Eliminar (Expulsar) a un miembro del escuadrón
+    public function destroy(Squad $squad, User $user)
+    {
+        //  Solo el líder puede expulsar
+        if ($squad->leader_user_id !== auth()->id()) {
+            abort(403, 'Acceso denegado: Solo el líder puede expulsar miembros.');
+        }
+
+        // Evitar que el líder se expulse a sí mismo
+        if ($squad->leader_user_id === $user->id) {
+            return back()->withErrors(['error' => 'No puedes expulsarte a ti mismo del escuadrón.']);
+        }
+
+        // Desvinculamos al usuario de la tabla pivote (squad_user)
+        $squad->users()->detach($user->id);
+
+        return back()->with('success', 'El miembro ha sido expulsado del escuadrón.');
+    }
+
+    // 4. Actualizar el rol interno de un miembro
+    public function update(Request $request, Squad $squad, User $user)
+    {
+        //  Solo el líder puede cambiar roles
+        if ($squad->leader_user_id !== auth()->id()) {
+            abort(403, 'Acceso denegado: Solo el líder puede modificar roles.');
+        }
+
+        $request->validate([
+            'role' => 'required|string|max:50'
+        ]);
+
+        // Actualizar la columna en la tabla pivote
+        $squad->users()->updateExistingPivot($user->id, [
+            'role' => $request->role
+        ]);
+
+        return back()->with('success', 'Rol del miembro actualizado correctamente.');
     }
 }
