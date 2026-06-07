@@ -41,6 +41,11 @@ class SquadMemberController extends Controller
         // Enviar el correo al usuario
         Mail::to($request->email)->send(new SquadInvitationMail($squad, $token));
 
+        $invitedUser = User::where('email', $data['email'])->first();
+        if($invitedUser){
+            $invitedUser->notify(new \App\Notifications\SquadInvitationNotification($squad, $request->user()));
+        }
+
         // Retorna a la vista anterior con mensaje de éxito (Actualizado)
         return back()->with('success', __('messages.squads.invitation_sent'));
     }
@@ -93,7 +98,7 @@ class SquadMemberController extends Controller
     // Validación de token y unión al equipo (Recepción)
     public function accept(string $token)
     {
-        //Solo obtiene invitaciones pedientes
+        //Solo obtiene invitaciones pendientes
         $invitation = SquadInvitation::where('token', $token)
             ->where('status', 'pending')
             ->first();
