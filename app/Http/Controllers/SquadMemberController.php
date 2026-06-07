@@ -119,10 +119,10 @@ class SquadMemberController extends Controller
         return redirect()->route('squads.index')->with('success', __('messages.squads.welcome'));
     }
 
-    // 3. Eliminar (Expulsar) a un miembro del escuadrón
+   // 3. Eliminar (Expulsar) a un miembro del escuadrón
     public function destroy(Squad $squad, User $user)
     {
-        //  Solo el líder puede expulsar
+        // Solo el líder puede expulsar
         if ($squad->leader_user_id !== auth()->id()) {
             abort(403, 'Acceso denegado: Solo el líder puede expulsar miembros.');
         }
@@ -132,12 +132,12 @@ class SquadMemberController extends Controller
             return back()->withErrors(['error' => 'No puedes expulsarte a ti mismo del escuadrón.']);
         }
 
-        // Desvinculamos al usuario de la tabla pivote (squad_user)
-        $squad->users()->detach($user->id);
+        // ¡AQUÍ ESTABA EL ERROR! Usamos la relación correcta: members()
+        $squad->members()->detach($user->id);
 
         return back()->with('success', 'El miembro ha sido expulsado del escuadrón.');
     }
-
+    
     // 4. Actualizar el rol interno de un miembro
     public function update(Request $request, Squad $squad, User $user)
     {

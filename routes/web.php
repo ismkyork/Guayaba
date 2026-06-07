@@ -11,6 +11,8 @@ use App\Http\Controllers\SquadController;
 use Inertia\Inertia;
 use App\Http\Controllers\AiGeneratorController;
 
+use App\Http\Controllers\NotificationController;
+
 Route::get('/', function () {
     return Inertia::render('Landing/Landing', [
         'canLogin' => Route::has('login'),
@@ -35,12 +37,24 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 
 // --- RUTAS DEL ADMINISTRADOR ---
 Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
+    
+    Route::get('/admin/chat', [DashboardController::class, 'adminChat'])->name('admin.chat');
     Route::get('/admin/dashboard', [DashboardController::class, 'adminDashboard'])->name('admin.dashboard');
-});
+    Route::get('/admin/projects', [DashboardController::class, 'adminProjects'])->name('admin.projects');
+    Route::get('/admin/support', [DashboardController::class, 'adminSupport'])->name('admin.support');
+    Route::get('/admin/users', [DashboardController::class, 'adminUsers'])->name('admin.users');
+
+    Route::patch('/admin/users/{user}', [DashboardController::class, 'updateUser'])->name('admin.users.update');
+    Route::delete('/admin/users/{user}', [DashboardController::class, 'destroyUser'])->name('admin.users.destroy');
+ });
 
 // --- RUTAS DEL PROGRAMADOR (Squad Member) ---
 Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () {
     Route::get('/developer/dashboard', [DashboardController::class, 'devDashboard'])->name('dev.dashboard');
+    Route::get('/developer/projects', [DashboardController::class, 'devProjects'])->name('dev.projects');
+
+    Route::get('/developer/support', [DashboardController::class, 'devSupport'])->name('dev.support');
+    Route::get('/developer/chat', [DashboardController::class, 'devChat'])->name('dev.chat');
     
     // Rutas de Invitaciones y Miembros
     Route::post('/squads/join', [SquadMemberController::class, 'store'])->name('squads.join');
@@ -69,6 +83,11 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     // Su dashboard principal
     Route::get('/client/dashboard', [DashboardController::class, 'clientDashboard'])->name('client.dashboard');
     
+    Route::get('/client/projects', [DashboardController::class, 'clientProjects'])->name('client.projects');
+    Route::get('/client/support', [DashboardController::class, 'clientSupport'])->name('client.support');
+    Route::get('/client/chat', [DashboardController::class, 'clientChat'])->name('client.chat');
+
+
     // Gestión de su Perfil de Cliente
     Route::get('/client/profile', [ClientController::class, 'edit'])->name('client.profile.edit');
     Route::post('/client/profile', [ClientController::class, 'store'])->name('client.profile.store');
