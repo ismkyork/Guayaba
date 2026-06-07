@@ -6,6 +6,15 @@ use Illuminate\Http\Request;
 use App\Models\ProjectMatch;
 use Illuminate\Support\Facades\DB;
 use App\Models\Project;
+use App\Models\Squad;
+use App\Http\Requests\InviteSquadRequest;
+use App\Http\Requests\ProcessInvitationRequest;
+use App\Notifications\ProjectApplicationNotification;
+use App\Notifications\MatchAcceptedNotification;
+use App\Notifications\MatchRejectedNotification;
+use App\Notifications\SquadInvitedByClientNotification;
+use App\Notifications\MatchAcceptedBySquadNotification;
+use App\Notifications\MatchRejectedBySquadNotification;
 
 class ProjectMatchController extends Controller
 {
@@ -34,7 +43,7 @@ class ProjectMatchController extends Controller
             //Notificación de que aceptaron el match
             $squadLeader = $match->squad->leader;
             if ($squadLeader) {
-                $squadLeader->notify(new \App\Notifications\MatchAcceptedNotification($match->project));
+                $squadLeader->notify(new MatchAcceptedNotification($match->project));
             }
 
             DB::commit(); //Si todo sale bien se guardan los cambios
@@ -112,7 +121,7 @@ class ProjectMatchController extends Controller
 
             $clientUser = $project->client?->user;
             if ($clientUser) {
-                $clientUser->notify(new \App\Notifications\ProjectApplicationNotification($project, $squad));
+                $clientUser->notify(new ProjectApplicationNotification($project, $squad));
             }
             DB::commit();
             return redirect()->back()->with('success', __('messages.match.success.applied'));
@@ -121,6 +130,112 @@ class ProjectMatchController extends Controller
             report($e);
             return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
         }
+    }
+    // El Cliente invita directamente a un Squad
+    public function inviteSquad(InviteSquadRequest $request, Project $project)
+    {
+        $userClientId = $request->user()->clientProfile->id ?? null;
+
+        // Validación de propiedad
+        if ($project->client_id !== $userClientId) {
+            abort(403, __('messages.match.errors.unauthorized'));
+        }
+
+        // Recuperamos el Squad validado por el Request
+        $squad = Squad::findOrFail($request->squad_id);
+
+        // Verificar interacción previa
+        $existingMatch = ProjectMatch::where('squad_id', $squad->id)
+            ->where('project_id', $project->id)
+            ->exists(); 
+
+        if ($existingMatch) {
+            return redirect()->back()->with('error', __('messages.match.errors.already_applied')); 
+            // Asegúrate de tener este texto o uno similar en tu resources/lang/es/messages.php
+        }
+
+        DB::beginTransaction();
+        try {
+            // Creación del registro
+            \App\Models\ProjectMatch::create([
+                'squad_id' => $squad->id,
+                'project_id' => $project->id,
+                'is_interested' => 1,
+                'status' => 'invited_by_client' 
+            ]);
+
+            // Notificación
+            $squadLeader = $squad->leader;
+            if ($squadLeader) {
+                $squadLeader->notify(new SquadInvitedByClientNotification($project));
+            }
+
+            DB::commit();
+            return redirect()->back()->with('success', __('messages.match.success.invited')); 
+            // Debes agregar 'invited' a tus traducciones
+        } catch (\Exception $e) {
+            DB::rollBack();
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
+        }
 
     }
+
+    // El Líder del Squad acepta la invitación privada del Cliente
+    public function acceptInvitation(ProcessInvitationRequest $request, ProjectMatch $match)
+    {
+        // La autorización ya pasó en el Request. Aquí validamos el estado del negocio.
+        if ($match->status !== 'invited_by_client') {
+            return redirect()->back()->with('error', __('messages.match.errors.already_processed'));
+        }
+
+        DB::beginTransaction();
+        try {
+            // Eloquent puro para la actualización del estado
+            $match->update(['status' => 'accepted_by_squad']);
+
+            // Notificación asíncrona al cliente
+            $match->loadMissing('project.client');
+            $clientUser = $match->project->client?->user;
+            
+            if ($clientUser) {
+                $clientUser->notify(new MatchAcceptedBySquadNotification($match->squad, $match->project));
+            }
+
+            DB::commit();
+            return redirect()->back()->with('success', __('messages.match.success.accepted'));
+        } catch (\Exception $e) {
+            DB::rollBack();
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
+        }
+    }
+
+    // El Líder del Squad rechaza la invitación del Cliente
+    public function rejectInvitation(ProcessInvitationRequest $request, ProjectMatch $match)
+    {
+        if ($match->status !== 'invited_by_client') {
+            return redirect()->back()->with('error', __('messages.match.errors.already_processed'));
+        }
+
+        DB::beginTransaction();
+        try {
+            $match->update(['status' => 'rejected_by_squad']);
+
+            $match->loadMissing('project.client');
+            $clientUser = $match->project->client?->user;
+            
+            if ($clientUser) {
+                $clientUser->notify(new MatchRejectedBySquadNotification($match->squad, $match->project));
+            }
+
+            DB::commit();
+            return redirect()->back()->with('success', __('messages.match.success.rejected'));
+        } catch (\Exception $e) {
+            DB::rollBack();
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
+        }
+    }
+
 }

@@ -23,6 +23,7 @@ return [
             'accepted' => '¡Match exitoso!',
             'rejected' => 'Propuesta rechazada exitosamente.',
             'applied' => 'Postulación enviada, el cliente evaluará el perfil de tu equipo',
+            'invited'  => 'Invitación enviada al escuadrón exitosamente.'
         ],
     ],
     'notifications' => [
@@ -30,6 +31,9 @@ return [
             'title' => 'Invitación a Squad',
             'message' => ':inviter te ha invitado a unirte al squad ":squad".',
         ],
+        'squad_invited' => 'Un cliente ha invitado a tu escuadrón a participar en su proyecto de forma directa.',
+        'invitation_accepted' => 'El escuadrón :squad ha aceptado tu invitación para el proyecto.',
+        'invitation_rejected' => 'El escuadrón :squad ha declinado tu invitación para el proyecto.',
         
         'kyc_rejected' => [
             'title' => 'Verificación Rechazada',
