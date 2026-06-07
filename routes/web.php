@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SquadController;
 use Inertia\Inertia;
 use App\Http\Controllers\AiGeneratorController;
+use App\Http\Controllers\ProjectController;
 
 use App\Http\Controllers\NotificationController;
 
@@ -82,6 +83,7 @@ Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () 
 Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     // Su dashboard principal
     Route::get('/client/dashboard', [DashboardController::class, 'clientDashboard'])->name('client.dashboard');
+    Route::resource('projects', ProjectController::class);
     
     Route::get('/client/projects', [DashboardController::class, 'clientProjects'])->name('client.projects');
     Route::get('/client/support', [DashboardController::class, 'clientSupport'])->name('client.support');
