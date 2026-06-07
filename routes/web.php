@@ -4,7 +4,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SquadMemberController;
 use App\Http\Controllers\ClientController;
-use App\Http\Controllers\KycController;
+use App\Http\Controllers\DiditController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SquadController;
@@ -102,13 +102,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/kyc/verify', function () {
         return Inertia::render('Auth/Kyc/Verify');
     })->name('kyc.verify');
-    Route::post('/kyc/verify', [KycController::class, 'store'])->name('kyc.store');
-
-    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.markAllRead');
-
-    
-    
+    Route::post('/didit/session', [DiditController::class, 'createSession'])->name('didit.session');
 }); 
 
 // --- RUTAS DEL PERFIL DE USUARIO ---
