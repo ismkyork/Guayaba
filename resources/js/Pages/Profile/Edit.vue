@@ -1,87 +1,70 @@
 <script setup>
+import { ref } from 'vue';
+import { Head, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import DeleteUserForm from './Partials/DeleteUserForm.vue';
-import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
-import { Head, usePage, Link } from '@inertiajs/vue3'; // <-- Agregamos Link aquí y eliminamos KycForm
-import { computed } from 'vue';
+import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
+import DeleteUserForm from './Partials/DeleteUserForm.vue';
 
-const user = computed(() => usePage().props.auth.user);
-defineProps({
+const props = defineProps({
     mustVerifyEmail: Boolean,
     status: String,
 });
+
+const user = usePage().props.auth.user;
+const activeTab = ref('info');
 </script>
 
 <template>
-    <Head title="Profile" />
+    <Head title="Perfil de Usuario" />
 
     <AuthenticatedLayout>
-        <template #header>
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Perfil de Usuario</h2>
-        </template>
-
-        <div class="py-12">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+        <div class="min-h-screen bg-[#FAF8F6] text-slate-800 py-12 px-4 sm:px-6 lg:px-8 selection:bg-[#E85D75]/25 selection:text-slate-900">
+            <div class="max-w-6xl mx-auto">
                 
-                <!-- SECCIÓN DE VERIFICACIÓN KYC -->
-                <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
-                    <section class="max-w-xl">
-                        
-                        <!-- ESTADO: APROBADO -->
-                        <div v-if="user.kyc_status === 'approved'">
-                            <h2 class="text-lg font-medium text-gray-900">Verificación de Identidad</h2>
-                            <div class="mt-4 p-4 bg-green-50 rounded-md border border-green-200">
-                                <p class="text-green-700 font-semibold">
-                                    <i class="fa-solid fa-shield-check"></i> Tu cuenta está verificada.
-                                </p>
-                            </div>
-                        </div>
-                        
-                        <!-- ESTADO: PENDIENTE -->
-                        <div v-else-if="user.kyc_status === 'pending'">
-                            <h2 class="text-lg font-medium text-gray-900">Verificación de Identidad</h2>
-                            <div class="mt-4 p-4 bg-yellow-50 rounded-md border border-yellow-200">
-                                <p class="text-yellow-700 font-semibold">
-                                    <i class="fa-solid fa-clock"></i> Tus documentos están en revisión.
-                                </p>
-                            </div>
-                        </div>
-                        
-                        <!-- ESTADO: NO VERIFICADO (Muestra el botón) -->
-                        <div v-else>
-                            <h2 class="text-lg font-medium text-gray-900">Verificación de Identidad</h2>
-                            <p class="mt-1 text-sm text-gray-600 mb-6">
-                                Es necesario completar este paso para poder acceder a todas las funciones de tu cuenta.
-                            </p>
+                <div class="mb-10 border-b-2 border-slate-200 pb-6">
+                    <h2 class="text-3xl font-black uppercase tracking-tighter text-slate-900">Configuración</h2>
+                    <p class="text-slate-600 mt-2 font-medium">Gestiona tu identidad y seguridad en la plataforma.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+                    
+                    <div class="md:col-span-4 lg:col-span-3">
+                        <div class="flex flex-col gap-3 sticky top-24">
                             
-                            <!-- BOTÓN DE REDIRECCIÓN -->
-                            <Link 
-                                :href="route('kyc.verify')" 
-                                class="inline-flex items-center px-4 py-2 bg-red-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-red-700 focus:bg-red-700 active:bg-red-900 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition ease-in-out duration-150"
-                            >
-                                Verificar ahora
-                            </Link>
+                            <button @click="activeTab = 'info'" 
+                                class="text-left px-5 py-3 font-bold uppercase tracking-widest text-sm transition-all border-2"
+                                :class="activeTab === 'info' ? 'bg-[#E85D75] text-white border-[#E85D75] shadow-md shadow-[#E85D75]/30' : 'bg-white text-slate-600 border-slate-200 hover:border-[#E85D75]/50 hover:bg-rose-50'">
+                                Info Personal
+                            </button>
 
+                            <button @click="activeTab = 'seguridad'" 
+                                class="text-left px-5 py-3 font-bold uppercase tracking-widest text-sm transition-all border-2"
+                                :class="activeTab === 'seguridad' ? 'bg-[#2D6A4F] text-white border-[#2D6A4F] shadow-md shadow-[#2D6A4F]/30' : 'bg-white text-slate-600 border-slate-200 hover:border-[#2D6A4F]/50 hover:bg-emerald-50'">
+                                Seguridad
+                            </button>
+                            
                         </div>
+                    </div>
 
-                    </section>
-                </div>
+                    <div class="md:col-span-8 lg:col-span-9">
+                        <div class="bg-white border-2 border-slate-200 p-6 md:p-10 shadow-sm">
+                            <transition mode="out-in" enter-active-class="transition duration-200 ease-out" enter-from-class="opacity-0 translate-y-2" enter-to-class="opacity-100 translate-y-0" leave-active-class="transition duration-150 ease-in" leave-from-class="opacity-100" leave-to-class="opacity-0">
+                                
+                                <div v-if="activeTab === 'info'" key="info">
+                                    <UpdateProfileInformationForm :must-verify-email="mustVerifyEmail" :status="status" />
+                                </div>
 
-                <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
-                    <UpdateProfileInformationForm
-                        :must-verify-email="mustVerifyEmail"
-                        :status="status"
-                        class="max-w-xl"
-                    />
-                </div>
+                                <div v-else-if="activeTab === 'seguridad'" key="seguridad" class="space-y-10">
+                                    <UpdatePasswordForm />
+                                    <hr class="border-slate-200">
+                                    <DeleteUserForm />
+                                </div>
 
-                <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
-                    <UpdatePasswordForm class="max-w-xl" />
-                </div>
+                            </transition>
+                        </div>
+                    </div>
 
-                <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
-                    <DeleteUserForm class="max-w-xl" />
                 </div>
             </div>
         </div>
