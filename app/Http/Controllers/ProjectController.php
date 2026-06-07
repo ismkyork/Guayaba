@@ -3,36 +3,31 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Project;
+use App\Http\Requests\StoreProjectRequest;
+use Illuminate\Http\RedirectResponse;
 
 class ProjectController extends Controller
 {
-    public function store(Request $request)
+    public function store(StoreProjectRequest $request): RedirectResponse
     {
-        // Validamos que el frontend nos mande los datos requeridos
-        $validatedData = $request->validate([
-            'client_id' => 'required|exists:users,id', // Aseguramos que el ID del cliente exista en la tabla de usuarios
-            'title' => 'required|string|max:255',
-            'detailed_requirements' => 'required|string', // Aquí viene el Markdown de la IA
-            'budget_range' => 'nullable|string|max:100',
-            'status' => 'required|in:draft,open_for_bids,in_progress,completed'
-        ]);
+        // 1. Obtenemos solo los datos validados del Form Request
+        $validatedData = $request->validated();
 
-        // 2. Guardamos en la tabla 'projects' que me mostraste en la imagen
+        // 2. Guardamos en la tabla, inyectando el client_id de forma segura desde el backend.
+        // *Ajusta esto dependiendo de si usan la tabla users o una tabla clients separada*
         $project = Project::create([
-            'client_id' => $validatedData['client_id'], 
+            'client_id' => auth()->user()->id, 
             'title' => $validatedData['title'],
-            'detailed_requirements' => $validatedData['detailed_requirements'],
+            'general_objective' => $validatedData['general_objective'],
+            'detailed_requirements' => $validatedData['detailed_requirements'] ?? null,
             'budget_range' => $validatedData['budget_range'] ?? 'No especificado',
-            'status' => $validatedData['status'],
+            'status' => $validatedData['status'] ?? 'open',
         ]);
 
-        // 3. Le respondemos al frontend que todo salió bien
-        return response()->json([
-            'success' => true,
-            'message' => '¡Proyecto guardado exitosamente en la base de datos!',
-            'project' => $project
-        ], 201);
+        // 3. Redirigimos al frontend al estilo Inertia
+        // Asumiendo que tienes una ruta 'projects.index' o 'projects.show'
+        return redirect()->route('projects.index')
+            ->with('success', '¡Proyecto guardado exitosamente en la base de datos!');
     }
 }

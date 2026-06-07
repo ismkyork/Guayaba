@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SquadController;
 use Inertia\Inertia;
 use App\Http\Controllers\AiGeneratorController;
+use App\Http\Controllers\ProjectController;
 
 Route::get('/', function () {
     return Inertia::render('Landing/Landing', [
@@ -68,6 +69,7 @@ Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () 
 Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     // Su dashboard principal
     Route::get('/client/dashboard', [DashboardController::class, 'clientDashboard'])->name('client.dashboard');
+    Route::resource('projects', ProjectController::class);
     
     // Gestión de su Perfil de Cliente
     Route::get('/client/profile', [ClientController::class, 'edit'])->name('client.profile.edit');
