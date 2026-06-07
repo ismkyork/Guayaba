@@ -20,12 +20,8 @@ class Project extends Model
         'status', // open, matched, in_progress, completed 
     ];
 
-    /**
-     * Relación: Un Proyecto pertenece a un Cliente
-     * Conecta 'client_id' de projects con el 'id' de clients.
-     */
-    public function client(): BelongsTo
+    public function client()
     {
-        return $this->belongsTo(Client::class, 'client_id');
+        return $this->belongsTo(Client::class);
     }
 }

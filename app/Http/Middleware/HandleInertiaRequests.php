@@ -27,7 +27,7 @@ class HandleInertiaRequests extends Middleware
      *
      * @return array<string, mixed>
      */
-    public function share(Request $request): array
+  public function share(Request $request): array
     {
         return [
             ...parent::share($request),
@@ -35,11 +35,17 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
                 'role' => $request->user() && $request->user()->role ? $request->user()->role->name : null,
             ],
-            //Mensajes flash
+            // Mensajes flash
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
             ],
+            // NUEVO: Notificaciones compartidas globalmente
+            'notifications' => function () use ($request) {
+                return $request->user() 
+                    ? $request->user()->notifications()->latest()->limit(10)->get() 
+                    : [];
+            },
         ];
     }
 }
