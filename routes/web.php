@@ -103,7 +103,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return Inertia::render('Auth/Kyc/Verify');
     })->name('kyc.verify');
     Route::post('/didit/session', [DiditController::class, 'createSession'])->name('didit.session');
-}); 
+
+    // ... tus otras rutas
+    Route::get('/notifications', [App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/mark-all-read', [App\Http\Controllers\NotificationController::class, 'markAllRead'])->name('notifications.markAllRead');
+});
+ 
 
 // --- RUTAS DEL PERFIL DE USUARIO ---
 Route::middleware('auth')->group(function () {
