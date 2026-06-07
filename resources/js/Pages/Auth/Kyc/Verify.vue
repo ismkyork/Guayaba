@@ -17,24 +17,25 @@ onMounted(async () => {
         const sessionId = response.data.session_id;
 
         if (sessionId) {
-             diditInstance = DiditSdk.shared;
+        const response = await axios.post(route('didit.session'));
+        const diditUrl = response.data.url; // Ahora tomamos la url segura directo del backend
 
-             diditInstance.onComplete = (result) => {
-                 console.log("Verification Result:", result);
-                 // Opcionalmente redirigir o mostrar un mensaje de éxito.
-             };
+        if (diditUrl) {
+            diditInstance = DiditSdk.shared;
+            
+            diditInstance.onComplete = (result) => {
+                console.log('Verification result:', result);
+            };
 
-             diditInstance.onEvent = (event) => {
-                 console.log("Didit Event:", event);
-             };
-
-             diditInstance.startVerification({
-                 url: `https://verify.didit.me/v1/sessions/${sessionId}`,
-                 configuration: {
-                     embedded: true,
-                     embeddedContainerId: 'didit-container'
-                 }
-             });
+            diditInstance.startVerification({
+                url: diditUrl, // Le pasamos la url limpia
+                configuration: {
+                    embedContainerId: 'didit-container'
+                }
+            });
+        } else {
+            errorMsg.value = "No se pudo obtener la sesión de Didit.";
+        }
         } else {
             errorMsg.value = "No se pudo obtener la sesión de Didit.";
         }

@@ -22,21 +22,21 @@ class DiditController extends Controller
             return response()->json(['error' => 'DIDIT_API_KEY is not configured'], 500);
         }
 
-        try {
-            $response = Http::withHeaders([
-                'Authorization' => 'Bearer ' . $apiKey,
-                'Content-Type' => 'application/json',
-                'Accept' => 'application/json'
-            ])->post('https://api.didit.me/v1/sessions', [
-                'vendor_data' => (string) $user->id,
-                'features' => ['ocr', 'face']
-            ]);
+    try {
+        $response = Http::withHeaders([
+            'x-api-key' => $apiKey,
+            'Content-Type' => 'application/json',
+        ])->post('https://verification.didit.me/v3/session/', [
+            'vendor_data' => (string) $user->id,
+            'workflow_id' => env('DIDIT_WORKFLOW_ID')
+        ]);
 
-            if ($response->successful()) {
-                return response()->json([
-                    'session_id' => $response->json('session_id')
-                ]);
-            }
+        if ($response->successful()) {
+            return response()->json([
+                'session_id' => $response->json('session_id'),
+                'url'        => $response->json('url') // Didit v3 devuelve la URL del iframe directamente aquí
+            ]);
+        }
 
             Log::error('Didit session creation failed', ['response' => $response->body(), 'status' => $response->status()]);
             return response()->json(['error' => 'Failed to create Didit session'], 500);
