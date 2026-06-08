@@ -44,10 +44,17 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::get('/admin/projects', [DashboardController::class, 'adminProjects'])->name('admin.projects');
     Route::get('/admin/support', [DashboardController::class, 'adminSupport'])->name('admin.support');
     Route::get('/admin/users', [DashboardController::class, 'adminUsers'])->name('admin.users');
+    Route::get('/admin/squads', [DashboardController::class, 'adminSquads'])->name('admin.squads');
 
     Route::patch('/admin/users/{user}', [DashboardController::class, 'updateUser'])->name('admin.users.update');
     Route::delete('/admin/users/{user}', [DashboardController::class, 'destroyUser'])->name('admin.users.destroy');
- });
+    
+    // CRUD de Squads
+    Route::get('/admin/squads', [DashboardController::class, 'adminSquads'])->name('admin.squads');
+    Route::post('/admin/squads', [DashboardController::class, 'storeSquad'])->name('admin.squads.store');
+    Route::patch('/admin/squads/{squad}', [DashboardController::class, 'updateSquad'])->name('admin.squads.update');
+    Route::delete('/admin/squads/{squad}', [DashboardController::class, 'destroySquad'])->name('admin.squads.destroy');
+});
 
 // --- RUTAS DEL PROGRAMADOR (Squad Member) ---
 Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () {
