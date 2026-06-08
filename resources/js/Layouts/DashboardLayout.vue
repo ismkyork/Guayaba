@@ -232,8 +232,8 @@ onUnmounted(() => {
     <div class="min-h-screen bg-gray-950 relative overflow-hidden font-sans">
         <canvas ref="canvasRef" class="fixed top-0 left-0 w-full h-full pointer-events-none z-0 opacity-50"></canvas>
 
-        <header class="relative z-10 bg-gray-900/80 backdrop-blur-md border-b-2 border-green-500">
-                <div class="flex justify-between items-center px-8 py-4">
+            <header class="relative z-50 bg-gray-900/80 backdrop-blur-md border-b-2 border-green-500">
+                 <div class="flex justify-between items-center px-8 py-4">
                     <div class="flex items-center gap-4">
                         <div class="w-10 h-10 bg-green-500 flex items-center justify-center border-2 border-green-500">
                             <span class="text-black font-black text-xl">G</span>
@@ -257,7 +257,7 @@ onUnmounted(() => {
                                 </span>
                             </button>
 
-                            <div v-if="showNotifications" @click="showNotifications = false" class="fixed inset-0 z-40"></div>
+                           <div v-if="showNotifications" class="absolute right-0 mt-3 w-80 bg-white border-2 border-slate-200 shadow-2xl z-50 overflow-hidden rounded-none"></div>
 
                                <transition
                                     enter-active-class="transition ease-out duration-200"
@@ -281,13 +281,15 @@ onUnmounted(() => {
                                                 :key="notif.id" 
                                                 :href="route('notifications.index')" 
                                                 class="block p-4 border-b border-slate-100 hover:bg-slate-50 transition-colors"
-                                                :class="!notif.read_at ? 'bg-rose-50/30' : 'bg-white'"
+                                                :class="!notif.read_at ? 'bg-rose-50/50' : 'bg-white'"
                                                 @click="showNotifications = false"
                                             >
                                                 <p class="text-[11px] font-black text-slate-900 uppercase tracking-tight mb-1">
-                                                    {{ notif.data.title }}
+                                                    {{ notif.data?.title || 'Aviso' }}
                                                 </p>
-                                                <p class="text-[11px] text-slate-500 font-mono">{{ notif.data.message }}</p>
+                                                <p class="text-[11px] text-slate-500 font-mono">
+                                                    {{ notif.data?.message }}
+                                                </p>
                                             </Link>
                                             
                                             <div v-if="notifications.length === 0" class="p-6 text-center text-slate-400 text-xs font-mono">
@@ -328,7 +330,7 @@ onUnmounted(() => {
                             </div>
                         </div>
                 </div>
-        </header>
+            </header>
 
         <div class="flex relative z-10">
             
