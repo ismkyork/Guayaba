@@ -15,6 +15,7 @@ const showNotifications = ref(false);
 // Esto toma las notificaciones que inyectamos en el HandleInertiaRequests.php
 const notifications = computed(() => page.props.notifications || []);
 const unreadCount = computed(() => notifications.value.filter(n => !n.read_at).length);
+
 // Título superior dinámico
 const roleTitle = computed(() => {
     if (userRole.value === 1) return 'GUAYABA ADMIN';

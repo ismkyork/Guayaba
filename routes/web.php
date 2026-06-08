@@ -81,6 +81,8 @@ Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () 
 
     //Solicitar match
     Route::post('/projects/{project}/apply', [ProjectMatchController::class, 'apply'])->name('projects.apply');
+    Route::post('/matches/{match}/accept-invitation', [ProjectMatchController::class, 'acceptInvitation'])->name('matches.acceptInvitation');
+    Route::post('/matches/{match}/reject-invitation', [ProjectMatchController::class, 'rejectInvitation'])->name('matches.rejectInvitation');
 });
 
 // --- RUTAS DEL CLIENTE ---
@@ -101,6 +103,7 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     //Gestión de Matches
     Route::post('/matches/{match}/accept', [ProjectMatchController::class, 'accept'])->name('matches.accept');
     Route::post('/matches/{match}/reject', [ProjectMatchController::class, 'reject'])->name('matches.reject');
+    Route::post('/projects/{project}/invite', [ProjectMatchController::class, 'inviteSquad'])->name('matches.invite');
 });
 
 
