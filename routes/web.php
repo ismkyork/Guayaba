@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SquadController;
 use Inertia\Inertia;
 use App\Http\Controllers\AiGeneratorController;
+use App\Http\Controllers\ProjectMatchController;
 use App\Http\Controllers\ProjectController;
 
 use App\Http\Controllers\NotificationController;
@@ -77,6 +78,11 @@ Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () 
     Route::delete('/squads/{squad}/members/{user}', [SquadMemberController::class, 'destroy'])->name('squads.members.destroy');
     // Carga del logo ruta
     Route::post('/squads/{squad}/logo', [SquadController::class, 'updateLogo'])->name('squads.logo.update');
+
+    //Solicitar match
+    Route::post('/projects/{project}/apply', [ProjectMatchController::class, 'apply'])->name('projects.apply');
+    Route::post('/matches/{match}/accept-invitation', [ProjectMatchController::class, 'acceptInvitation'])->name('matches.acceptInvitation');
+    Route::post('/matches/{match}/reject-invitation', [ProjectMatchController::class, 'rejectInvitation'])->name('matches.rejectInvitation');
 });
 
 // --- RUTAS DEL CLIENTE ---
@@ -93,6 +99,11 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     // Gestión de su Perfil de Cliente
     Route::get('/client/profile', [ClientController::class, 'edit'])->name('client.profile.edit');
     Route::post('/client/profile', [ClientController::class, 'store'])->name('client.profile.store');
+
+    //Gestión de Matches
+    Route::post('/matches/{match}/accept', [ProjectMatchController::class, 'accept'])->name('matches.accept');
+    Route::post('/matches/{match}/reject', [ProjectMatchController::class, 'reject'])->name('matches.reject');
+    Route::post('/projects/{project}/invite', [ProjectMatchController::class, 'inviteSquad'])->name('matches.invite');
 });
 
 
