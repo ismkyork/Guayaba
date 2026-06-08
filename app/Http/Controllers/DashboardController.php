@@ -6,6 +6,7 @@ use App\Models\User;
 
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Models\Squad;
 
 class DashboardController extends Controller
 {
@@ -148,4 +149,87 @@ class DashboardController extends Controller
     {
         return Inertia::render('Client/Chat');
     }
+
+
+
+/**
+ * ADMIN Muestra la lista de squads
+ */
+public function adminSquads()
+{
+    $squads = Squad::with(['leader', 'members'])->orderBy('id', 'desc')->get();
+    $users = User::select('id', 'name', 'last_name', 'email')->orderBy('name')->get();
+
+    return Inertia::render('Admin/Squads', [
+        'squads' => $squads,
+        'users' => $users,
+    ]);
+}
+
+/**
+ * ADMIN Crear un nuevo squad
+ */
+public function storeSquad(Request $request)
+{
+    $validated = $request->validate([
+        'squad_name' => 'required|string|max:255|unique:squads',
+        'specialty' => 'required|string|max:255',
+        'reputation_score' => 'nullable|numeric|min:0|max:5',
+        'leader_user_id' => 'required|exists:users,id',
+        'members' => 'nullable|array',
+        'members.*' => 'exists:users,id',
+    ]);
+
+    $squad = Squad::create([
+        'squad_name' => $validated['squad_name'],
+        'specialty' => $validated['specialty'],
+        'reputation_score' => $validated['reputation_score'] ?? 0,
+        'leader_user_id' => $validated['leader_user_id'],
+    ]);
+
+    if (!empty($validated['members'])) {
+        $squad->members()->sync($validated['members']);
+    }
+
+    return back();
+}
+
+/**
+ * ADMIN Actualizar un squad
+ */
+public function updateSquad(Request $request, Squad $squad)
+{
+    $validated = $request->validate([
+        'squad_name' => 'required|string|max:255|unique:squads,squad_name,' . $squad->id,
+        'specialty' => 'required|string|max:255',
+        'reputation_score' => 'nullable|numeric|min:0|max:5',
+        'leader_user_id' => 'required|exists:users,id',
+        'members' => 'nullable|array',
+        'members.*' => 'exists:users,id',
+    ]);
+
+    $squad->update([
+        'squad_name' => $validated['squad_name'],
+        'specialty' => $validated['specialty'],
+        'reputation_score' => $validated['reputation_score'] ?? 0,
+        'leader_user_id' => $validated['leader_user_id'],
+    ]);
+
+    // Sincronizar miembros (relación many-to-many)
+    $squad->members()->sync($validated['members'] ?? []);
+
+    return back();
+}
+
+/**
+ * ADMIN Eliminar un squad
+ */
+public function destroySquad(Squad $squad)
+{
+    // Opcional: desvincular miembros antes de eliminar
+    $squad->members()->detach();
+    $squad->delete();
+
+    return back();
+}
 }
