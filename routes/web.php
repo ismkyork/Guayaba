@@ -61,6 +61,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
 Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () {
     Route::get('/developer/dashboard', [DashboardController::class, 'devDashboard'])->name('dev.dashboard');
     Route::get('/developer/projects', [DashboardController::class, 'devProjects'])->name('dev.projects');
+    Route::get('/developer/marketplace', [DashboardController::class, 'devMarketplace'])->name('dev.marketplace');
 
     Route::get('/developer/support', [DashboardController::class, 'devSupport'])->name('dev.support');
     Route::get('/developer/chat', [DashboardController::class, 'devChat'])->name('dev.chat');
@@ -101,6 +102,8 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     Route::get('/client/projects', [DashboardController::class, 'clientProjects'])->name('client.projects');
     Route::get('/client/support', [DashboardController::class, 'clientSupport'])->name('client.support');
     Route::get('/client/chat', [DashboardController::class, 'clientChat'])->name('client.chat');
+    Route::get('/client/projects/create', [DashboardController::class, 'clientCreateProject'])->name('client.projects.create');
+    Route::get('/client/marketplace', [DashboardController::class, 'clientMarketplace'])->name('client.marketplace');
 
 
     // Gestión de su Perfil de Cliente
