@@ -34,6 +34,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'kyc_verified',
         'kyc_status', // Peticion de Molina para estado de KYC
         'role_id',
+        'profile_photo' //Petición de Molina 
     ];
 
     protected $hidden = [

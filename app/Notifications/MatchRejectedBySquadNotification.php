@@ -3,6 +3,8 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
+use App\Models\Squad;
+use App\Models\Project;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
@@ -18,7 +20,8 @@ class MatchRejectedBySquadNotification extends Notification implements ShouldQue
      */
     public function __construct(Squad $squad, Project $project)
     {
-        //
+        $this->squad = $squad;
+        $this->project = $project;
     }
 
     /**
@@ -41,9 +44,11 @@ class MatchRejectedBySquadNotification extends Notification implements ShouldQue
     {
         return [
             'type' => 'invitation_rejected',
+            'title' => 'Proyecto Rechazado por Squad',
             'squad_id' => $this->squad->id,
             'project_id' => $this->project->id,
             'message' => __('messages.notifications.invitation_rejected', ['squad' => $this->squad->name]),
+            'action_url' => route('client.projects', [], false)
         ];
     }
 }

@@ -15,6 +15,12 @@ const showNotifications = ref(false);
 // Esto toma las notificaciones que inyectamos en el HandleInertiaRequests.php
 const notifications = computed(() => page.props.notifications || []);
 const unreadCount = computed(() => notifications.value.filter(n => !n.read_at).length);
+// Marca las notificaciones como leídas
+const markAllAsRead = () => {
+    router.post(route('notifications.markAllRead'), {}, {
+        preserveScroll: true,
+    });
+};
 
 // Título superior dinámico
 const roleTitle = computed(() => {
@@ -270,7 +276,7 @@ onUnmounted(() => {
                                     <div v-if="showNotifications" class="absolute right-0 mt-3 w-80 bg-white border-2 border-slate-200 shadow-2xl z-50 overflow-hidden rounded-lg">
                                         <div class="bg-slate-50 p-4 border-b-2 border-slate-100 flex justify-between items-center">
                                             <h3 class="font-black text-slate-900 text-xs tracking-widest uppercase">Notificaciones</h3>
-                                            <button class="text-[9px] font-bold text-[#E85D75] hover:text-[#D94F6A] uppercase tracking-widest transition-colors">
+                                            <button @click="markAllAsRead" class="text-[9px] font-bold text-[#E85D75] hover:text-[#D94F6A] uppercase tracking-widest transition-colors">
                                                 Marcar leídas
                                             </button>
                                         </div>

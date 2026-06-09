@@ -37,10 +37,11 @@ class SquadInvitedByClientNotification extends Notification implements ShouldQue
     public function toArray(object $notifiable): array
     {
         return [
-            'type'       => 'invitation_rejected',
-            'squad_id'   => $this->project->id,
-            'project_id' => $this->project->title,
-            'message'    => __('messages.notifications.squad_invited'),
+            'type' => 'squad_invited',
+            'title' => '¡Invitación a un Proyecto!',
+            'project_id' => $this->project->id,
+            'message' => __('messages.notifications.squad_invited'),
+            'action_url' => route('dev.projects', [], false),
         ];
     }
 }

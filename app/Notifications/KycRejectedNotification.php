@@ -43,7 +43,7 @@ class KycRejectedNotification extends Notification implements ShouldQueue
             'message' => __('messages.notifications.kyc_rejected.message', [
                 'reason' => $this->reason
             ]),
-            'action_url' => '/kyc/verify', 
+            'action_url' => route('kyc.verify', [], false)
         ];
     }
 }

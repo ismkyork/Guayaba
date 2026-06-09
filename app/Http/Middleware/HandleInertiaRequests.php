@@ -30,7 +30,9 @@ class HandleInertiaRequests extends Middleware
   public function share(Request $request): array
     {
         return [
+            // Hereda las variables compartidas de la clase padre
             ...parent::share($request),
+            //Datos del usuario y rol para validaciones
             'auth' => [
                 'user' => $request->user(),
                 'role' => $request->user() && $request->user()->role ? $request->user()->role->name : null,
@@ -40,12 +42,16 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
             ],
-            // NUEVO: Notificaciones compartidas globalmente
+            // Notificaciones en el menú superior
             'notifications' => function () use ($request) {
                 return $request->user() 
                     ? $request->user()->notifications()->latest()->limit(10)->get() 
                     : [];
             },
+            // Contador de notificaciones no leídas
+            'unreadNotificationsCount' => fn () => $request->user() 
+                    ? $request->user()->unreadNotifications()->count() 
+                    : 0,
         ];
     }
 }

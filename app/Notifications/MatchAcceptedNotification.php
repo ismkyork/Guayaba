@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Project;
+use App\Models\Squad;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -11,12 +12,15 @@ class MatchAcceptedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    public $squad;
+    public $project;
     /**
      * Create a new notification instance.
      */
-    public function __construct(public Project $project)
+    public function __construct(Squad $squad, Project $project)
     {
-        //
+        $this->squad = $squad;
+        $this->project = $project;
     }
 
     /**
@@ -45,7 +49,7 @@ class MatchAcceptedNotification extends Notification implements ShouldQueue
                 'project'=> $this->project->title
             ]),
             'project_id'=> $this->project->id,
-            'action_url'=> '/dev/dashboard',
+            'action_url'=> route('dev.dashboard', [], false),
         ];
     }
 }

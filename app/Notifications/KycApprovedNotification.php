@@ -40,7 +40,7 @@ class KycApprovedNotification extends Notification implements ShouldQueue
             'type'       => 'kyc_approved', 
             'title'      => __('messages.notifications.kyc_approved.title'),
             'message'    => __('messages.notifications.kyc_approved.message'),
-            'action_url' => '/squads',
+            'action_url' => route('squads.index', [], false)
         ];
     }
 }
