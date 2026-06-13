@@ -45,15 +45,23 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::get('/admin/projects', [DashboardController::class, 'adminProjects'])->name('admin.projects');
     Route::get('/admin/support', [DashboardController::class, 'adminSupport'])->name('admin.support');
     Route::get('/admin/users', [DashboardController::class, 'adminUsers'])->name('admin.users');
+    Route::get('/admin/squads', [DashboardController::class, 'adminSquads'])->name('admin.squads');
 
     Route::patch('/admin/users/{user}', [DashboardController::class, 'updateUser'])->name('admin.users.update');
     Route::delete('/admin/users/{user}', [DashboardController::class, 'destroyUser'])->name('admin.users.destroy');
- });
+    
+    // CRUD de Squads
+    Route::get('/admin/squads', [DashboardController::class, 'adminSquads'])->name('admin.squads');
+    Route::post('/admin/squads', [DashboardController::class, 'storeSquad'])->name('admin.squads.store');
+    Route::patch('/admin/squads/{squad}', [DashboardController::class, 'updateSquad'])->name('admin.squads.update');
+    Route::delete('/admin/squads/{squad}', [DashboardController::class, 'destroySquad'])->name('admin.squads.destroy');
+});
 
 // --- RUTAS DEL PROGRAMADOR (Squad Member) ---
 Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () {
     Route::get('/developer/dashboard', [DashboardController::class, 'devDashboard'])->name('dev.dashboard');
     Route::get('/developer/projects', [DashboardController::class, 'devProjects'])->name('dev.projects');
+    Route::get('/developer/marketplace', [DashboardController::class, 'devMarketplace'])->name('dev.marketplace');
 
     Route::get('/developer/support', [DashboardController::class, 'devSupport'])->name('dev.support');
     Route::get('/developer/chat', [DashboardController::class, 'devChat'])->name('dev.chat');
@@ -94,6 +102,8 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     Route::get('/client/projects', [DashboardController::class, 'clientProjects'])->name('client.projects');
     Route::get('/client/support', [DashboardController::class, 'clientSupport'])->name('client.support');
     Route::get('/client/chat', [DashboardController::class, 'clientChat'])->name('client.chat');
+    Route::get('/client/projects/create', [DashboardController::class, 'clientCreateProject'])->name('client.projects.create');
+    Route::get('/client/marketplace', [DashboardController::class, 'clientMarketplace'])->name('client.marketplace');
 
 
     // Gestión de su Perfil de Cliente

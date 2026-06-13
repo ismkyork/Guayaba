@@ -23,6 +23,19 @@ class ProjectMatchService
             // Persiste el nuevo estado del negocio en la base de datos
             $match->update(['status' => $status]);
 
+            //Si se crea el match
+            if (in_array($status, ['accepted_by_client', 'accepted_by_squad'])) {
+
+                //Cambia el estado del proyecto para no recibir más postulaciones
+                $match->project->update(['status' => 'matched']);
+
+                //Rechazar automáticamente a los otros squads
+                ProjectMatch::where('project_id', $match->project_id)
+                ->where('id', '!=', $match->id) // Protegemos al squad aceptado
+                ->whereIn('status', ['pending', 'invited_by_client']) // Apuntamos a los que estaban en espera
+                ->update(['status' => 'auto_rejected']);
+            }
+
             // Emite la alerta de forma segura si hay un destinatario válido
             if ($notifiable && $notification) {
                 $notifiable->notify($notification);

@@ -52,7 +52,7 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     // Relacion: Un usuario pueder ser lider de UN (1) Squad. -MB
-    public function ledSquads(): HasOne
+    public function ledSquad(): HasOne
     {
         return $this->hasOne(Squad::class, 'leader_user_id');
     }

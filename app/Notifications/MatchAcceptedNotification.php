@@ -46,7 +46,8 @@ class MatchAcceptedNotification extends Notification implements ShouldQueue
             'title' => __('messages.notifications.match_accepted.title'),
             'message' => __('messages.notifications.match_accepted.message', [
                 'client' => $this->project->client->company_name ?? 'La empresa',
-                'project'=> $this->project->title
+                'project'=> $this->project->title,
+                'squad' => $this->squad->squad_name
             ]),
             'project_id'=> $this->project->id,
             'action_url'=> route('dev.dashboard', [], false),

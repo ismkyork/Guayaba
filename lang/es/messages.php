@@ -49,7 +49,7 @@ return [
         ],
         'match_accepted' => [
             'title' => '¡Propuesta Aceptada!',
-            'message' => 'El cliente :client ha aceptado a tu Squad para el proyecto ":project".',
+            'message' => 'Tu escuadrón :squad ha sido contratado por :client para el proyecto :project.',
         ],
         'match_rejected' => [
             'title' => 'Propuesta Rechazada',

@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 
 defineOptions({ layout: DashboardLayout });
@@ -16,9 +16,14 @@ const projects = ref([
 <template>
     <Head title="Proyectos | Cliente" />
 
-    <div class="mb-8 border-l-4 border-green-500 pl-4">
-        <h1 class="text-white font-black text-4xl tracking-tighter">DETALLE DE PROYECTOS</h1>
-        <p class="text-gray-500 font-mono mt-2">INFORMACION DETALLADA DE TUS PROYECTOS</p>
+    <div class="mb-8 border-l-4 border-green-500 pl-4 flex justify-between items-end">
+        <div>
+            <h1 class="text-white font-black text-4xl tracking-tighter">DETALLE DE PROYECTOS</h1>
+            <p class="text-gray-500 font-mono mt-2">INFORMACION DETALLADA DE TUS PROYECTOS</p>
+        </div>
+        <Link :href="route('client.projects.create')" class="px-4 py-2 bg-green-500 text-black font-black hover:bg-green-400 border-2 border-green-500 transition text-sm">
+            + NUEVO PROYECTO
+        </Link>
     </div>
 
     <!-- PROYECTOS ACTIVOS -->

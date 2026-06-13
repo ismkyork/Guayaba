@@ -51,31 +51,30 @@ const menuOptions = computed(() => {
         return [
             { id: 'Dashboard', name: 'PRINCIPAL', route: 'dev.dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
             { id: 'projects', name: 'PROYECTOS', route: 'dev.projects', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2' },
-
+            { id: 'marketplace', name: 'MARKETPLACE', route: 'dev.marketplace', icon: 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-1.5 1.5M17 13l1.5 1.5M9 21h6M12 18v3M6 21h12' },
             { 
                 id: 'notifications', 
                 name: 'NOTIFICACIONES', 
                 route: 'notifications.index', 
                 icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9' 
             },
-
             { id: 'support', name: 'SOPORTE IA', route: 'dev.support', icon: 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z' },
             { id: 'chat', name: 'CHAT', route: 'dev.chat', icon: 'M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z' }
         ];
     }
+    
     // Menú para CLIENTE (Rol 2)
     else if (userRole.value === 2) {
         return [
             { id: 'dashboard', name: 'PRINCIPAL', route: 'client.dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
             { id: 'projects', name: 'PROYECTOS', route: 'client.projects', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2' },
-
+            { id: 'marketplace', name: 'MARKETPLACE', route: 'client.marketplace', icon: 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-1.5 1.5M17 13l1.5 1.5M9 21h6M12 18v3M6 21h12' },
             { 
                 id: 'notifications', 
                 name: 'NOTIFICACIONES', 
                 route: 'notifications.index', 
                 icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9' 
             },
-
             { id: 'support', name: 'SOPORTE IA', route: 'client.support', icon: 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z' },
             { id: 'chat', name: 'CHAT', route: 'client.chat', icon: 'M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z' }
         ];
@@ -85,15 +84,14 @@ const menuOptions = computed(() => {
         return [
             { id: 'dashboard', name: 'PRINCIPAL', route: 'admin.dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
             { id: 'users', name: 'USUARIOS', route: 'admin.users', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
+            { id: 'squads', name: 'SQUADS', route: 'admin.squads', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
             { id: 'projects', name: 'PROYECTOS', route: 'admin.projects', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2' },
-
             { 
                 id: 'notifications', 
                 name: 'NOTIFICACIONES', 
                 route: 'notifications.index', 
                 icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9' 
             },
-
             { id: 'support', name: 'SOPORTE IA', route: 'admin.support', icon: 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z' },
             { id: 'chat', name: 'CHAT', route: 'admin.chat', icon: 'M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z' }
         ];
@@ -238,8 +236,8 @@ onUnmounted(() => {
     <div class="min-h-screen bg-gray-950 relative overflow-hidden font-sans">
         <canvas ref="canvasRef" class="fixed top-0 left-0 w-full h-full pointer-events-none z-0 opacity-50"></canvas>
 
-        <header class="relative z-10 bg-gray-900/80 backdrop-blur-md border-b-2 border-green-500">
-                <div class="flex justify-between items-center px-8 py-4">
+            <header class="relative z-50 bg-gray-900/80 backdrop-blur-md border-b-2 border-green-500">
+                 <div class="flex justify-between items-center px-8 py-4">
                     <div class="flex items-center gap-4">
                         <div class="w-10 h-10 bg-green-500 flex items-center justify-center border-2 border-green-500">
                             <span class="text-black font-black text-xl">G</span>
@@ -263,7 +261,7 @@ onUnmounted(() => {
                                 </span>
                             </button>
 
-                            <div v-if="showNotifications" @click="showNotifications = false" class="fixed inset-0 z-40"></div>
+                           <div v-if="showNotifications" class="absolute right-0 mt-3 w-80 bg-white border-2 border-slate-200 shadow-2xl z-50 overflow-hidden rounded-none"></div>
 
                                <transition
                                     enter-active-class="transition ease-out duration-200"
@@ -287,13 +285,15 @@ onUnmounted(() => {
                                                 :key="notif.id" 
                                                 :href="route('notifications.index')" 
                                                 class="block p-4 border-b border-slate-100 hover:bg-slate-50 transition-colors"
-                                                :class="!notif.read_at ? 'bg-rose-50/30' : 'bg-white'"
+                                                :class="!notif.read_at ? 'bg-rose-50/50' : 'bg-white'"
                                                 @click="showNotifications = false"
                                             >
                                                 <p class="text-[11px] font-black text-slate-900 uppercase tracking-tight mb-1">
-                                                    {{ notif.data.title }}
+                                                    {{ notif.data?.title || 'Aviso' }}
                                                 </p>
-                                                <p class="text-[11px] text-slate-500 font-mono">{{ notif.data.message }}</p>
+                                                <p class="text-[11px] text-slate-500 font-mono">
+                                                    {{ notif.data?.message }}
+                                                </p>
                                             </Link>
                                             
                                             <div v-if="notifications.length === 0" class="p-6 text-center text-slate-400 text-xs font-mono">
@@ -334,7 +334,7 @@ onUnmounted(() => {
                             </div>
                         </div>
                 </div>
-        </header>
+            </header>
 
         <div class="flex relative z-10">
             

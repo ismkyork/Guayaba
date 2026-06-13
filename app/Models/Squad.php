@@ -34,4 +34,20 @@ class Squad extends Model
     {
         return $this->belongsToMany(User::class)->withTimestamps();
     }
+
+    /**
+     * Relación: Un usuario puede ser miembro de muchos squads
+     */
+    public function squads()
+    {
+        return $this->belongsToMany(Squad::class);
+    }
+
+    /**
+     * Relación: Un usuario puede ser líder de un squad
+     */
+    public function ledSquad()
+    {
+        return $this->hasOne(Squad::class, 'leader_user_id');
+    }
 }

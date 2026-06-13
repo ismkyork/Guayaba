@@ -5,13 +5,10 @@ import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 
 defineOptions({ layout: DashboardLayout });
 
-// Props simuladas por ahora. Luego las enviarás desde el NotificationController
 const props = defineProps({
     notifications: {
         type: Array,
-        default: () => [
-            
-        ]
+        default: () => []
     }
 });
 
@@ -30,13 +27,20 @@ const markAllAsRead = () => {
     });
 };
 
-// Formateador visual para la fecha ISO de Laravel
-const formatDate = (dateString) => {
+// Función simple para formatear fechas a "Hace X tiempo"
+const timeAgo = (dateString) => {
     if (!dateString) return '';
     const date = new Date(dateString);
-    return date.toLocaleDateString('es-VE', {
-        month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
-    });
+    const now = new Date();
+    const seconds = Math.round((now - date) / 1000);
+    
+    if (seconds < 60) return 'Hace un momento';
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `Hace ${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `Hace ${hours} horas`;
+    const days = Math.floor(hours / 24);
+    return `Hace ${days} días`;
 };
 </script>
 
@@ -48,7 +52,12 @@ const formatDate = (dateString) => {
             <h1 class="text-slate-900 font-black text-3xl tracking-tighter uppercase">NOTIFICACIONES</h1>
             <p class="text-slate-500 font-medium text-sm mt-1">Mantente al tanto de tu actividad en la plataforma</p>
         </div>
-        <button @click="markAllAsRead" class="text-xs font-bold text-slate-500 hover:text-[#2D6A4F] uppercase tracking-widest transition-colors flex items-center gap-2">
+        
+        <button 
+            v-if="notifications.some(n => !n.read_at)"
+            @click="markAllAsRead" 
+            class="text-xs font-bold text-slate-500 hover:text-[#2D6A4F] uppercase tracking-widest transition-colors flex items-center gap-2"
+        >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
             Marcar todas como leídas
         </button>
@@ -75,18 +84,23 @@ const formatDate = (dateString) => {
                 <div class="flex-1 min-w-0">
                     <div class="flex justify-between items-start mb-1">
                         <h3 class="text-sm font-black text-slate-900 uppercase tracking-tight truncate pr-4">
-                            {{ notification.data.title }}
+                            {{ notification.data.title || 'Aviso del Sistema' }}
                         </h3>
                         <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">
-                            {{ formatDate(notification.created_at) }}
+                            {{ timeAgo(notification.created_at) }}
                         </span>
                     </div>
+                    
                     <p class="text-sm text-slate-600 font-medium mb-3">
                         {{ notification.data.message }}
                     </p>
                     
                     <div class="flex items-center gap-4">
-                        <Link v-if="notification.data.action_url" :href="notification.data.action_url" class="text-xs font-bold text-[#2D6A4F] hover:text-[#1b4332] uppercase tracking-widest transition-colors">
+                        <Link 
+                            v-if="notification.data.action_url" 
+                            :href="notification.data.action_url" 
+                            class="text-xs font-bold text-[#2D6A4F] hover:text-[#1b4332] uppercase tracking-widest transition-colors"
+                        >
                             Ver detalle &rarr;
                         </Link>
                         

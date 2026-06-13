@@ -21,7 +21,7 @@ class ProjectMatchController extends Controller
    
     // Servicio encargado de centralizar la lógica de creación y actualización de matches.
     
-    protected $matchService;
+    protected ProjectMatchService $matchService;
 
     public function __construct(ProjectMatchService $matchService){
         $this->matchService = $matchService;
@@ -45,7 +45,7 @@ class ProjectMatchController extends Controller
             $match, 
             'accepted_by_client', 
             $match->squad->leader, 
-            new MatchAcceptedNotification($match->project)
+            new MatchAcceptedNotification($match->project, $match->squad)
         );
 
         return $success
@@ -112,7 +112,7 @@ class ProjectMatchController extends Controller
     // El líder del squad aplica a un proyecto
     public function apply(Request $request, Project $project){
 
-        $squad = $request->user()->ledSquads;
+        $squad = $request->user()->ledSquad;
 
         if (!$squad){
             abort(403, __('messages.match.errors.not_a_leader'));
