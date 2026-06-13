@@ -53,31 +53,42 @@ class SquadController extends Controller
         })->toArray();
 
         // Enviamos los datos a Vue
-        return Inertia::render('Squads/Index', [
+       return Inertia::render('Developer/Squads/Index', [
             'managedSquads' => $managedSquads,
             'memberSquads'  => $memberSquads
         ]);
     }
 
     // 2. Muestra el formulario de creación
+   // 2. Muestra el formulario de creación
     public function create()
     {
-        return Inertia::render('Squads/Create');
+        // Candado: ¿Ya lidera un equipo?
+        if (\App\Models\Squad::where('leader_user_id', auth()->id())->exists()) {
+            // Si ya tiene uno, lo devolvemos a la vista anterior con un error
+            return redirect()->route('squads.index')
+                             ->withErrors(['error' => 'Ya eres líder de un equipo. No puedes crear otro.']);
+        }
+
+        return Inertia::render('Developer/Squads/Create');
     }
 
-   public function store(StoreSquadRequest $request)
+    // 3. Guarda el equipo
+    public function store(StoreSquadRequest $request)
     {
-        // Como pasó el authorize() y el rules() del Request, el usuario 
-        // tiene el KYC verificado, es programador y los datos son correctos.
-        
-        // Creamos el equipo usando Eloquent 
+        // Candado doble (por si envían una petición directa)
+        if (\App\Models\Squad::where('leader_user_id', auth()->id())->exists()) {
+            return redirect()->route('squads.index')
+                             ->withErrors(['error' => 'Operación no permitida.']);
+        }
+
+        // Creamos el equipo usando Eloquent...
         $squad = Squad::create([
             'leader_user_id' => $request->user()->id,
             'squad_name'     => $request->squad_name,
             'specialty'      => $request->specialty,
         ]);
 
-        // Redirigimos a la vista de invitaciones (o al show)
         return redirect()->route('squads.show', $squad->id)
                          ->with('success', 'Squad creado exitosamente.');
     }
@@ -101,7 +112,7 @@ class SquadController extends Controller
                                 ->where('status', 'pending')
                                 ->get();
 
-        return Inertia::render('Squads/Show', [
+        return Inertia::render('Developer/Squads/Show', [
             'squad'              => $squad,
             'members'            => $members,
             'pendingInvitations' => $pendingInvitations,

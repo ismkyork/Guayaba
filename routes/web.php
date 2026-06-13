@@ -10,6 +10,10 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SquadController;
 use Inertia\Inertia;
 use App\Http\Controllers\AiGeneratorController;
+use App\Http\Controllers\ProjectMatchController;
+use App\Http\Controllers\ProjectController;
+
+use App\Http\Controllers\NotificationController;
 
 Route::get('/', function () {
     return Inertia::render('Landing/Landing', [
@@ -35,12 +39,32 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 
 // --- RUTAS DEL ADMINISTRADOR ---
 Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
+    
+    Route::get('/admin/chat', [DashboardController::class, 'adminChat'])->name('admin.chat');
     Route::get('/admin/dashboard', [DashboardController::class, 'adminDashboard'])->name('admin.dashboard');
+    Route::get('/admin/projects', [DashboardController::class, 'adminProjects'])->name('admin.projects');
+    Route::get('/admin/support', [DashboardController::class, 'adminSupport'])->name('admin.support');
+    Route::get('/admin/users', [DashboardController::class, 'adminUsers'])->name('admin.users');
+    Route::get('/admin/squads', [DashboardController::class, 'adminSquads'])->name('admin.squads');
+
+    Route::patch('/admin/users/{user}', [DashboardController::class, 'updateUser'])->name('admin.users.update');
+    Route::delete('/admin/users/{user}', [DashboardController::class, 'destroyUser'])->name('admin.users.destroy');
+    
+    // CRUD de Squads
+    Route::get('/admin/squads', [DashboardController::class, 'adminSquads'])->name('admin.squads');
+    Route::post('/admin/squads', [DashboardController::class, 'storeSquad'])->name('admin.squads.store');
+    Route::patch('/admin/squads/{squad}', [DashboardController::class, 'updateSquad'])->name('admin.squads.update');
+    Route::delete('/admin/squads/{squad}', [DashboardController::class, 'destroySquad'])->name('admin.squads.destroy');
 });
 
 // --- RUTAS DEL PROGRAMADOR (Squad Member) ---
 Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () {
     Route::get('/developer/dashboard', [DashboardController::class, 'devDashboard'])->name('dev.dashboard');
+    Route::get('/developer/projects', [DashboardController::class, 'devProjects'])->name('dev.projects');
+    Route::get('/developer/marketplace', [DashboardController::class, 'devMarketplace'])->name('dev.marketplace');
+
+    Route::get('/developer/support', [DashboardController::class, 'devSupport'])->name('dev.support');
+    Route::get('/developer/chat', [DashboardController::class, 'devChat'])->name('dev.chat');
     
     // Rutas de Invitaciones y Miembros
     Route::post('/squads/join', [SquadMemberController::class, 'store'])->name('squads.join');
@@ -62,16 +86,34 @@ Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () 
     Route::delete('/squads/{squad}/members/{user}', [SquadMemberController::class, 'destroy'])->name('squads.members.destroy');
     // Carga del logo ruta
     Route::post('/squads/{squad}/logo', [SquadController::class, 'updateLogo'])->name('squads.logo.update');
+
+    //Solicitar match
+    Route::post('/projects/{project}/apply', [ProjectMatchController::class, 'apply'])->name('projects.apply');
+    Route::post('/matches/{match}/accept-invitation', [ProjectMatchController::class, 'acceptInvitation'])->name('matches.acceptInvitation');
+    Route::post('/matches/{match}/reject-invitation', [ProjectMatchController::class, 'rejectInvitation'])->name('matches.rejectInvitation');
 });
 
 // --- RUTAS DEL CLIENTE ---
 Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     // Su dashboard principal
     Route::get('/client/dashboard', [DashboardController::class, 'clientDashboard'])->name('client.dashboard');
+    Route::resource('projects', ProjectController::class);
     
+    Route::get('/client/projects', [DashboardController::class, 'clientProjects'])->name('client.projects');
+    Route::get('/client/support', [DashboardController::class, 'clientSupport'])->name('client.support');
+    Route::get('/client/chat', [DashboardController::class, 'clientChat'])->name('client.chat');
+    Route::get('/client/projects/create', [DashboardController::class, 'clientCreateProject'])->name('client.projects.create');
+    Route::get('/client/marketplace', [DashboardController::class, 'clientMarketplace'])->name('client.marketplace');
+
+
     // Gestión de su Perfil de Cliente
     Route::get('/client/profile', [ClientController::class, 'edit'])->name('client.profile.edit');
     Route::post('/client/profile', [ClientController::class, 'store'])->name('client.profile.store');
+
+    //Gestión de Matches
+    Route::post('/matches/{match}/accept', [ProjectMatchController::class, 'accept'])->name('matches.accept');
+    Route::post('/matches/{match}/reject', [ProjectMatchController::class, 'reject'])->name('matches.reject');
+    Route::post('/projects/{project}/invite', [ProjectMatchController::class, 'inviteSquad'])->name('matches.invite');
 });
 
 
@@ -84,7 +126,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return Inertia::render('Auth/Kyc/Verify');
     })->name('kyc.verify');
     Route::post('/didit/session', [DiditController::class, 'createSession'])->name('didit.session');
-}); 
+
+    // ... tus otras rutas
+    Route::get('/notifications', [App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/mark-all-read', [App\Http\Controllers\NotificationController::class, 'markAllRead'])->name('notifications.markAllRead');
+});
+ 
 
 // --- RUTAS DEL PERFIL DE USUARIO ---
 Route::middleware('auth')->group(function () {

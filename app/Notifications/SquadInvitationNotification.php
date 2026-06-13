@@ -2,19 +2,20 @@
 
 namespace App\Notifications;
 
+use App\Models\Squad;
+use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class SquadInvitationNotification extends Notification
+class SquadInvitationNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
     /**
-     *  Recibe el nombre del equipo y de la persona que envía la invitación
+     *  Recibe el squad y el usuario que envía la invitación
      */
-    public function __construct(public string $squadName, public string $inviterName)
+    public function __construct(public Squad $squad, public User $inviter)
     {
         //
     }
@@ -26,19 +27,9 @@ class SquadInvitationNotification extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['Database'];
+        return ['database'];
     }
 
-    /**
-     * Get the mail representation of the notification.
-     */
-    public function toMail(object $notifiable): MailMessage
-    {
-        return (new MailMessage)
-            ->line('The introduction to the notification.')
-            ->action('Notification Action', url('/'))
-            ->line('Thank you for using our application!');
-    }
 
     /**
      * Get the array representation of the notification.
@@ -48,11 +39,14 @@ class SquadInvitationNotification extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            'title'      => 'Invitación a Squad',
-            'message'    => $this->inviterName . ' te ha invitado a unirte al squad "' . $this->squadName . '".',
-            'icon'       => 'user-plus',
-            'type'       => 'info', 
-            'action_url' => '/squads',
+            'type' => 'squad_invitation',
+            'title' => __('messages.notifications.squad_invitation.tittle'),
+            'message' => __('messages.notifications.squad_invitation.message', [
+                'inviter' => $this->inviter->name,
+                'squad' => $this->squad->name
+            ]),
+            'squad_id' => $this->squad->id,
+            'action_url' => '/squads/' . $this->squad->id,
         ];
     }
 }

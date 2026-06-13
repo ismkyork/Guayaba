@@ -11,4 +11,49 @@ return [
         'welcome' => '¡Bienvenido al equipo!',
         'logo_updated' => 'Logo del equipo actualizado correctamente.'
     ],
+    'match' => [
+        'errors' => [
+            'unauthorized' => 'Solo el dueño del proyecto puede aceptar esta propuesta.',
+            'already_processed' => 'Esta propuesta ya fue procesada anteriormente y no está pendiente.',
+            'internal_error' => 'Hubo un error interno al procesar el match. Intenta de nuevo.',
+            'not_a_leader' => 'Solo el líder puede postular al equipo.',
+            'already_applied' => 'El squad ya está postulado a este proyecto.',
+        ],
+        'success' => [
+            'accepted' => '¡Match exitoso!',
+            'rejected' => 'Propuesta rechazada exitosamente.',
+            'applied' => 'Postulación enviada, el cliente evaluará el perfil de tu equipo',
+            'invited'  => 'Invitación enviada al escuadrón exitosamente.'
+        ],
+    ],
+    'notifications' => [
+        'squad_invitation' => [
+            'title' => 'Invitación a Squad',
+            'message' => ':inviter te ha invitado a unirte al squad ":squad".',
+        ],
+        'squad_invited' => 'Un cliente ha invitado a tu escuadrón a participar en su proyecto de forma directa.',
+        'invitation_accepted' => 'El escuadrón :squad ha aceptado tu invitación para el proyecto.',
+        'invitation_rejected' => 'El escuadrón :squad ha declinado tu invitación para el proyecto.',
+        
+        'kyc_rejected' => [
+            'title' => 'Verificación Rechazada',
+            'message' => 'Tu proceso de KYC no fue aprobado. Motivo: :reason',
+        ],
+        'kyc_approved' => [
+            'title' => '¡Identidad Verificada!',
+            'message' => 'Tu proceso de KYC ha sido aprobado.',
+        ],
+        'project_apply' => [
+            'title' => 'Nueva propuesta recibida',
+            'message' => 'El escuadrón :squad ha mostrado interés en tu proyecto ":project".',
+        ],
+        'match_accepted' => [
+            'title' => '¡Propuesta Aceptada!',
+            'message' => 'El cliente :client ha aceptado a tu Squad para el proyecto ":project".',
+        ],
+        'match_rejected' => [
+            'title' => 'Propuesta Rechazada',
+            'message' => 'Tu Squad no fue seleccionado para el proyecto ":project".',
+        ],
+    ],
 ];

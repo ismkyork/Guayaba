@@ -41,6 +41,11 @@ class SquadMemberController extends Controller
         // Enviar el correo al usuario
         Mail::to($request->email)->send(new SquadInvitationMail($squad, $token));
 
+        $invitedUser = User::where('email', $data['email'])->first();
+        if($invitedUser){
+            $invitedUser->notify(new \App\Notifications\SquadInvitationNotification($squad, $request->user()));
+        }
+
         // Retorna a la vista anterior con mensaje de éxito (Actualizado)
         return back()->with('success', __('messages.squads.invitation_sent'));
     }
@@ -93,7 +98,7 @@ class SquadMemberController extends Controller
     // Validación de token y unión al equipo (Recepción)
     public function accept(string $token)
     {
-        //Solo obtiene invitaciones pedientes
+        //Solo obtiene invitaciones pendientes
         $invitation = SquadInvitation::where('token', $token)
             ->where('status', 'pending')
             ->first();
@@ -119,10 +124,10 @@ class SquadMemberController extends Controller
         return redirect()->route('squads.index')->with('success', __('messages.squads.welcome'));
     }
 
-    // 3. Eliminar (Expulsar) a un miembro del escuadrón
+   // 3. Eliminar (Expulsar) a un miembro del escuadrón
     public function destroy(Squad $squad, User $user)
     {
-        //  Solo el líder puede expulsar
+        // Solo el líder puede expulsar
         if ($squad->leader_user_id !== auth()->id()) {
             abort(403, 'Acceso denegado: Solo el líder puede expulsar miembros.');
         }
@@ -132,12 +137,12 @@ class SquadMemberController extends Controller
             return back()->withErrors(['error' => 'No puedes expulsarte a ti mismo del escuadrón.']);
         }
 
-        // Desvinculamos al usuario de la tabla pivote (squad_user)
-        $squad->users()->detach($user->id);
+        // ¡AQUÍ ESTABA EL ERROR! Usamos la relación correcta: members()
+        $squad->members()->detach($user->id);
 
         return back()->with('success', 'El miembro ha sido expulsado del escuadrón.');
     }
-
+    
     // 4. Actualizar el rol interno de un miembro
     public function update(Request $request, Squad $squad, User $user)
     {
