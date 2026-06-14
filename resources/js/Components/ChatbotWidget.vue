@@ -3,7 +3,8 @@
     <!-- Chat Window -->
     <div v-if="isOpen" class="chat-window">
       <div class="chat-header">
-        <h4>Asistente Técnico</h4>
+        <h4 v-if="!modoHumano">Asistente Técnico</h4>
+        <h4 v-else>Soporte Real</h4>
         <button class="close-btn" @click="toggleChat">×</button>
       </div>
 
@@ -18,6 +19,12 @@
 
         <div v-if="isTyping" class="message-bubble model typing-indicator">
           Escribiendo...
+        </div>
+
+        <div v-if="showHandoffButton && !modoHumano" class="handoff-container">
+          <button class="handoff-btn" @click="requestHumanSupport">
+            Contactar Soporte Real
+          </button>
         </div>
       </div>
 
@@ -43,7 +50,7 @@
 </template>
 
 <script setup>
-import { ref, nextTick } from 'vue';
+import { ref, nextTick, computed } from 'vue';
 import axios from 'axios';
 
 const isOpen = ref(false);
@@ -51,6 +58,9 @@ const messages = ref([]);
 const newMessage = ref('');
 const isTyping = ref(false);
 const chatBody = ref(null);
+
+const modoHumano = ref(false);
+const currentTicketId = ref(null);
 
 const toggleChat = () => {
   isOpen.value = !isOpen.value;
@@ -60,6 +70,48 @@ const scrollToBottom = async () => {
   await nextTick();
   if (chatBody.value) {
     chatBody.value.scrollTop = chatBody.value.scrollHeight;
+  }
+};
+
+// Computado para detectar si debe mostrarse el botón
+const showHandoffButton = computed(() => {
+  const hasKeywords = messages.value.some(msg => {
+    if (msg.role === 'user') {
+      const lower = msg.text.toLowerCase();
+      return lower.includes('humano') || lower.includes('asesor') || lower.includes('soporte');
+    }
+    return false;
+  });
+  const hasManyMessages = messages.value.length > 6;
+  return hasKeywords || hasManyMessages;
+});
+
+const requestHumanSupport = async () => {
+  try {
+    const response = await axios.post('/support/tickets', {
+      history: messages.value
+    });
+
+    currentTicketId.value = response.data.ticket_id;
+    modoHumano.value = true;
+
+    // Connect to WebSockets
+    if (window.Echo) {
+      window.Echo.private(`support.ticket.${currentTicketId.value}`)
+        .listen('TicketMessageCreated', (e) => {
+          // If the message is from admin, add it to chat
+          if (e.message && e.message.role === 'admin') {
+            messages.value.push({ role: 'admin', text: e.message.text });
+            scrollToBottom();
+          }
+        });
+    }
+
+    messages.value.push({ role: 'model', text: 'Has sido transferido. Un asesor humano te atenderá en breve.' });
+    await scrollToBottom();
+  } catch (error) {
+    console.error('Handoff error:', error);
+    alert('Error al contactar soporte.');
   }
 };
 
@@ -74,17 +126,25 @@ const sendMessage = async () => {
   await scrollToBottom();
 
   try {
-    // Send request
-    const response = await axios.post('/chatbot/message', {
-      message: text,
-      history: messages.value.slice(0, -1) // Send history excluding current message
-    });
+    if (modoHumano.value && currentTicketId.value) {
+      // Send to human endpoint
+      await axios.post(`/support/tickets/${currentTicketId.value}/messages`, {
+        text: text
+      });
+      // The message is already in the array, no need to push a reply until the admin sends one via WS
+    } else {
+      // Send to Gemini
+      const response = await axios.post('/chatbot/message', {
+        message: text,
+        history: messages.value.slice(0, -1) // Send history excluding current message
+      });
 
-    if (response.data && response.data.reply) {
-      messages.value.push({ role: 'model', text: response.data.reply });
+      if (response.data && response.data.reply) {
+        messages.value.push({ role: 'model', text: response.data.reply });
+      }
     }
   } catch (error) {
-    console.error('Chatbot error:', error);
+    console.error('Chat error:', error);
     messages.value.push({ role: 'model', text: 'Ocurrió un error. Por favor intenta nuevamente.' });
   } finally {
     isTyping.value = false;
@@ -186,6 +246,34 @@ const sendMessage = async () => {
   color: #1f2937;
   align-self: flex-start;
   border-bottom-left-radius: 4px;
+}
+
+.message-bubble.admin {
+  background-color: #10b981;
+  color: white;
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+}
+
+.handoff-container {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.handoff-btn {
+  background-color: #ef4444;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 16px;
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.handoff-btn:hover {
+  background-color: #dc2626;
 }
 
 .typing-indicator {
