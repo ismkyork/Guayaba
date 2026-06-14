@@ -17,7 +17,7 @@ class ProjectController extends Controller
         // 2. Guardamos en la tabla, inyectando el client_id de forma segura desde el backend.
         // *Ajusta esto dependiendo de si usan la tabla users o una tabla clients separada*
         $project = Project::create([
-            'client_id' => auth()->user()->id, 
+            'client_id' => auth()->user()->client->id,
             'title' => $validatedData['title'],
             'general_objective' => $validatedData['general_objective'],
             'detailed_requirements' => $validatedData['detailed_requirements'] ?? null,
@@ -27,7 +27,7 @@ class ProjectController extends Controller
 
         // 3. Redirigimos al frontend al estilo Inertia
         // Asumiendo que tienes una ruta 'projects.index' o 'projects.show'
-        return redirect()->route('projects.index')
+        return redirect()->route('dashboard')
             ->with('success', '¡Proyecto guardado exitosamente en la base de datos!');
     }
 }
