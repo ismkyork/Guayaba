@@ -40,13 +40,13 @@ class SquadInvitationNotification extends Notification implements ShouldQueue
     {
         return [
             'type' => 'squad_invitation',
-            'title' => __('messages.notifications.squad_invitation.tittle'),
+            'title' => __('messages.notifications.squad_invitation.title'),
             'message' => __('messages.notifications.squad_invitation.message', [
                 'inviter' => $this->inviter->name,
-                'squad' => $this->squad->name
+                'squad' => $this->squad->squad_name
             ]),
             'squad_id' => $this->squad->id,
-            'action_url' => '/squads/' . $this->squad->id,
+            'action_url' => route('squads.index', [], false)
         ];
     }
 }

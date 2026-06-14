@@ -1,5 +1,6 @@
 <script setup>
-import { Head, Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 
 defineOptions({ layout: DashboardLayout });
@@ -10,6 +11,21 @@ const props = defineProps({
         default: () => []
     }
 });
+
+// Ordenar notificaciones
+const sortedNotifications = computed(() => {
+    return [...props.notifications].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+});
+
+// Acción para marcar como leídas
+const markAllAsRead = () => {
+    router.post(route('notifications.markAllRead'), {}, {
+        preserveScroll: true,
+        onSuccess: () => {
+            console.log('Notificaciones actualizadas con éxito.');
+        }
+    });
+};
 
 // Función simple para formatear fechas a "Hace X tiempo"
 const timeAgo = (dateString) => {
@@ -37,23 +53,21 @@ const timeAgo = (dateString) => {
             <p class="text-slate-500 font-medium text-sm mt-1">Mantente al tanto de tu actividad en la plataforma</p>
         </div>
         
-        <Link 
+        <button 
             v-if="notifications.some(n => !n.read_at)"
-            :href="route('notifications.markAllRead')" 
-            method="post" 
-            as="button"
+            @click="markAllAsRead" 
             class="text-xs font-bold text-slate-500 hover:text-[#2D6A4F] uppercase tracking-widest transition-colors flex items-center gap-2"
         >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
             Marcar todas como leídas
-        </Link>
+        </button>
     </div>
 
     <div class="w-full bg-[#FAF8F6] border-2 border-slate-200 shadow-sm rounded-lg overflow-hidden">
         
         <div v-if="notifications.length > 0" class="divide-y-2 divide-slate-100">
             <div 
-                v-for="notification in notifications" 
+                v-for="notification in sortedNotifications" 
                 :key="notification.id"
                 class="p-6 flex gap-4 transition-colors hover:bg-slate-50"
                 :class="notification.read_at ? 'bg-white' : 'bg-rose-50/50'"

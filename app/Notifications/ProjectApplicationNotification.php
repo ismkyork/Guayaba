@@ -41,12 +41,12 @@ class ProjectApplicationNotification extends Notification implements ShouldQueue
             'type'       => 'project_apply',
             'title'      => __('messages.notifications.project_apply.title'),
             'message'    => __('messages.notifications.project_apply.message', [
-                'squad'   => $this->squad->name,
+                'squad'   => $this->squad->squad_name,
                 'project' => $this->project->title
             ]),
             'project_id' => $this->project->id,
             'squad_id'   => $this->squad->id,
-            'action_url' => '/client/dashboard',
+            'action_url' => route('client.dashboard', [], false)
         ];
     }
 }

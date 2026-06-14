@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Project extends Model
 {
     use HasFactory;
+    public const STATUS_OPEN = 'open';
+    public const STATUS_MATCHED = 'matched';
 
     // Protegemos las columnas contra asignación masiva -MB
     protected $fillable = [
@@ -23,5 +25,9 @@ class Project extends Model
     public function client()
     {
         return $this->belongsTo(Client::class);
+    }
+
+    public function matches(){
+        return $this->hasMany(ProjectMatch::class, 'project_id');
     }
 }

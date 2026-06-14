@@ -23,7 +23,8 @@ return [
             'accepted' => '¡Match exitoso!',
             'rejected' => 'Propuesta rechazada exitosamente.',
             'applied' => 'Postulación enviada, el cliente evaluará el perfil de tu equipo',
-            'invited'  => 'Invitación enviada al escuadrón exitosamente.'
+            'invited'  => 'Invitación enviada al escuadrón exitosamente.',
+            'negotiation_started' => 'Negociación iniciada. Tiene 24 hrs para aceptar.',
         ],
     ],
     'notifications' => [
@@ -49,11 +50,19 @@ return [
         ],
         'match_accepted' => [
             'title' => '¡Propuesta Aceptada!',
-            'message' => 'El cliente :client ha aceptado a tu Squad para el proyecto ":project".',
+            'message' => 'Tu escuadrón :squad ha sido contratado por :client para el proyecto :project.',
         ],
         'match_rejected' => [
             'title' => 'Propuesta Rechazada',
             'message' => 'Tu Squad no fue seleccionado para el proyecto ":project".',
         ],
     ],
+    'negotiation' => [
+        'errors' => [
+            'invalid_role' => 'Rol inválido para la negociación. Se esperaba "client" o "squad".',
+        ],
+        'success' => [
+            'step_approved' => 'Aprobación registrada. El contrato se sellará cuando ambas partes confirmen.',
+        ], 
+    ]
 ];
