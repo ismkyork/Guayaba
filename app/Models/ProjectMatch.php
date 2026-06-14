@@ -8,11 +8,31 @@ use Illuminate\Database\Eloquent\Model;
 class ProjectMatch extends Model
 {
     use HasFactory;
+    // Se usan constantes de clase 
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_IN_NEGOTIATION = 'in_negotiation';
+    public const STATUS_CONTRACT_SIGNED = 'contract_signed';
+    public const STATUS_AUTO_REJECTED = 'auto_rejected';
+    public const STATUS_FAILED_NEGOTIATION = 'failed_negotiation';
+    public const STATUS_INVITED_BY_CLIENT = 'invited_by_client';
+    public const STATUS_REJECTED = 'rejected';
+    public const STATUS_REJECTED_BY_SQUAD = 'rejected_by_squad';
 
     protected $fillable = [
         'project_id',
         'squad_id',
-        'status', 
+        'status',
+        'client_accepted',
+        'squad_accepted',
+        'negotiation_started_at' 
+    ];
+
+    //Convierte los 1 y 0 en booleanos
+    protected $casts = [
+        'client_accepted' => 'boolean',
+        'squad_accepted' => 'boolean',
+        'negotiation_started_at' => 'datetime',
+
     ];
 
 

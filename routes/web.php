@@ -12,7 +12,6 @@ use Inertia\Inertia;
 use App\Http\Controllers\AiGeneratorController;
 use App\Http\Controllers\ProjectMatchController;
 use App\Http\Controllers\ProjectController;
-
 use App\Http\Controllers\NotificationController;
 
 Route::get('/', function () {
@@ -127,9 +126,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     })->name('kyc.verify');
     Route::post('/didit/session', [DiditController::class, 'createSession'])->name('didit.session');
 
-    // ... tus otras rutas
-    Route::get('/notifications', [App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
-    Route::post('/notifications/mark-all-read', [App\Http\Controllers\NotificationController::class, 'markAllRead'])->name('notifications.markAllRead');
+    //Rutas de notificaciones
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.markAllRead');
+
+    //Rutas del chat de negociación
+    Route::get('/matches/{match}/chat', [ProjectMatchController::class, 'viewChat'])->name('chat.view');
+    Route::post('/matches/{match}/approve', [ProjectMatchController::class, 'approveStep'])->name('matches.approve');
 });
  
 
