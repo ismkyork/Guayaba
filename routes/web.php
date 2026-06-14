@@ -117,6 +117,9 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
 
 
 // GRUPO DE RUTAS GENERALES 
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::post('/chatbot/message', [App\Http\Controllers\ChatbotController::class, 'sendMessage'])->name('chatbot.message');
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
     
