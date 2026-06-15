@@ -12,9 +12,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('project_matches', function (Blueprint $table) {
-            $table->string('status', 50)->default('pending')->change();
-        });
+        // Alteración de columna
+        DB::statement("ALTER TABLE project_matches MODIFY status VARCHAR(50) DEFAULT 'pending'");
     }
 
     /**
@@ -22,12 +21,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('project_matches', function (Blueprint $table) {
-            // Note: SQLite doesn't natively support dropping columns or complex alters easily via schema,
-            // but Laravel wraps it if doctrine/dbal is installed.
-            // For this test environment, we'll try to change it back.
-            $table->string('status')->default('pending')->change();
-        });
+        // En caso de rollback se regresa la columna anterior
+        DB::statement("ALTER TABLE project_matches MODIFY status ENUM('pending', 'accepted_by_client', 'rejected') DEFAULT 'pending'");
     }
     
 };
