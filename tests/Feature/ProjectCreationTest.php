@@ -44,7 +44,7 @@ class ProjectCreationTest extends TestCase
         ]);
 
         // 3. VERIFICAMOS EL RESULTADO
-        $response->assertRedirect(route('dashboard'));
+        $response->assertRedirect(route('projects.index'));
         $response->assertSessionHasNoErrors();
 
         // 4. VERIFICAMOS LA BASE DE DATOS

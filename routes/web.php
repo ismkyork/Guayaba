@@ -119,16 +119,6 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
 // GRUPO DE RUTAS GENERALES 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/chatbot/message', [App\Http\Controllers\ChatbotController::class, 'sendMessage'])->name('chatbot.message');
-
-    // Support Tickets
-    Route::post('/support/tickets', [App\Http\Controllers\SupportTicketController::class, 'store'])->name('support.tickets.store');
-    Route::post('/support/tickets/{ticket}/messages', [App\Http\Controllers\SupportTicketController::class, 'sendMessage'])->name('support.tickets.messages.store');
-});
-
-// Rutas API para Admin
-Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
-    Route::get('/api/admin/support/tickets', [App\Http\Controllers\SupportTicketController::class, 'index'])->name('api.admin.support.tickets.index');
-    Route::get('/api/admin/support/tickets/{ticket}/messages', [App\Http\Controllers\SupportTicketController::class, 'show'])->name('api.admin.support.tickets.show');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
