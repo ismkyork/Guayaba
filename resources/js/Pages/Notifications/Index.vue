@@ -47,7 +47,8 @@ const timeAgo = (dateString) => {
 <template>
     <Head title="Notificaciones | Guayaba" />
 
-    <div class="mb-6 border-l-4 border-[#E85D75] pl-4 flex justify-between items-end">
+    <!-- SOLO CAMBIÉ: mb-6 → mb-8 para que coincida con las demás vistas -->
+    <div class="mb-8 border-l-4 border-[#E85D75] pl-4 flex justify-between items-end">
         <div>
             <h1 class="text-slate-900 font-black text-3xl tracking-tighter uppercase">NOTIFICACIONES</h1>
             <p class="text-slate-500 font-medium text-sm mt-1">Mantente al tanto de tu actividad en la plataforma</p>
@@ -63,7 +64,7 @@ const timeAgo = (dateString) => {
         </button>
     </div>
 
-    <div class="w-full bg-[#FAF8F6] border-2 border-slate-200 shadow-sm rounded-lg overflow-hidden">
+    <div class="w-full bg-white border-2 border-slate-300 shadow-sm overflow-hidden">
         
         <div v-if="notifications.length > 0" class="divide-y-2 divide-slate-100">
             <div 
@@ -121,6 +122,5 @@ const timeAgo = (dateString) => {
             <h3 class="text-lg font-black text-slate-900 uppercase tracking-tight">Cero Notificaciones</h3>
             <p class="text-slate-500 font-medium text-sm mt-1">Estás al día con todas tus alertas.</p>
         </div>
-
     </div>
 </template>
