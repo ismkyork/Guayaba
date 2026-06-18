@@ -24,8 +24,7 @@ const projectStats = ref({
     totalBudget: '$124,500',
     activeTeams: 8,
     completedProjects: 18,
-    pendingMilestones: 12,
-    avgCompletionTime: '45 DIAS'
+    pendingMilestones: 12
 });
 
 const recentMilestones = ref([
@@ -40,96 +39,147 @@ const recentActivities = ref([
     { id: 3, action: 'USUARIO REGISTRADO', project: '-', user: 'CARLOS M.', time: 'HACE 3 DIAS' }
 ]);
 
+const statusMap = {
+    'COMPLETADO': { hover: 'hover:border-[#2D6A4F] hover:shadow-[#2D6A4F]/20 hover:bg-emerald-50/30', shadow: 'hover:shadow-[0_8px_25px_-8px_rgba(45,106,79,0.3)]', progress: 'bg-[#2D6A4F]', text: 'text-[#2D6A4F]' },
+    'EN PROGRESO': { hover: 'hover:border-amber-400 hover:shadow-amber-400/20 hover:bg-amber-50/30', shadow: 'hover:shadow-[0_8px_25px_-8px_rgba(245,158,11,0.3)]', progress: 'bg-amber-500', text: 'text-amber-600' },
+    'PENDIENTE': { hover: 'hover:border-rose-400 hover:shadow-rose-400/20 hover:bg-rose-50/30', shadow: 'hover:shadow-[0_8px_25px_-8px_rgba(232,93,117,0.3)]', progress: 'bg-rose-500', text: 'text-rose-600' }
+};
+
+const getStatus = (status) => statusMap[status] || { hover: 'hover:border-slate-400 hover:shadow-slate-400/20', shadow: 'hover:shadow-[0_8px_25px_-8px_rgba(0,0,0,0.1)]', progress: 'bg-slate-500', text: 'text-slate-600' };
+
 onMounted(() => {
-    gsap.fromTo('.brutal-card', 
-        { opacity: 0, y: 30 },
-        { opacity: 1, y: 0, duration: 0.5, stagger: 0.1, ease: 'power2.out' }
+    gsap.fromTo('.stat-card', 
+        { opacity: 0, y: 20 },
+        { opacity: 1, y: 0, duration: 0.5, stagger: 0.1, ease: 'power3.out' }
     );
 });
 </script>
 
 <template>
-    <Head title="Panel de Administración | Admin" />
+    <Head title="Panel de Administración | Guayaba" />
 
-    <div class="mb-8 border-l-4 border-green-500 pl-4">
-        <h1 class="text-white font-black text-4xl tracking-tighter">PANEL DE ADMINISTRACION</h1>
-        <p class="text-gray-500 font-mono mt-2">BIENVENIDO DE VUELTA, ADMINISTRADOR</p>
+    <!-- Título -->
+    <div class="mb-8 border-l-4 border-[#E85D75] pl-4">
+        <h1 class="text-slate-900 font-black text-5xl tracking-tighter uppercase">Panel de Administración</h1>
+        <p class="text-slate-500 font-medium text-sm mt-1">Bienvenido de vuelta, Administrador</p>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div v-for="(stat, idx) in stats" :key="idx" class="brutal-card bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700 p-5 hover:border-green-500 transition-all duration-300 group">
+    <!-- Stats Cards (hover verde) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div v-for="(stat, idx) in stats" :key="idx" class="stat-card bg-white border-2 border-slate-300 p-5 hover:border-[#2D6A4F] shadow-lg hover:shadow-xl hover:shadow-[#2D6A4F]/20 transition-all duration-500 ease-out group">
             <div class="flex justify-between items-start">
                 <div>
-                    <p class="text-gray-500 text-xs font-mono group-hover:text-green-500">{{ stat.label }}</p>
-                    <p class="text-white text-4xl font-black mt-1">{{ stat.value }}</p>
-                    <span class="text-green-500 text-xs font-mono mt-1 inline-block">{{ stat.change }}</span>
+                    <p class="text-slate-500 text-xs font-bold uppercase tracking-wider transition-colors duration-500 ease-out group-hover:text-[#2D6A4F]">{{ stat.label }}</p>
+                    <p class="text-slate-900 text-4xl font-bold mt-1 tracking-tighter">{{ stat.value }}</p>
+                    <span class="text-[#2D6A4F] text-xs font-bold mt-2 inline-block border-2 border-[#2D6A4F] px-2 py-0.5 transition-all duration-300 ease-out group-hover:border-[#2D6A4F] group-hover:text-[#2D6A4F]">{{ stat.change }}</span>
                 </div>
-                <div class="w-12 h-12 border-2 border-gray-700 flex items-center justify-center group-hover:border-green-500 group-hover:bg-green-500/10">
-                    <svg class="w-6 h-6 text-gray-400 group-hover:text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="stat.icon" />
+                <div class="w-12 h-12 border-2 border-slate-300 flex items-center justify-center transition-all duration-500 ease-out group-hover:border-[#2D6A4F] group-hover:bg-[#2D6A4F]">
+                    <svg class="w-6 h-6 text-slate-500 transition-all duration-500 ease-out group-hover:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" :d="stat.icon" />
                     </svg>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div class="bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700 p-4">
-            <p class="text-gray-500 text-xs font-mono">PRESUPUESTO TOTAL</p>
-            <p class="text-white text-2xl font-black mt-1">{{ projectStats.totalBudget }}</p>
+    <!-- Stats adicionales -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div class="bg-white border-2 border-slate-300 p-4 shadow-md hover:shadow-xl hover:shadow-[#2D6A4F]/20 transition-all duration-500 ease-out">
+            <p class="text-slate-500 text-xs font-bold uppercase tracking-wider">Presupuesto Total</p>
+            <p class="text-slate-900 text-2xl font-bold mt-1">{{ projectStats.totalBudget }}</p>
         </div>
-        <div class="bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700 p-4">
-            <p class="text-gray-500 text-xs font-mono">EQUIPOS ACTIVOS</p>
-            <p class="text-white text-2xl font-black mt-1">{{ projectStats.activeTeams }}</p>
+        <div class="bg-white border-2 border-slate-300 p-4 shadow-md hover:shadow-xl hover:shadow-amber-500/20 transition-all duration-500 ease-out">
+            <p class="text-slate-500 text-xs font-bold uppercase tracking-wider">Equipos Activos</p>
+            <p class="text-slate-900 text-2xl font-bold mt-1">{{ projectStats.activeTeams }}</p>
         </div>
-        <div class="bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700 p-4">
-            <p class="text-gray-500 text-xs font-mono">PROYECTOS COMPLETADOS</p>
-            <p class="text-white text-2xl font-black mt-1">{{ projectStats.completedProjects }}</p>
+        <div class="bg-white border-2 border-slate-300 p-4 shadow-md hover:shadow-xl hover:shadow-violet-500/20 transition-all duration-500 ease-out">
+            <p class="text-slate-500 text-xs font-bold uppercase tracking-wider">Proyectos Completados</p>
+            <p class="text-slate-900 text-2xl font-bold mt-1">{{ projectStats.completedProjects }}</p>
         </div>
-        <div class="bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700 p-4">
-            <p class="text-gray-500 text-xs font-mono">HITOS PENDIENTES</p>
-            <p class="text-white text-2xl font-black mt-1">{{ projectStats.pendingMilestones }}</p>
+        <div class="bg-white border-2 border-slate-300 p-4 shadow-md hover:shadow-xl hover:shadow-[#2D6A4F]/20 transition-all duration-500 ease-out">
+            <p class="text-slate-500 text-xs font-bold uppercase tracking-wider">Hitos Pendientes</p>
+            <p class="text-slate-900 text-2xl font-bold mt-1">{{ projectStats.pendingMilestones }}</p>
         </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-        <div class="bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700">
-            <div class="border-b-2 border-gray-700 p-4">
-                <h2 class="text-white font-black text-xl tracking-tighter">PROYECTOS RECIENTES</h2>
+    <!-- Proyectos y Actividad -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <!-- Proyectos Recientes -->
+        <div class="bg-white border-2 border-slate-300 shadow-lg transition-all duration-500 ease-out hover:shadow-[0_8px_25px_-8px_rgba(232,93,117,0.3)]">
+            <div class="bg-slate-900 border-b-2 border-slate-300 p-4">
+                <h2 class="text-white font-bold text-xl tracking-tighter uppercase">Proyectos Recientes</h2>
             </div>
             <div class="p-4 space-y-3">
-                <div v-for="project in allProjects" :key="project.id" class="border border-gray-800 p-3 hover:border-green-500 transition">
+                <div v-for="project in allProjects" :key="project.id"
+                     class="group border-2 border-slate-200 p-3 transition-all duration-400 ease-out"
+                     :class="[getStatus(project.status).hover, getStatus(project.status).shadow]">
                     <div class="flex justify-between items-start">
                         <div>
-                            <p class="text-white font-bold">{{ project.name }}</p>
-                            <p class="text-gray-500 text-xs font-mono mt-1">{{ project.client }} • {{ project.team }}</p>
+                            <p class="text-slate-900 font-bold tracking-tight">{{ project.name }}</p>
+                            <p class="text-slate-500 text-xs mt-1">{{ project.client }} • {{ project.team }}</p>
                         </div>
                         <div class="text-right">
                             <span :class="[
-                                'text-xs px-2 py-1 font-mono border',
-                                project.status === 'COMPLETADO' ? 'border-green-500 text-green-500' :
-                                project.status === 'EN PROGRESO' ? 'border-yellow-500 text-yellow-500' :
-                                'border-red-500 text-red-500'
+                                'text-[10px] px-2 py-1 font-bold uppercase tracking-wider border-2 transition-all duration-300 ease-out',
+                                project.status === 'COMPLETADO' ? 'border-[#2D6A4F] text-[#2D6A4F] group-hover:bg-emerald-50' :
+                                project.status === 'EN PROGRESO' ? 'border-amber-500 text-amber-600 group-hover:bg-amber-50' :
+                                'border-rose-500 text-rose-600 group-hover:bg-rose-50'
                             ]">{{ project.status }}</span>
-                            <p class="text-gray-500 text-xs mt-1">{{ project.progress }}%</p>
+                            <div class="mt-2 flex items-center gap-2 justify-end opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                <div class="w-20 h-1.5 bg-slate-200 overflow-hidden">
+                                    <div class="h-full transition-all duration-700 ease-out"
+                                         :class="[getStatus(project.status).progress]"
+                                         :style="{ width: project.progress + '%' }"></div>
+                                </div>
+                                <span class="text-xs font-bold transition-colors duration-300"
+                                     :class="[getStatus(project.status).text]">{{ project.progress }}%</span>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700">
-            <div class="border-b-2 border-gray-700 p-4">
-                <h2 class="text-white font-black text-xl tracking-tighter">ACTIVIDAD RECIENTE</h2>
+        <!-- Actividad Reciente (VERDE) -->
+        <div class="bg-white border-2 border-slate-300 shadow-lg hover:shadow-xl hover:shadow-[#2D6A4F]/20 transition-all duration-500 ease-out">
+            <div class="bg-slate-900 border-b-2 border-slate-300 p-4">
+                <h2 class="text-white font-bold text-xl tracking-tighter uppercase">Actividad Reciente</h2>
             </div>
             <div class="p-4 space-y-3">
-                <div v-for="activity in recentActivities" :key="activity.id" class="border border-gray-800 p-3 hover:border-green-500 transition">
+                <div v-for="activity in recentActivities" :key="activity.id" class="border-2 border-slate-200 p-3 transition-all duration-400 ease-out hover:border-[#2D6A4F] hover:bg-emerald-50/30 hover:shadow-[0_4px_15px_-6px_rgba(45,106,79,0.2)]">
                     <div class="flex items-start gap-3">
-                        <div class="w-2 h-2 mt-1 bg-green-500"></div>
+                        <div class="w-2 h-2 mt-1 bg-[#2D6A4F] transition-all duration-300 ease-out hover:scale-150"></div>
                         <div>
-                            <p class="text-sm text-white font-mono">{{ activity.action }} <span class="text-red-500">{{ activity.project }}</span></p>
-                            <p class="text-xs text-gray-600 font-mono mt-1">{{ activity.user }} • {{ activity.time }}</p>
+                            <p class="text-sm text-slate-800 font-bold uppercase tracking-wide">{{ activity.action }} <span class="text-[#2D6A4F] transition-all duration-300 ease-out">{{ activity.project }}</span></p>
+                            <p class="text-xs text-slate-500 mt-1">{{ activity.user }} • {{ activity.time }}</p>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hitos Recientes -->
+    <div class="bg-white border-2 border-slate-300 shadow-lg transition-all duration-500 ease-out hover:shadow-[0_8px_25px_-8px_rgba(45,106,79,0.25)]">
+        <div class="bg-slate-900 border-b-2 border-slate-300 p-4">
+            <h2 class="text-white font-bold text-xl tracking-tighter uppercase">Hitos Recientes</h2>
+        </div>
+        <div class="p-4 space-y-3">
+            <div v-for="milestone in recentMilestones" :key="milestone.id"
+                 class="group border-2 border-slate-200 p-3 transition-all duration-400 ease-out"
+                 :class="[getStatus(milestone.status).hover, getStatus(milestone.status).shadow]">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-slate-900 font-bold tracking-tight">{{ milestone.project }}</p>
+                        <p class="text-slate-500 text-xs mt-1">{{ milestone.milestone }}</p>
+                    </div>
+                    <div class="text-right">
+                        <span :class="[
+                            'text-[10px] px-2 py-1 font-bold uppercase tracking-wider border-2 transition-all duration-300 ease-out',
+                            milestone.status === 'COMPLETADO' ? 'border-[#2D6A4F] text-[#2D6A4F] group-hover:bg-emerald-50' :
+                            'border-amber-500 text-amber-600 group-hover:bg-amber-50'
+                        ]">{{ milestone.status }}</span>
+                        <p class="text-slate-500 text-xs mt-1">{{ milestone.date }}</p>
                     </div>
                 </div>
             </div>
@@ -138,10 +188,10 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.brutal-card {
-    transition: all 0.3s ease;
+.stat-card {
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.brutal-card:hover {
-    transform: translateY(-4px);
+.stat-card:hover {
+    transform: translateY(-3px);
 }
 </style>
