@@ -22,21 +22,21 @@ class DiditController extends Controller
             return response()->json(['error' => 'DIDIT_API_KEY is not configured'], 500);
         }
 
-    try {
-        $response = Http::withHeaders([
-            'x-api-key' => $apiKey,
-            'Content-Type' => 'application/json',
-        ])->post('https://verification.didit.me/v3/session/', [
-            'vendor_data' => (string) $user->id,
-            'workflow_id' => env('DIDIT_WORKFLOW_ID')
-        ]);
-
-        if ($response->successful()) {
-            return response()->json([
-                'session_id' => $response->json('session_id'),
-                'url'        => $response->json('url') // Didit v3 devuelve la URL del iframe directamente aquí
+        try {
+            $response = Http::withHeaders([
+                'x-api-key' => $apiKey,
+                'Content-Type' => 'application/json',
+            ])->post('https://verification.didit.me/v3/session/', [
+                'vendor_data' => (string) $user->id,
+                'workflow_id' => env('DIDIT_WORKFLOW_ID')
             ]);
-        }
+
+            if ($response->successful()) {
+                return response()->json([
+                    'session_id' => $response->json('session_id'),
+                    'url'        => $response->json('url') // Didit v3 devuelve la URL del iframe directamente aquí
+                ]);
+            }
 
             Log::error('Didit session creation failed', ['response' => $response->body(), 'status' => $response->status()]);
             return response()->json(['error' => 'Failed to create Didit session'], 500);
@@ -47,13 +47,18 @@ class DiditController extends Controller
         }
     }
 
-    /**
+  /**
      * Handle webhook updates from Didit.
      */
     public function webhook(Request $request)
     {
+        Log::info('==== WEBHOOK DIDIT TOCÓ LA PUERTA ====');
+        
         $payload = $request->getContent();
-        $signatureHeader = $request->header('X-Didit-Signature');
+        $data = json_decode($payload, true);
+        
+        // Obtenemos la cabecera Simple
+        $signatureHeader = $request->header('X-Signature-Simple');
         $secret = env('DIDIT_WEBHOOK_SECRET');
 
         if (!$secret) {
@@ -61,31 +66,31 @@ class DiditController extends Controller
             return response()->json(['error' => 'Configuration error'], 500);
         }
 
-        // Validate the signature
-        $expectedSignature = hash_hmac('sha256', $payload, $secret);
+        // CORRECCIÓN: Armamos el string exacto que pide la documentación de Didit V3
+        $stringToSign = "{$data['timestamp']}:{$data['session_id']}:{$data['status']}:{$data['webhook_type']}";
+
+        // Calculamos la firma sobre el nuevo string corto
+        $expectedSignature = hash_hmac('sha256', $stringToSign, $secret);
 
         if (!hash_equals($expectedSignature, (string) $signatureHeader)) {
             Log::warning('Didit webhook signature mismatch', [
                 'expected' => $expectedSignature,
-                'received' => $signatureHeader
+                'received' => $signatureHeader,
+                'string_used' => $stringToSign // Lo guardamos en el log por si acaso
             ]);
             return response()->json(['error' => 'Invalid signature'], 401);
         }
 
-        $data = json_decode($payload, true);
-
-        // Assume status and vendor_data (user id) is inside the payload payload
-        if (isset($data['status']) && $data['status'] === 'approved') {
+        // Si pasamos la validación, procesamos al usuario
+        if (isset($data['status']) && strtolower($data['status']) === 'approved') {
             $userId = $data['vendor_data'] ?? null;
 
             if ($userId) {
                 $user = User::find($userId);
 
                 if ($user) {
-                    $user->kyc_status = 'verified';
-                    $user->kyc_verified = true;
+                    $user->kyc_verified = true; // Guardamos el 1
                     $user->save();
-
                     Log::info("User {$userId} KYC verified via Didit webhook.");
                 } else {
                     Log::error("User not found for Didit webhook vendor_data: {$userId}");
@@ -97,4 +102,4 @@ class DiditController extends Controller
 
         return response()->json(['status' => 'success']);
     }
-}
+      }

@@ -25,6 +25,8 @@ onMounted(async () => {
             
             diditInstance.onComplete = (result) => {
                 console.log('Verification result:', result);
+                // Redirigir al usuario a su panel principal tras terminar
+                window.location.href = '/dashboard';
             };
 
             diditInstance.startVerification({
