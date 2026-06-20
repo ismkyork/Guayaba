@@ -45,8 +45,18 @@ class SquadInvitationNotification extends Notification implements ShouldQueue
                 'inviter' => $this->inviter->name,
                 'squad' => $this->squad->squad_name
             ]),
-            'squad_id' => $this->squad->id,
-            'action_url' => route('squads.index', [], false)
+            'action_required' => true,
+            
+            'payload'         => [
+                'squad_id'   => $this->squad->id,
+                'inviter_id' => $this->inviter->id,
+            ],
+            'actions'         => [
+                
+                'accept_url' => route('squads.join'),
+                'reject_url' => route('squads.invitation.reject', $this->squad->id),
+                'view_url'   => route('squads.show', $this->squad->id),
+            ]
         ];
     }
 }

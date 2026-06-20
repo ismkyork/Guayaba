@@ -43,8 +43,14 @@ class MatchRejectedNotification extends Notification implements ShouldQueue
             'message'=> __('messages.notifications.match_rejected.message', [
                 'project'=> $this->project->title
             ]),
-            'project_id'=> $this->project->id,
-            'action_url'=> route('dev.projects', [], false)
+            'action_required' => false,
+            'payload' => [
+                'project_id'=> $this->project->id,
+            ],
+            
+            'actions' => [
+                'view_url' => route('projects.show', $this->project->id),
+            ]
         ];
     }
 }

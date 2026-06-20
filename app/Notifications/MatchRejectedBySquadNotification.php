@@ -12,13 +12,10 @@ class MatchRejectedBySquadNotification extends Notification implements ShouldQue
 {
     use Queueable;
 
-    public $squad;
-    public $project;
-
     /**
      * Create a new notification instance.
      */
-    public function __construct(Squad $squad, Project $project)
+    public function __construct(public Squad $squad, public Project $project)
     {
         $this->squad = $squad;
         $this->project = $project;
@@ -44,11 +41,17 @@ class MatchRejectedBySquadNotification extends Notification implements ShouldQue
     {
         return [
             'type' => 'invitation_rejected',
-            'title' => 'Proyecto Rechazado por Squad',
-            'squad_id' => $this->squad->id,
-            'project_id' => $this->project->id,
-            'message' => __('messages.notifications.invitation_rejected', ['squad' => $this->squad->name]),
-            'action_url' => route('client.projects', [], false)
+            'title' => __('messages.notifications.invitation_rejected.title'),
+            'message' => __('messages.notifications.invitation_rejected.message', ['squad' => $this->squad->name]),
+
+            'action_required' => false,
+            'payload' => [
+                'squad_id' => $this->squad->id,
+                'project_id' => $this->project->id,
+            ],
+            'actions' => [
+                'view_url' => route('dev.marketplace')
+            ]
         ];
     }
 }

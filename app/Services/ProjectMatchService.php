@@ -58,11 +58,17 @@ class ProjectMatchService
         DB::beginTransaction();
         try {
             // Registra la nueva interacción
-            ProjectMatch::create($data);
+            $match = ProjectMatch::create($data);
 
             // Emite la alerta de forma segura si hay un destinatario válido
             if ($notifiable && $notification) {
-                $notifiable->notify($notification);
+                //Si es una función se pasa el match
+                if (is_callable($notification)) {
+                    $notifiable->notify($notification($match));
+                } else {
+                    // Si ya es un objeto de notificación normal, lo enviamos directo
+                    $notifiable->notify($notification);
+                }
             }
 
             DB::commit();
