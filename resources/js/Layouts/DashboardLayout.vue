@@ -1,6 +1,7 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { router, Link, usePage } from '@inertiajs/vue3';
+import gsap from 'gsap';
 
 const page = usePage();
 const userRole = computed(() => page.props.auth.user.role_id);
@@ -95,12 +96,144 @@ const closeDropdown = (event) => {
     if (!event.target.closest('.user-dropdown')) showUserDropdown.value = false;
 };
 if (typeof window !== 'undefined') window.addEventListener('click', closeDropdown);
+
+// ========== PARTÍCULAS BRUTALISTAS SUTILES ==========
+const canvasRef = ref(null);
+let ctx = null;
+let width = 0, height = 0;
+let particles = [];
+let animationId = null;
+
+class Particle {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.vx = (Math.random() - 0.5) * 0.25;
+        this.vy = (Math.random() - 0.5) * 0.25;
+        // Brutalismo: formas cuadradas o rectangulares, no círculos
+        this.size = Math.random() * 6 + 3;
+        this.width = this.size;
+        this.height = this.size * (Math.random() * 0.5 + 0.75);
+        // Opacidad más firme, sin difuminados
+        this.alpha = Math.random() * 0.35 + 0.4;
+        // Rotación aleatoria para dar sensación de "desorden brutalista"
+        this.rotation = Math.random() * 90;
+        this.rotationSpeed = (Math.random() - 0.5) * 0.2;
+        // Colores de la paleta brutalista
+        const colors = ['#2D6A4F', '#E85D75', '#1a1a1a', '#4a4a4a', '#8B5CF6'];
+        this.color = colors[Math.floor(Math.random() * colors.length)];
+        // Algunas partículas serán líneas en lugar de rectángulos
+        this.isLine = Math.random() > 0.7;
+        this.lineLength = Math.random() * 15 + 8;
+        this.lineWidth = Math.random() * 1.5 + 0.5;
+    }
+
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.rotation += this.rotationSpeed;
+
+        if (this.x < -20 || this.x > width + 20) {
+            this.vx *= -1;
+            this.x = Math.min(Math.max(this.x, -20), width + 20);
+        }
+        if (this.y < -20 || this.y > height + 20) {
+            this.vy *= -1;
+            this.y = Math.min(Math.max(this.y, -20), height + 20);
+        }
+
+        this.vx += (Math.random() - 0.5) * 0.04;
+        this.vy += (Math.random() - 0.5) * 0.04;
+        this.vx *= 0.995;
+        this.vy *= 0.995;
+    }
+
+    draw() {
+        if (!ctx) return;
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate((this.rotation * Math.PI) / 180);
+        
+        ctx.globalAlpha = this.alpha;
+        ctx.fillStyle = this.color;
+        ctx.strokeStyle = this.color;
+        
+        if (this.isLine) {
+            // Líneas brutalistas (sin redondeos)
+            ctx.lineWidth = this.lineWidth;
+            ctx.beginPath();
+            ctx.moveTo(-this.lineLength / 2, 0);
+            ctx.lineTo(this.lineLength / 2, 0);
+            ctx.stroke();
+        } else {
+            // Rectángulos brutalistas (sin redondeos)
+            ctx.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
+            // Borde sutil para dar contraste
+            if (this.size > 4) {
+                ctx.globalAlpha = this.alpha * 0.3;
+                ctx.strokeRect(-this.width / 2, -this.height / 2, this.width, this.height);
+            }
+        }
+        
+        ctx.restore();
+    }
+}
+
+const initParticles = () => {
+    const canvas = canvasRef.value;
+    if (!canvas) return;
+    
+    ctx = canvas.getContext('2d');
+    
+    const resize = () => {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        width = rect.width;
+        height = rect.height;
+        canvas.width = width;
+        canvas.height = height;
+        particles = [];
+        for (let i = 0; i < 45; i++) {
+            particles.push(new Particle(
+                Math.random() * width,
+                Math.random() * height
+            ));
+        }
+    };
+    
+    window.addEventListener('resize', resize);
+    resize();
+    
+    const animate = () => {
+        if (!ctx) return;
+        ctx.clearRect(0, 0, width, height);
+        
+        particles.forEach(particle => {
+            particle.update();
+            particle.draw();
+        });
+        
+        animationId = requestAnimationFrame(animate);
+    };
+    
+    animate();
+};
+
+onMounted(() => {
+    initParticles();
+});
+
+onUnmounted(() => {
+    if (animationId) cancelAnimationFrame(animationId);
+});
 </script>
 
 <template>
-    <div class="min-h-screen bg-[#FAF8F6] font-sans antialiased selection:bg-[#E85D75]/25 selection:text-slate-900">
+    <div class="min-h-screen bg-[#FAF8F6] font-sans antialiased selection:bg-[#E85D75]/25 selection:text-slate-900 relative overflow-hidden">
+        <!-- Canvas de partículas de fondo -->
+        <canvas ref="canvasRef" class="fixed top-0 left-0 w-full h-full pointer-events-none z-0 opacity-60"></canvas>
+
         <!-- HEADER -->
-        <header class="sticky top-0 z-40 bg-white border-b-2 border-slate-200/80">
+        <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-sm border-b-2 border-slate-200/80">
             <div class="flex justify-between items-center px-6 py-4">
                 <!-- Logo + título -->
                 <div class="flex items-center gap-4">
@@ -179,9 +312,9 @@ if (typeof window !== 'undefined') window.addEventListener('click', closeDropdow
         </header>
 
         <!-- SIDEBAR + MAIN -->
-        <div class="flex">
+        <div class="flex relative z-10">
             <!-- Sidebar -->
-            <aside class="w-20 bg-white border-r-2 border-slate-200/80 min-h-screen shadow-sm">
+            <aside class="w-20 bg-white/80 backdrop-blur-sm border-r-2 border-slate-200/80 min-h-screen shadow-sm">
                 <nav class="p-3 space-y-2">
                     <div v-for="item in menuOptions" :key="item.id" class="relative group">
                         <component

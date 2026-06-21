@@ -2,11 +2,13 @@
 import { ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
+import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
+import ListCard from '@/Components/Dashboards/ListCard.vue';
+import SquadMembersList from '@/Components/Dashboards/SquadMembersList.vue';
+import ProjectMilestone from '@/Components/Dashboards/ProjectMilestone.vue';
 
-// Envolvemos esta vista en el cascarón
 defineOptions({ layout: DashboardLayout });
 
-// Datos específicos de esta vista
 const activeProject = ref({
     id: 1,
     name: 'E-COMMERCE PLATFORM',
@@ -34,77 +36,56 @@ const activeProject = ref({
 <template>
     <Head title="Proyectos | Developer" />
 
-    <div class="mb-8 border-l-4 border-green-500 pl-4">
-        <h1 class="text-white font-black text-4xl tracking-tighter">DETALLE DEL PROYECTO</h1>
-        <p class="text-gray-500 font-mono mt-2">{{ activeProject.name }} - {{ activeProject.client }}</p>
-    </div>
+    <SectionTitle 
+        :title="'Detalle del Proyecto'" 
+        :subtitle="`${activeProject.name} - ${activeProject.client}`"
+    />
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-2 bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700 p-5">
-            <h3 class="text-lg font-black text-white tracking-tighter mb-4">HITOS DEL PROYECTO</h3>
-            <div class="space-y-4">
-                <div v-for="(milestone, idx) in activeProject.milestones" :key="idx" class="flex items-start gap-3 p-3 border border-gray-800 hover:border-green-500 transition">
-                    <div :class="[
-                        'w-8 h-8 border-2 flex items-center justify-center flex-shrink-0',
-                        milestone.completed ? 'border-green-500 bg-green-500' : 'border-gray-600'
-                    ]">
-                        <svg v-if="milestone.completed" class="w-4 h-4 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                        </svg>
-                        <span v-else class="text-xs text-gray-500 font-mono">{{ idx + 1 }}</span>
-                    </div>
-                    <div class="flex-1">
-                        <div class="flex justify-between items-center">
-                            <p class="text-sm font-bold text-white">{{ milestone.name }}</p>
-                            <span :class="[
-                                'text-xs px-2 py-0.5 border font-mono',
-                                milestone.completed ? 'border-green-500 text-green-500' : 'border-yellow-500 text-yellow-500'
-                            ]">{{ milestone.completed ? 'COMPLETADO' : 'PENDIENTE' }}</span>
-                        </div>
-                        <p class="text-xs text-gray-500 mt-1">{{ milestone.description }}</p>
-                        <p class="text-xs text-gray-600 mt-1">FECHA ESTIMADA: {{ milestone.date }}</p>
-                    </div>
-                </div>
-            </div>
+        <!-- Hitos del Proyecto -->
+        <div class="lg:col-span-2">
+            <ListCard title="Hitos del Proyecto" color="green">
+                <ProjectMilestone 
+                    v-for="(milestone, idx) in activeProject.milestones" 
+                    :key="idx"
+                    :milestone="milestone"
+                    :index="idx"
+                />
+            </ListCard>
         </div>
 
+        <!-- Sidebar: Equipo y Resumen -->
         <div class="space-y-6">
-            <div class="bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700 p-5">
-                <h3 class="text-lg font-black text-white tracking-tighter mb-3">EQUIPO ASIGNADO</h3>
-                <div class="space-y-3">
-                    <div v-for="member in activeProject.team" :key="member.name" class="flex items-center gap-3">
-                        <div class="w-8 h-8 border-2 border-green-500 flex items-center justify-center bg-gray-900">
-                            <span class="text-green-500 font-black text-xs">{{ member.avatar }}</span>
-                        </div>
-                        <div>
-                            <p class="text-sm font-bold text-white">{{ member.name }}</p>
-                            <p class="text-xs text-gray-500 font-mono">{{ member.role }}</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <!-- Equipo Asignado -->
+            <SquadMembersList 
+                :members="activeProject.team" 
+                :show-actions="false"
+            />
 
-            <div class="bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700 p-5">
-                <h3 class="text-lg font-black text-white tracking-tighter mb-3">RESUMEN</h3>
-                <div class="space-y-3">
-                    <div class="flex justify-between">
-                        <span class="text-sm text-gray-500 font-mono">PROGRESO TOTAL</span>
-                        <span class="text-sm font-bold text-white">{{ activeProject.progress }}%</span>
+            <!-- Resumen -->
+            <div class="bg-white border-2 border-slate-300 shadow-lg hover:shadow-[0_8px_25px_-8px_rgba(232,93,117,0.15)] transition-all duration-500">
+                <div class="bg-slate-900 border-b-2 border-slate-300 p-4">
+                    <h2 class="text-white font-bold text-xl tracking-tighter uppercase">Resumen</h2>
+                </div>
+                <div class="p-5 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-slate-500 font-bold uppercase tracking-wider">Progreso Total</span>
+                        <span class="text-sm font-bold text-slate-900">{{ activeProject.progress }}%</span>
                     </div>
-                    <div class="w-full h-2 bg-gray-800">
-                        <div class="h-full bg-green-500" :style="{ width: activeProject.progress + '%' }"></div>
+                    <div class="w-full h-2 bg-slate-200">
+                        <div class="h-full bg-[#2D6A4F] transition-all duration-700" :style="{ width: activeProject.progress + '%' }"></div>
                     </div>
-                    <div class="flex justify-between mt-3">
-                        <span class="text-sm text-gray-500 font-mono">HITOS COMPLETADOS</span>
-                        <span class="text-sm font-bold text-white">{{ activeProject.milestones.filter(m => m.completed).length }}/{{ activeProject.milestones.length }}</span>
+                    <div class="flex justify-between items-center pt-3 border-t-2 border-slate-200">
+                        <span class="text-sm text-slate-500 font-bold uppercase tracking-wider">Hitos Completados</span>
+                        <span class="text-sm font-bold text-slate-900">{{ activeProject.milestones.filter(m => m.completed).length }}/{{ activeProject.milestones.length }}</span>
                     </div>
-                    <div class="flex justify-between">
-                        <span class="text-sm text-gray-500 font-mono">CLIENTE</span>
-                        <span class="text-sm font-bold text-white">{{ activeProject.client }}</span>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-slate-500 font-bold uppercase tracking-wider">Cliente</span>
+                        <span class="text-sm font-bold text-slate-900">{{ activeProject.client }}</span>
                     </div>
-                    <div class="flex justify-between">
-                        <span class="text-sm text-gray-500 font-mono">PRESUPUESTO</span>
-                        <span class="text-sm font-bold text-white">{{ activeProject.budget }}</span>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-slate-500 font-bold uppercase tracking-wider">Presupuesto</span>
+                        <span class="text-sm font-bold text-slate-900">{{ activeProject.budget }}</span>
                     </div>
                 </div>
             </div>
