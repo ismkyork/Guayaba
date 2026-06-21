@@ -68,12 +68,13 @@ Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () 
     // Rutas de Invitaciones y Miembros
     Route::post('/squads/join', [SquadMemberController::class, 'store'])->name('squads.join');
     Route::get('/squad/invitation/{token}', [SquadMemberController::class, 'accept'])->name('squads.invitation.accept');
+    Route::post('/squads/{squad}/reject-invitation', [SquadMemberController::class, 'reject'])->name('squads.invitation.reject');
     
     // Rutas de Equipos
     Route::get('/squads', [SquadController::class, 'index'])->name('squads.index');
     // El nombre coincide exactamente con el href de tu Dashboard.vue
     Route::get('/squads/create', [SquadController::class, 'create'])->name('squads.create');
-    Route::get('/squads/{id}', [SquadController::class, 'show'])->name('squads.show');
+    //Route::get('/squads/{id}', [SquadController::class, 'show'])->name('squads.show');
     Route::post('/squads/create', [SquadController::class, 'store'])->name('squads.store');
 
     // --- GESTIÓN DEL ESCUADRON  ---
@@ -96,7 +97,7 @@ Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () 
 Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     // Su dashboard principal
     Route::get('/client/dashboard', [DashboardController::class, 'clientDashboard'])->name('client.dashboard');
-    Route::resource('projects', ProjectController::class);
+    Route::resource('projects', ProjectController::class)->except(['show']);
     
     Route::get('/client/projects', [DashboardController::class, 'clientProjects'])->name('client.projects');
     Route::get('/client/support', [DashboardController::class, 'clientSupport'])->name('client.support');
@@ -122,11 +123,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
+
+    // El cliente puede ver el perfil del squad
+    Route::get('/squads/{squad}', [SquadController::class, 'show'])->name('squads.show');
+    // El desarrollador puede ver los detalles del proyecto
+    Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
     
     // Rutas KYC
     Route::get('/kyc/verify', function () {
         return Inertia::render('Auth/Kyc/Verify');
     })->name('kyc.verify');
+
     Route::post('/didit/session', [DiditController::class, 'createSession'])->name('didit.session');
 
     //Rutas de notificaciones

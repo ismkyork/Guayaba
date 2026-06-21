@@ -125,7 +125,7 @@ onMounted(() => {
                 
                 <Link 
                     v-if="isLeader" 
-                    :href="route('squads.show', props.managedSquadId)" 
+                    :href="route('squads.index', props.managedSquadId)" 
                     class="text-xs px-4 py-2 bg-green-500/10 text-green-400 font-bold border border-green-500 hover:bg-green-500 hover:text-black transition tracking-wider"
                 >
                     GESTIONAR SQUAD →

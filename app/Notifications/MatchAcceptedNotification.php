@@ -12,15 +12,13 @@ class MatchAcceptedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public $squad;
-    public $project;
+    
     /**
      * Create a new notification instance.
      */
-    public function __construct(Squad $squad, Project $project)
+    public function __construct(public Squad $squad, public Project $project)
     {
-        $this->squad = $squad;
-        $this->project = $project;
+       
     }
 
     /**
@@ -49,8 +47,14 @@ class MatchAcceptedNotification extends Notification implements ShouldQueue
                 'project'=> $this->project->title,
                 'squad' => $this->squad->squad_name
             ]),
-            'project_id'=> $this->project->id,
-            'action_url'=> route('dev.dashboard', [], false),
+            'action_required' => false,
+            'payload'=> [
+                'project_id' => $this->project->id,
+            ],
+            'actions' => [
+                // Lo enviamos directo a los detalles del proyecto, no al dashboard
+                'view_url' => route('projects.show', $this->project->id),
+            ]
         ];
     }
 }

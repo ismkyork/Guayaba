@@ -6,17 +6,18 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 use App\Models\Project;
+use App\Models\ProjectMatch;
 
 class SquadInvitedByClientNotification extends Notification implements ShouldQueue
 {
     use Queueable;
-    public $project;
+   
     /**
      * Create a new notification instance.
      */
-    public function __construct(Project $project)
+    public function __construct(public Project $project, public ProjectMatch $match)
     {
-        $this->project = $project;
+        
     }
 
     /**
@@ -38,10 +39,26 @@ class SquadInvitedByClientNotification extends Notification implements ShouldQue
     {
         return [
             'type' => 'squad_invited',
-            'title' => '¡Invitación a un Proyecto!',
-            'project_id' => $this->project->id,
-            'message' => __('messages.notifications.squad_invited'),
-            'action_url' => route('dev.projects', [], false),
+            'title' => __('messages.notifications.squad_invited.title'), 
+            'message' => __('messages.notifications.squad_invited.message', [
+                'project' => $this->project->title
+            ]),
+            'action_required' => true,
+
+            'payload'         => [
+                'project_id' => $this->project->id,
+                'match_id'   => $this->match->id,
+            ],
+            'actions'         => [
+               
+                'accept_url' => route('matches.acceptInvitation', $this->match->id),
+                'reject_url' => route('matches.rejectInvitation', $this->match->id),
+                
+                'view_url'   => route('projects.show', $this->project->id),
+            ]
+
+
         ];
+        
     }
 }
