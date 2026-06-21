@@ -2,6 +2,8 @@
 import { ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
+import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
+import ActionButton from '@/Components/ActionButton.vue';
 
 defineOptions({ layout: DashboardLayout });
 
@@ -33,11 +35,10 @@ const messages = ref([
 <template>
     <Head title="Chat General | Admin" />
 
-    <!-- Título sección -->
-    <div class="mb-8 border-l-4 border-[#E85D75] pl-4">
-        <h1 class="text-slate-900 font-black text-3xl tracking-tighter uppercase">Chat General</h1>
-        <p class="text-slate-500 font-medium text-sm mt-1">Comunicación con equipos y clientes</p>
-    </div>
+    <SectionTitle 
+        title="Chat General" 
+        subtitle="Comunicación con equipos y clientes"
+    />
 
     <!-- Chat -->
     <div class="bg-white border-2 border-slate-300 p-6">
@@ -74,11 +75,14 @@ const messages = ref([
                 <input 
                     type="text" 
                     placeholder="Escribe un mensaje..." 
-                    class="flex-1 px-4 py-3 bg-white border-2 border-slate-300 text-slate-900 placeholder-slate-400 font-mono text-sm focus:outline-none focus:border-[#E85D75]"
+                    class="flex-1 px-4 py-3 bg-white border-2 border-slate-300 text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-[#E85D75]"
                 >
-                <button class="px-6 py-3 bg-[#E85D75] text-white font-black border-2 border-[#E85D75] hover:bg-[#D94F6A] transition-all duration-300 shadow-[3px_3px_0px_0px_#cbd5e1] active:shadow-none active:translate-x-0.5 active:translate-y-0.5 text-sm uppercase tracking-wider">
-                    Enviar
-                </button>
+                <ActionButton 
+                    label="Enviar"
+                    color="rose"
+                    size="lg"
+                    type="submit"
+                />
             </div>
 
             <!-- Estado -->

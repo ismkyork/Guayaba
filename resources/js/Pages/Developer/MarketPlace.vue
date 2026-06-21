@@ -1,11 +1,12 @@
 <script setup>
 import { ref } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
+import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
+import ClientCard from '@/Components/Dashboards/ClientCard.vue';
 
 defineOptions({ layout: DashboardLayout });
 
-// Datos mock de clientes
 const clients = ref([
     {
         id: 1,
@@ -74,94 +75,25 @@ const clients = ref([
         totalProjects: 7
     }
 ]);
-
-// Helper para mostrar estrellas
-const getStars = (rating) => {
-    const fullStars = Math.floor(rating);
-    const hasHalf = rating - fullStars >= 0.5;
-    let stars = '';
-    for (let i = 0; i < fullStars; i++) stars += '★';
-    if (hasHalf) stars += '½';
-    for (let i = 0; i < 5 - fullStars - (hasHalf ? 1 : 0); i++) stars += '☆';
-    return stars;
-};
 </script>
 
 <template>
     <Head title="Marketplace | Developer" />
 
-    <div class="mb-8 border-l-4 border-green-500 pl-4">
-        <h1 class="text-white font-black text-4xl tracking-tighter">MARKETPLACE DE PROYECTOS</h1>
-        <p class="text-gray-500 font-mono mt-2">ENCUENTRA CLIENTES Y PROYECTOS QUE SE AJUSTEN A TU SQUAD</p>
-    </div>
+    <SectionTitle 
+        title="Marketplace de Proyectos" 
+        subtitle="Encuentra clientes y proyectos que se ajusten a tu squad"
+    />
 
-    <!-- Grid de Clientes -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <div 
+        <ClientCard 
             v-for="client in clients" 
-            :key="client.id" 
-            class="bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700 rounded-lg overflow-hidden hover:border-green-500 hover:shadow-lg hover:shadow-green-500/10 transition-all duration-300 hover:transform hover:-translate-y-1 flex flex-col"
-        >
-            <!-- Cabecera -->
-            <div class="bg-gradient-to-r from-green-900/30 to-gray-800/50 p-4 border-b border-gray-700">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <h2 class="text-xl font-black text-white tracking-tighter">{{ client.company }}</h2>
-                        <p class="text-xs text-gray-400 font-mono mt-1">Cliente: {{ client.clientName }}</p>
-                    </div>
-                    <div class="text-right">
-                        <div class="text-yellow-400 text-sm">{{ getStars(client.reputation) }}</div>
-                        <span class="text-xs text-gray-500">({{ client.reputation }})</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Contenido -->
-            <div class="p-4 flex-1 space-y-3">
-                <!-- Industria -->
-                <div class="flex items-center justify-between">
-                    <span class="text-gray-400 text-xs font-mono tracking-wide">INDUSTRIA</span>
-                    <span class="text-green-400 text-xs font-black">{{ client.industry }}</span>
-                </div>
-
-                <!-- Presupuesto -->
-                <div class="flex items-center justify-between">
-                    <span class="text-gray-400 text-xs font-mono tracking-wide">PRESUPUESTO</span>
-                    <span class="text-white text-sm font-black">{{ client.budget }}</span>
-                </div>
-
-                <!-- Proyectos (extra) -->
-                <div class="flex items-center justify-between">
-                    <span class="text-gray-400 text-xs font-mono tracking-wide">PROYECTOS</span>
-                    <div class="flex gap-3">
-                        <span class="text-green-400 text-xs font-mono">{{ client.activeProjects }} activos</span>
-                        <span class="text-gray-500 text-xs font-mono">{{ client.totalProjects }} total</span>
-                    </div>
-                </div>
-
-                <!-- Línea divisoria -->
-                <div class="border-t border-gray-700/50 my-2"></div>
-
-                <!-- Descripción -->
-                <div>
-                    <p class="text-gray-400 text-xs font-mono tracking-wide mb-1">DESCRIPCIÓN</p>
-                    <p class="text-gray-300 text-sm leading-relaxed">
-                        {{ client.description }}
-                    </p>
-                </div>
-            </div>
-
-            <!-- Botón de acción -->
-            <div class="p-4 border-t border-gray-700 bg-gray-800/30">
-                <button class="w-full py-2.5 bg-green-500 text-black font-black border-2 border-green-500 hover:bg-green-400 hover:border-green-400 transition-all duration-200 text-sm tracking-wide cursor-pointer">
-                    POSTULARSE →
-                </button>
-            </div>
-        </div>
+            :key="client.id"
+            :client="client"
+        />
     </div>
 
-    <!-- Mensaje vacío -->
-    <div v-if="clients.length === 0" class="text-center py-16 text-gray-500 font-mono border-2 border-dashed border-gray-700 rounded-lg mt-8">
-        NO HAY CLIENTES DISPONIBLES EN ESTE MOMENTO
+    <div v-if="clients.length === 0" class="text-center py-12 text-slate-500 font-black uppercase tracking-wider border-2 border-dashed border-slate-300 mt-8">
+        No hay clientes disponibles en este momento.
     </div>
 </template>
