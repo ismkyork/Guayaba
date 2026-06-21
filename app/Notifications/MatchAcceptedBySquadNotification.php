@@ -12,16 +12,13 @@ class MatchAcceptedBySquadNotification extends Notification implements ShouldQue
 {
     use Queueable;
 
-    public $squad;
-    public $project;
 
     /**
      * Create a new notification instance.
      */
-    public function __construct(Squad $squad, Project $project)
+    public function __construct(public Squad $squad, public Project $project)
     {
-        $this->squad = $squad;
-        $this->project = $project;
+       
     }
 
     /**
@@ -43,11 +40,16 @@ class MatchAcceptedBySquadNotification extends Notification implements ShouldQue
     {
         return [
             'type' => 'invitation_accepted',
-            'title' => '¡Squad Aceptó el Proyecto!',
-            'message' => __('messages.notifications.invitation_accepted', ['squad' => $this->squad->name]),
-            'squad_id' => $this->squad->id,
-            'project_id' => $this->project->id,
-            'action_url' => route('client.projects', [], false)            
+            'title' => __('messages.notifications.invitation_accepted.title'),
+            'message' => __('messages.notifications.invitation_accepted.message', ['squad' => $this->squad->squad_name]),
+            'action_required' => false,
+            'payload' => [
+                'squad_id' => $this->squad->id,
+                'project_id' => $this->project->id,
+            ],
+            'actions' => [
+                'view_url' => route('projects.show', $this->project->id), 
+            ]           
         ];
     }
 }

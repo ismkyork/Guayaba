@@ -75,7 +75,7 @@ const props = defineProps({
 
                 <div class="flex gap-2 mt-auto">
                     <Link 
-                        :href="route('squads.show', squad.id)" 
+                        :href="route('squads.edit', squad.id)" 
                         class="flex-1 text-center bg-[#E85D75] hover:bg-[#D94F6A] text-white font-bold py-2 text-xs uppercase tracking-widest transition-colors"
                     >
                         ADMINISTRAR

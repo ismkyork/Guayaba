@@ -101,7 +101,9 @@ class ProjectMatchController extends Controller
             'is_interested' => 1, 
             'status' => ProjectMatch::STATUS_INVITED_BY_CLIENT],
             $squad->leader,
-            new SquadInvitedByClientNotification($project)
+            function(ProjectMatch $match) use ($project) {
+                return new SquadInvitedByClientNotification($project, $match);
+            }
         );
 
         return $success 
@@ -131,7 +133,9 @@ class ProjectMatchController extends Controller
             'is_interested' => 1, 
             'status' => ProjectMatch::STATUS_PENDING],
             $project->client?->user,
-            new ProjectApplicationNotification($project, $squad)
+            function(ProjectMatch $match) use ($project, $squad) {
+                return new ProjectApplicationNotification($project, $squad, $match);
+            }
         );
 
         return $success 

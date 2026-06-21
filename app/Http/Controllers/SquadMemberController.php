@@ -162,4 +162,22 @@ class SquadMemberController extends Controller
 
         return back()->with('success', 'Rol del miembro actualizado correctamente.');
     }
+    // Rechazar Invitación
+    public function reject(Squad $squad){
+        $user = Auth::user();
+        $invitation = SquadInvitation::where('squad_id', $squad->id)
+            ->where('email', $user->email)
+            ->where('status', 'pending')
+            ->first();
+
+        if (!$invitation) {
+            // mensaje fállido si la invitación no existe o ya fue procesada
+            return back()->withErrors(['error' => __('messages.squads.invitation_invalid')]);
+        }
+
+        // Se cambia el estado a rechazado en la bdd
+        $invitation->update(['status' => 'rejected']);
+
+        return back()->with('success', __('messages.squads.invitation_declined'));
+    }
 }

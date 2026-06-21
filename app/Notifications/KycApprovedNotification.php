@@ -37,10 +37,14 @@ class KycApprovedNotification extends Notification implements ShouldQueue
     public function toArray(object $notifiable): array
     {
         return [
-            'type'       => 'kyc_approved', 
-            'title'      => __('messages.notifications.kyc_approved.title'),
-            'message'    => __('messages.notifications.kyc_approved.message'),
-            'action_url' => route('squads.index', [], false)
+            'type' => 'kyc_approved', 
+            'title' => __('messages.notifications.kyc_approved.title'),
+            'message' => __('messages.notifications.kyc_approved.message'),
+            'action_required' => false,
+            'payload' => [],
+            'actions' => [
+                'view_url' => route('dashboard'), // Se devuelve al inicio
+            ]
         ];
     }
 }
