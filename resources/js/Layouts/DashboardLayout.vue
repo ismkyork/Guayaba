@@ -380,8 +380,19 @@ onUnmounted(() => {
             </main>
 
         </div>
+        <ChatbotWidget />
     </div>
 </template>
+
+<script>
+import ChatbotWidget from '@/Components/ChatbotWidget.vue';
+
+export default {
+    components: {
+        ChatbotWidget,
+    },
+};
+</script>
 
 <style>
 /* Scrollbar Brutalista Global */
