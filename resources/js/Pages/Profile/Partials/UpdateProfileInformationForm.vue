@@ -60,10 +60,13 @@ const submit = () => {
                 </span>
 
                 <div v-else class="flex items-center gap-3">
-                    <span class="inline-flex items-center px-4 py-2 bg-slate-100 text-slate-500 font-bold uppercase tracking-widest text-xs border-2 border-slate-200">
-                        Sin verificar
-                    </span>
-                    </div>
+                    <Link 
+                        :href="route('kyc.verify')" 
+                        class="inline-flex items-center px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold uppercase tracking-widest text-xs border-2 border-slate-800 transition-colors shadow-sm cursor-pointer"
+                    >
+                        Verificar Identidad
+                    </Link>
+                </div>
             </div>
         </div>
 

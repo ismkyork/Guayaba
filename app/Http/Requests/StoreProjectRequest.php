@@ -17,8 +17,8 @@ class StoreProjectRequest extends FormRequest
             'title' => 'required|string|max:255',
             'general_objective' => 'required|string', 
             'detailed_requirements' => 'nullable|string', 
+            'complexity_score' => 'nullable|integer|min:1|max:100',
             'budget_range' => 'nullable|string|max:100',
-            // Usamos los enum exactos de tu migración
             'status' => 'nullable|in:open,matched,in_progress,completed' 
         ];
     }
