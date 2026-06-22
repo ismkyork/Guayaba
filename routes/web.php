@@ -54,6 +54,9 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::post('/admin/squads', [DashboardController::class, 'storeSquad'])->name('admin.squads.store');
     Route::patch('/admin/squads/{squad}', [DashboardController::class, 'updateSquad'])->name('admin.squads.update');
     Route::delete('/admin/squads/{squad}', [DashboardController::class, 'destroySquad'])->name('admin.squads.destroy');
+
+    // Support Tickets API for Admin
+    Route::get('/api/support-tickets', [App\Http\Controllers\SupportTicketController::class, 'index'])->name('admin.tickets.index');
 });
 
 // --- RUTAS DEL PROGRAMADOR (Squad Member) ---
@@ -119,6 +122,11 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
 // GRUPO DE RUTAS GENERALES 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/chatbot/message', [App\Http\Controllers\ChatbotController::class, 'sendMessage'])->name('chatbot.message');
+
+    // Support Tickets
+    Route::post('/support-tickets', [App\Http\Controllers\SupportTicketController::class, 'store'])->name('support.tickets.store');
+    Route::post('/support-tickets/{ticket}/messages', [App\Http\Controllers\SupportTicketController::class, 'storeMessage'])->name('support.tickets.messages.store');
+    Route::get('/support-tickets/{ticket}', [App\Http\Controllers\SupportTicketController::class, 'show'])->name('support.tickets.show');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
