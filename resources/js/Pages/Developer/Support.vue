@@ -1,7 +1,7 @@
 <script setup>
+import { ref, nextTick, onMounted, watch } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
-import { ref, nextTick, onMounted, watch } from 'vue';
 import axios from 'axios';
 
 defineOptions({ layout: DashboardLayout });
@@ -16,7 +16,7 @@ const modoHumano = ref(false);
 const ticketId = ref(null);
 const isConnecting = ref(false);
 
-// para que no se borre al recargar
+// --- MAGIA PARA QUE NO SE BORRE AL RECARGAR ---
 onMounted(() => {
     // 1. Intentar recuperar datos guardados en el navegador
     const guardado = localStorage.getItem('soporte_historial');
@@ -167,7 +167,7 @@ const limpiarChat = () => {
 </script>
 
 <template>
-    <Head title="Soporte IA | Developer" />
+    <Head title="Soporte IA | Admin" />
 
     <div class="bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700 p-6">
         <div class="flex items-center gap-3 mb-4">

@@ -3,14 +3,19 @@ import { ref, onMounted } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import gsap from 'gsap';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
+import StatsCard from '@/Components/Dashboards/StatsCard.vue';
+import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
+import ProjectItem from '@/Components/Dashboards/ProjectItem.vue';
+import ActivityItem from '@/Components/Dashboards/ActivityItem.vue';
+import MilestoneItem from '@/Components/Dashboards/MilestoneItem.vue';
 
 defineOptions({ layout: DashboardLayout });
 
 const stats = ref([
-    { label: 'PROYECTOS TOTALES', value: '24', change: '+12%', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
-    { label: 'PROYECTOS COMPLETADOS', value: '18', change: '+8%', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' },
-    { label: 'PRESUPUESTO TOTAL', value: '$45.2K', change: '+23%', icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
-    { label: 'USUARIOS ACTIVOS', value: '156', change: '+5%', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' }
+    { label: 'PROYECTOS TOTALES', value: '24', change: '+12%', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6', color: 'rose' },
+    { label: 'PROYECTOS COMPLETADOS', value: '18', change: '+8%', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', color: 'green' },
+    { label: 'PRESUPUESTO TOTAL', value: '$45.2K', change: '+23%', icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z', color: 'amber' },
+    { label: 'USUARIOS ACTIVOS', value: '156', change: '+5%', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z', color: 'violet' }
 ]);
 
 const allProjects = ref([
@@ -24,8 +29,7 @@ const projectStats = ref({
     totalBudget: '$124,500',
     activeTeams: 8,
     completedProjects: 18,
-    pendingMilestones: 12,
-    avgCompletionTime: '45 DIAS'
+    pendingMilestones: 12
 });
 
 const recentMilestones = ref([
@@ -41,107 +45,80 @@ const recentActivities = ref([
 ]);
 
 onMounted(() => {
-    gsap.fromTo('.brutal-card', 
-        { opacity: 0, y: 30 },
-        { opacity: 1, y: 0, duration: 0.5, stagger: 0.1, ease: 'power2.out' }
+    gsap.fromTo('.stat-card', 
+        { opacity: 0, y: 20 },
+        { opacity: 1, y: 0, duration: 0.5, stagger: 0.1, ease: 'power3.out' }
     );
 });
 </script>
 
 <template>
-    <Head title="Panel de Administración | Admin" />
+    <Head title="Panel de Administración | Guayaba" />
 
-    <div class="mb-8 border-l-4 border-green-500 pl-4">
-        <h1 class="text-white font-black text-4xl tracking-tighter">PANEL DE ADMINISTRACION</h1>
-        <p class="text-gray-500 font-mono mt-2">BIENVENIDO DE VUELTA, ADMINISTRADOR</p>
+    <SectionTitle 
+        title="Panel de Administración" 
+        subtitle="Bienvenido de vuelta, Administrador" 
+    />
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <StatsCard 
+            v-for="stat in stats" 
+            :key="stat.label"
+            :label="stat.label"
+            :value="stat.value"
+            :change="stat.change"
+            :icon="stat.icon"
+            :color="stat.color"
+        />
     </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div v-for="(stat, idx) in stats" :key="idx" class="brutal-card bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700 p-5 hover:border-green-500 transition-all duration-300 group">
-            <div class="flex justify-between items-start">
-                <div>
-                    <p class="text-gray-500 text-xs font-mono group-hover:text-green-500">{{ stat.label }}</p>
-                    <p class="text-white text-4xl font-black mt-1">{{ stat.value }}</p>
-                    <span class="text-green-500 text-xs font-mono mt-1 inline-block">{{ stat.change }}</span>
-                </div>
-                <div class="w-12 h-12 border-2 border-gray-700 flex items-center justify-center group-hover:border-green-500 group-hover:bg-green-500/10">
-                    <svg class="w-6 h-6 text-gray-400 group-hover:text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="stat.icon" />
-                    </svg>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div class="bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700 p-4">
-            <p class="text-gray-500 text-xs font-mono">PRESUPUESTO TOTAL</p>
-            <p class="text-white text-2xl font-black mt-1">{{ projectStats.totalBudget }}</p>
-        </div>
-        <div class="bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700 p-4">
-            <p class="text-gray-500 text-xs font-mono">EQUIPOS ACTIVOS</p>
-            <p class="text-white text-2xl font-black mt-1">{{ projectStats.activeTeams }}</p>
-        </div>
-        <div class="bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700 p-4">
-            <p class="text-gray-500 text-xs font-mono">PROYECTOS COMPLETADOS</p>
-            <p class="text-white text-2xl font-black mt-1">{{ projectStats.completedProjects }}</p>
-        </div>
-        <div class="bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700 p-4">
-            <p class="text-gray-500 text-xs font-mono">HITOS PENDIENTES</p>
-            <p class="text-white text-2xl font-black mt-1">{{ projectStats.pendingMilestones }}</p>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-        <div class="bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700">
-            <div class="border-b-2 border-gray-700 p-4">
-                <h2 class="text-white font-black text-xl tracking-tighter">PROYECTOS RECIENTES</h2>
+    
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <!-- Proyectos Recientes -->
+        <div class="bg-white border-2 border-slate-300 shadow-lg transition-all duration-500 ease-out hover:shadow-[0_8px_25px_-8px_rgba(232,93,117,0.3)]">
+            <div class="bg-slate-900 border-b-2 border-slate-300 p-4">
+                <h2 class="text-white font-bold text-xl tracking-tighter uppercase">Proyectos Recientes</h2>
             </div>
             <div class="p-4 space-y-3">
-                <div v-for="project in allProjects" :key="project.id" class="border border-gray-800 p-3 hover:border-green-500 transition">
-                    <div class="flex justify-between items-start">
-                        <div>
-                            <p class="text-white font-bold">{{ project.name }}</p>
-                            <p class="text-gray-500 text-xs font-mono mt-1">{{ project.client }} • {{ project.team }}</p>
-                        </div>
-                        <div class="text-right">
-                            <span :class="[
-                                'text-xs px-2 py-1 font-mono border',
-                                project.status === 'COMPLETADO' ? 'border-green-500 text-green-500' :
-                                project.status === 'EN PROGRESO' ? 'border-yellow-500 text-yellow-500' :
-                                'border-red-500 text-red-500'
-                            ]">{{ project.status }}</span>
-                            <p class="text-gray-500 text-xs mt-1">{{ project.progress }}%</p>
-                        </div>
-                    </div>
-                </div>
+                <ProjectItem 
+                    v-for="project in allProjects" 
+                    :key="project.id"
+                    :project="project"
+                />
             </div>
         </div>
 
-        <div class="bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700">
-            <div class="border-b-2 border-gray-700 p-4">
-                <h2 class="text-white font-black text-xl tracking-tighter">ACTIVIDAD RECIENTE</h2>
+        <!-- Actividad Reciente -->
+        <div class="bg-white border-2 border-slate-300 shadow-lg hover:shadow-xl hover:shadow-[#2D6A4F]/20 transition-all duration-500 ease-out">
+            <div class="bg-slate-900 border-b-2 border-slate-300 p-4">
+                <h2 class="text-white font-bold text-xl tracking-tighter uppercase">Actividad Reciente</h2>
             </div>
             <div class="p-4 space-y-3">
-                <div v-for="activity in recentActivities" :key="activity.id" class="border border-gray-800 p-3 hover:border-green-500 transition">
-                    <div class="flex items-start gap-3">
-                        <div class="w-2 h-2 mt-1 bg-green-500"></div>
-                        <div>
-                            <p class="text-sm text-white font-mono">{{ activity.action }} <span class="text-red-500">{{ activity.project }}</span></p>
-                            <p class="text-xs text-gray-600 font-mono mt-1">{{ activity.user }} • {{ activity.time }}</p>
-                        </div>
-                    </div>
-                </div>
+                <ActivityItem 
+                    v-for="activity in recentActivities" 
+                    :key="activity.id"
+                    :activity="activity"
+                    color="green"
+                />
             </div>
+        </div>
+    </div>
+
+    <!-- Hitos Recientes -->
+    <div class="bg-white border-2 border-slate-300 shadow-lg transition-all duration-500 ease-out hover:shadow-[0_8px_25px_-8px_rgba(45,106,79,0.25)]">
+        <div class="bg-slate-900 border-b-2 border-slate-300 p-4">
+            <h2 class="text-white font-bold text-xl tracking-tighter uppercase">Hitos Recientes</h2>
+        </div>
+        <div class="p-4 space-y-3">
+            <MilestoneItem 
+                v-for="milestone in recentMilestones" 
+                :key="milestone.id"
+                :milestone="milestone"
+            />
         </div>
     </div>
 </template>
 
 <style scoped>
-.brutal-card {
-    transition: all 0.3s ease;
-}
-.brutal-card:hover {
-    transform: translateY(-4px);
-}
+/* Solo mantenemos el estilo para la animación GSAP ya que StatsCard tiene su propio scoped */
 </style>

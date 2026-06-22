@@ -9,7 +9,8 @@ return [
         'wrong_account' => 'Estás usando una cuenta diferente a la de la invitación. Cierra sesión e intenta de nuevo.',
         'login_required' => 'Debes iniciar sesión con el correo invitado.',
         'welcome' => '¡Bienvenido al equipo!',
-        'logo_updated' => 'Logo del equipo actualizado correctamente.'
+        'logo_updated' => 'Logo del equipo actualizado correctamente.',
+        'invitation_declined' => 'Has rechazado la invitación del squad'
     ],
     'match' => [
         'errors' => [
@@ -32,9 +33,18 @@ return [
             'title' => 'Invitación a Squad',
             'message' => ':inviter te ha invitado a unirte al squad ":squad".',
         ],
-        'squad_invited' => 'Un cliente ha invitado a tu escuadrón a participar en su proyecto de forma directa.',
-        'invitation_accepted' => 'El escuadrón :squad ha aceptado tu invitación para el proyecto.',
-        'invitation_rejected' => 'El escuadrón :squad ha declinado tu invitación para el proyecto.',
+        'squad_invited' => [
+            'title' => 'Invitación de Cliente',
+            'message' => 'Un cliente ha invitado a tu escuadrón a participar en su proyecto ":project".'
+        ],
+        'invitation_accepted' => [
+            'title' => 'Invitación Aceptada',
+            'message' => 'El escuadrón :squad ha aceptado tu invitación para el proyecto.',
+        ],
+        'invitation_rejected' => [
+            'title' => 'Invitación Rechaza',
+            'message' => 'El escuadrón :squad ha declinado tu invitación para el proyecto.',
+        ],
         
         'kyc_rejected' => [
             'title' => 'Verificación Rechazada',

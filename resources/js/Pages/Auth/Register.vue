@@ -1,11 +1,12 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 
 // Importamos nuestras utilidades y composables
 import { usePasswordToggle } from '@/Composables/usePasswordToggle';
 import { usePasswordSecurity } from '@/Composables/usePasswordSecurity';
 import { filterLettersOnly } from '@/Composables/textHelpers';
+
 
 const form = useForm({
     name: '',
@@ -14,7 +15,28 @@ const form = useForm({
     password: '',
     password_confirmation: '',
     role_id: 3,
+    invitation_token: null
 });
+
+//Variable para saber si se bloquea la interfaz
+const isInvited = ref(false);
+
+onMounted(() => {
+    const params = new URLSearchParams(window.location.search);
+    const invitedEmail = params.get('email');
+    const token = params.get('invitation_token');
+
+    if (invitedEmail && token){
+        //Se rellena el formulario
+        form.email = invitedEmail;
+        form.invitation_token = token;
+        form.role_id = 3;
+
+        isInvited.value = true;
+    }
+})
+
+
 
 // Composable para alternar visibilidad de las contraseñas
 const { 
@@ -163,10 +185,17 @@ const submit = () => {
                 </div>
 
                 <div class="w-full">
-                    <label for="email" class="guayaba-label">Correo Electrónico</label>
+                    <div class="flex justify-between items-end mb-1">
+                        <label for="email" class="guayaba-label !mb-0">Correo Electrónico</label>
+                        <span v-if="isInvited" class="text-[10px] uppercase font-bold tracking-widest text-[#2D6A4F]">
+                            Vinculado a invitación
+                        </span>
+                    </div>
                     <input 
                         id="email" type="email" v-model="form.email" @input="handleEmailInput" required maxlength="254"
                         class="guayaba-input" placeholder="tu@correo.com"
+                        :readonly="isInvited"
+                        :class="{ 'bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed': isInvited }"
                     >
                     <div v-if="form.errors.email" class="guayaba-error">{{ form.errors.email }}</div>
                 </div>
@@ -177,6 +206,8 @@ const submit = () => {
                         <select 
                             id="role" v-model="form.role_id" @change="form.clearErrors('role_id')" required 
                             class="guayaba-select"
+                            :disabled="isInvited"
+                            :class="{ 'bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed': isInvited }"
                         >
                             <option value="2">Empresa / Cliente</option>
                             <option value="3">Squad / Developer</option>

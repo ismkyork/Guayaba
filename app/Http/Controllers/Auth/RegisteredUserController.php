@@ -38,14 +38,8 @@ class RegisteredUserController extends Controller
     {   //Datos validados
         $data = $request->validated();
         
-        // Creación del usuario
-        $user = User::create([
-            'name' => $data['name'],
-            'last_name' => $data['last_name'],
-            'email' => $data['email'],
-            'password' => Hash::make($data['password']), //Contraseña encriptada
-            'role_id' => $data['role_id'], 
-        ]);
+        $finalRoleId = $data['role_id']; 
+        $invitation = null;
 
         //Si el formulario trae un token se procesa la invitación
         if (!empty($data['invitation_token'])) {
@@ -53,15 +47,26 @@ class RegisteredUserController extends Controller
             $invitation = SquadInvitation::where('token', $data['invitation_token'])
                 ->where('status', 'pending')
                 ->first();
-
-            if ($invitation) {
-                // Se agrega al equipo
-                $user->squads()->attach($invitation->squad_id);
-
-                // Cambia el status a "aceptado"
-                $invitation->update(['status' => 'accepted']);
+            //Si el token es falso o el correo no coincide
+            if (!$invitation || $invitation->email !== $data['email']) {
+                throw ValidationException::withMessages([
+                    'email' => 'La invitación no es válida o el correo no coincide.',
+                ]);
+                
             }
+            //Si es invitado a un squad queda fijo el rol de squad_member
+            $finalRoleId = 3;
         }
+        // Creación del usuario
+        $user = User::create([
+            'name' => $data['name'],
+            'last_name' => $data['last_name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']), //Contraseña encriptada
+            'role_id' => $finalRoleId, 
+        ]);
+
+        
 
         //Evento que hace que se envie el email
         event(new Registered($user));

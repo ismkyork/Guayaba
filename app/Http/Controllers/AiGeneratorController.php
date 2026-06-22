@@ -18,16 +18,40 @@ class AiGeneratorController extends Controller
         $gemini_key = env('GEMINI_API_KEY'); // Leemos la llave segura
 
         // 2. El Prompt Arquitecto
-        $prompt = "Actúa como un Arquitecto de Software Senior. 
-        Analiza la siguiente idea de proyecto y redacta una propuesta técnica detallada. 
-        REGLA ESTRICTA: NO saludes, NO te despidas, NO incluyas introducciones ni conclusiones. 
-        Devuelve ÚNICAMENTE el reporte utilizando el siguiente formato Markdown:
+        $prompt = "Actúa como un Arquitecto de Software Senior y Evaluador de Proyectos. 
+        Analiza la siguiente idea de proyecto.
+
+        REGLA ESTRICTA: NO saludes, NO te despidas, NO incluyas introducciones. 
+        Devuelve ÚNICAMENTE un objeto JSON válido con la siguiente estructura exacta (no agregues texto fuera del JSON, ni siquiera bloques de código markdown como ```json):
+
+        {
+        \"title\": \"Un título corto, profesional y atractivo para el proyecto (máximo 6 palabras)\",
+        \"complexity\": [número entero calculado],
+        \"budget_range\": \"[Monto o rango sugerido en USD y con un basamento normal en venezuela]\",
+        \"markdown\": \"[Aquí irá el reporte técnico en formato Markdown]\"
+        }
+
+        REGLAS PARA EL CÁLCULO DEL CAMPO 'complexity' (Escala 1 al 100):
+        - 10 a 25 (Baja): Landing pages, CRUDs básicos, apps informativas sin integraciones de terceros.
+        - 26 a 50 (Media): E-commerce pequeños, pasarelas de pago estándar, roles de usuario, APIs simples.
+        - 51 a 75 (Alta): Aplicaciones en tiempo real (WebSockets), múltiples integraciones de APIs complejas, arquitecturas SaaS.
+        - 76 a 100 (Crítica): Motores de Inteligencia Artificial propios, procesamiento de video en tiempo real, infraestructuras bancarias o blockchain.
+
+        REGLAS PARA EL CAMPO 'budget_range':
+        - Analiza la idea y la complejidad técnica para estimar un precio justo de mercado en dólares (USD).
+        - Devuelve únicamente el número como string (ej: \"3500\") o un rango ajustado (ej: \"3000-4000\"). No uses símbolos de dólar.
+
+        REGLAS PARA EL CAMPO 'markdown':
+        Debes redactar la propuesta técnica detallada utilizando EXACTAMENTE este formato (recuerda usar \\n para los saltos de línea dentro del valor del JSON):
 
         ## Resumen del Proyecto
         (Un párrafo profesional y persuasivo que describa la visión y el valor del producto)
 
         ## Características Core
         (Lista 4-5 funcionalidades principales en viñetas)
+
+        ## Estimación de Presupuesto
+        (Una breve justificación de 1 a 2 líneas explicando el 'budget_range' sugerido en base al stack tecnológico y las horas estimadas)
 
         ## Stack Tecnológico Estratégico
         * **Frontend:** (Sugerencia y por qué brevemente)
@@ -46,19 +70,41 @@ class AiGeneratorController extends Controller
             ->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', [
                 'contents' => [
                     ['parts' => [['text' => $prompt]]]
+                ],
+                // Configuración nativa de Gemini para forzar JSON puro
+                'generationConfig' => [
+                    'responseMimeType' => 'application/json'
                 ]
             ]);
 
         if ($response->failed()) {
             return response()->json([
-                'error' => 'Fallo la conexión con Google Gemini',
+                'error' => 'Falló la conexión con Google Gemini',
                 'detalle' => $response->json()
             ], 500);
         }
 
+        // 1. Extraemos el texto crudo que devolvió Gemini
+        $iaText = $response->json('candidates.0.content.parts.0.text');
+
+        // 2. Convertimos ese texto (String) a un Array asociativo de PHP
+        $aiData = json_decode($iaText, true);
+
+        // 3. Verificamos que el JSON se haya decodificado correctamente
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            return response()->json([
+                'error' => 'La IA no generó un formato JSON válido',
+                'detalle' => $iaText // Lo enviamos para ver qué locura respondió la IA
+            ], 500);
+        }
+
+        // 4. Se lo enviamos separadito y limpio lau vista 
         return response()->json([
             'success' => true,
-            'ia_response' => $response->json('candidates.0.content.parts.0.text')
-        ]);
+            'title' => $aiData['title'] ?? 'Proyecto sin título',
+            'complexity' => $aiData['complexity'] ?? 0,
+            'budget_range' => $aiData['budget_range'] ?? 'No definido',
+            'markdown' => $aiData['markdown'] ?? ''
+        ]); 
     }
 }

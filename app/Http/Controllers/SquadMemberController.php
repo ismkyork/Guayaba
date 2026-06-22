@@ -85,20 +85,26 @@ class SquadMemberController extends Controller
         // Si el usuario está registrado
         if ($userExists) {
             // Lo lleva al login
-            return redirect()->route('login', ['email' => $invitation->email]);
+            return redirect()->route('login', [
+                'email' => $invitation->email
+            ]);
         } else {
             // En caso contrario lo lleva al registro
-            return redirect()->route('register', ['email' => $invitation->email]);
+            return redirect()->route('register', [
+                'email' => $invitation->email,
+                'role' => 'squad_member',
+                'invitation_token' => $token
+            ]);
         }
     }
 
 
-    // 2. Validación de token y unión al equipo (Recepción)
+    
   
     // Validación de token y unión al equipo (Recepción)
     public function accept(string $token)
     {
-        //Solo obtiene invitaciones pendientes
+        //Busca la invitación pendiente
         $invitation = SquadInvitation::where('token', $token)
             ->where('status', 'pending')
             ->first();
@@ -114,6 +120,18 @@ class SquadMemberController extends Controller
         if ($user->email !== $invitation->email) {
             return redirect()->route('squads.index')->withErrors(['error' => __('messages.squads.login_required')]);
         }
+        // Validación KYC
+        // Verificamos si el usuario ya pasó por Didit 
+        if ($user->kyc_status !== 'verified') {
+            
+            // Variable de sesión para que el sistema recuerde a dónde iba
+            session()->put('url.intended', route('squads.invitation.accept', $token));
+            session()->put('guayaba_pending_invitation', route('squads.invitation.accept', $token));
+
+            // Ruta de verificación
+            return redirect()->route('kyc.verify')
+                ->withErrors(['error' => 'Debes completar y aprobar tu verificación de identidad (KYC) antes de unirte al escuadrón.']);
+        }
 
         //Agrega el squad al usuario
         $user->squads()->syncWithoutDetaching([$invitation->squad_id]);
@@ -124,7 +142,7 @@ class SquadMemberController extends Controller
         return redirect()->route('squads.index')->with('success', __('messages.squads.welcome'));
     }
 
-   // 3. Eliminar (Expulsar) a un miembro del escuadrón
+   // Eliminar (Expulsar) a un miembro del escuadrón
     public function destroy(Squad $squad, User $user)
     {
         // Solo el líder puede expulsar
@@ -143,7 +161,7 @@ class SquadMemberController extends Controller
         return back()->with('success', 'El miembro ha sido expulsado del escuadrón.');
     }
     
-    // 4. Actualizar el rol interno de un miembro
+    // Actualizar el rol interno de un miembro
     public function update(Request $request, Squad $squad, User $user)
     {
         //  Solo el líder puede cambiar roles
@@ -161,5 +179,23 @@ class SquadMemberController extends Controller
         ]);
 
         return back()->with('success', 'Rol del miembro actualizado correctamente.');
+    }
+    // Rechazar Invitación
+    public function reject(Squad $squad){
+        $user = Auth::user();
+        $invitation = SquadInvitation::where('squad_id', $squad->id)
+            ->where('email', $user->email)
+            ->where('status', 'pending')
+            ->first();
+
+        if (!$invitation) {
+            // mensaje fállido si la invitación no existe o ya fue procesada
+            return back()->withErrors(['error' => __('messages.squads.invitation_invalid')]);
+        }
+
+        // Se cambia el estado a rechazado en la bdd
+        $invitation->update(['status' => 'rejected']);
+
+        return back()->with('success', __('messages.squads.invitation_declined'));
     }
 }

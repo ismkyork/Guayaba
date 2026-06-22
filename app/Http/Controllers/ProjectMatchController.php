@@ -101,7 +101,9 @@ class ProjectMatchController extends Controller
             'is_interested' => 1, 
             'status' => ProjectMatch::STATUS_INVITED_BY_CLIENT],
             $squad->leader,
-            new SquadInvitedByClientNotification($project)
+            function(ProjectMatch $match) use ($project) {
+                return new SquadInvitedByClientNotification($project, $match);
+            }
         );
 
         return $success 
@@ -110,6 +112,7 @@ class ProjectMatchController extends Controller
 
     }
     // El líder del squad aplica a un proyecto
+    // El líder del squad aplica a un proyecto
     public function apply(Request $request, Project $project){
 
         $squad = $request->user()->ledSquad;
@@ -117,6 +120,12 @@ class ProjectMatchController extends Controller
         if (!$squad){
             abort(403, __('messages.match.errors.not_a_leader'));
         }
+
+        // Comparamos los puntos disponibles del squad contra el peso del proyecto
+        if ($squad->available_capacity < $project->complexity_score) {
+            return redirect()->back()->with('error', "Capacidad insuficiente. Este proyecto requiere {$project->complexity_score} puntos y tu squad solo tiene {$squad->available_capacity} disponibles.");
+        }
+
         // Evitamos que un squad aplique dos veces al mismo proyecto
         if (ProjectMatch::where('squad_id', $squad->id)
             ->where('project_id', $project->id)
@@ -131,13 +140,15 @@ class ProjectMatchController extends Controller
             'is_interested' => 1, 
             'status' => ProjectMatch::STATUS_PENDING],
             $project->client?->user,
-            new ProjectApplicationNotification($project, $squad)
+            function(ProjectMatch $match) use ($project, $squad) {
+                return new ProjectApplicationNotification($project, $squad, $match);
+            }
         );
 
         return $success 
             ? redirect()->back()->with('success', __('messages.match.success.applied'))
             : redirect()->back()->with('error', __('messages.match.errors.internal_error'));
-    }  
+    }
     
 
     // El Líder del Squad acepta la invitación privada del Cliente

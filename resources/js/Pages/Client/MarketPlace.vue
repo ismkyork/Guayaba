@@ -1,11 +1,12 @@
 <script setup>
 import { ref } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
+import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
+import SquadCard from '@/Components/Dashboards/SquadCard.vue';
 
 defineOptions({ layout: DashboardLayout });
 
-// Datos mock de squads
 const squads = ref([
     {
         id: 1,
@@ -74,78 +75,25 @@ const squads = ref([
         image: null
     }
 ]);
-
-// Helper para mostrar estrellas
-const getStars = (rating) => {
-    const fullStars = Math.floor(rating);
-    const hasHalf = rating - fullStars >= 0.5;
-    let stars = '';
-    for (let i = 0; i < fullStars; i++) stars += '★';
-    if (hasHalf) stars += '½';
-    for (let i = 0; i < 5 - fullStars - (hasHalf ? 1 : 0); i++) stars += '☆';
-    return stars;
-};
 </script>
 
 <template>
     <Head title="Marketplace | Cliente" />
 
-    <div class="mb-8 border-l-4 border-green-500 pl-4">
-        <h1 class="text-white font-black text-4xl tracking-tighter">MARKETPLACE DE SQUADS</h1>
-        <p class="text-gray-500 font-mono mt-2">ENCUENTRA EL EQUIPO PERFECTO PARA TU PROYECTO</p>
-    </div>
+    <SectionTitle 
+        title="Marketplace de Squads" 
+        subtitle="Encuentra el equipo perfecto para tu proyecto"
+    />
 
-    <!-- Grid de Squads -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <div 
+        <SquadCard 
             v-for="squad in squads" 
-            :key="squad.id" 
-            class="bg-gray-900/60 backdrop-blur-sm border-2 border-gray-700 rounded-lg overflow-hidden hover:border-green-500 transition-all duration-300 hover:transform hover:-translate-y-1 flex flex-col"
-        >
-            <!-- Cabecera del Squad -->
-            <div class="bg-gradient-to-r from-green-900/30 to-gray-800/50 p-4 border-b border-gray-700">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <h2 class="text-xl font-black text-white tracking-tighter">{{ squad.name }}</h2>
-                        <p class="text-xs text-gray-400 font-mono mt-1">LÍDER: {{ squad.leader }}</p>
-                    </div>
-                    <div class="text-right">
-                        <div class="text-yellow-400 text-sm">{{ getStars(squad.reputation) }}</div>
-                        <span class="text-xs text-gray-400">({{ squad.reputation }})</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Contenido del Squad -->
-            <div class="p-4 flex-1">
-                <div class="flex justify-between text-sm mb-3">
-                    <span class="text-gray-400 font-mono">ESPECIALIDAD</span>
-                    <span class="text-green-500 font-black">{{ squad.specialty }}</span>
-                </div>
-                <div class="flex justify-between text-sm mb-3">
-                    <span class="text-gray-400 font-mono">MIEMBROS</span>
-                    <span class="text-white font-bold">{{ squad.members }}</span>
-                </div>
-                <div class="flex justify-between text-sm mb-4">
-                    <span class="text-gray-400 font-mono">PROYECTOS COMPLETADOS</span>
-                    <span class="text-white font-bold">{{ squad.projectsCompleted }}</span>
-                </div>
-                <p class="text-gray-400 text-sm leading-relaxed border-t border-gray-700 pt-3 mt-1">
-                    {{ squad.description }}
-                </p>
-            </div>
-
-            <!-- Botón de acción -->
-            <div class="p-4 border-t border-gray-700">
-                <button class="w-full py-2 bg-green-500 text-black font-black border-2 border-green-500 hover:bg-green-400 transition text-sm">
-                    CONTRATAR SQUAD →
-                </button>
-            </div>
-        </div>
+            :key="squad.id"
+            :squad="squad"
+        />
     </div>
 
-    <!-- Mensaje cuando no hay squads (mock) -->
-    <div v-if="squads.length === 0" class="text-center py-12 text-gray-500 font-mono">
-        NO HAY SQUADS DISPONIBLES EN ESTE MOMENTO.
+    <div v-if="squads.length === 0" class="text-center py-12 text-slate-500 font-black uppercase tracking-wider border-2 border-dashed border-slate-300 mt-8">
+        No hay squads disponibles en este momento.
     </div>
 </template>

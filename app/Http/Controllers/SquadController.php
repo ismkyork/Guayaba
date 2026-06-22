@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Squad;
+use App\Models\SquadInvitation;
 use Illuminate\Http\Request;
 use App\Http\Requests\StoreSquadRequest;
 use App\Http\Requests\UpdateSquadLogoRequest;
@@ -89,34 +90,21 @@ class SquadController extends Controller
             'specialty'      => $request->specialty,
         ]);
 
-        return redirect()->route('squads.show', $squad->id)
+        return redirect()->route('squads.edit', $squad->id)
                          ->with('success', 'Squad creado exitosamente.');
     }
-   public function show(string $id)
+   public function show(Squad $squad)
     {
-        // Eloquent busca el squad o lanza un 404 automáticamente
-        $squad = Squad::findOrFail($id);
-        $user = auth()->user();
-
-        // Verificar que solo el líder pueda acceder a esta vista
-        abort_if($squad->leader_user_id !== $user->id, 403, 'Acceso denegado. Solo el líder puede administrar este equipo.');
-
-        // Obtener miembros activos (Usando la relación Eloquent)
-        // Agregamos select para no enviar contraseñas u ocultos a la vista
         $members = $squad->members()
-                         ->select('users.id', 'users.name', 'users.last_name', 'users.email', 'squad_user.created_at')
+                         ->select('users.id', 'users.name', 'users.last_name', 'squad_user.created_at')
                          ->get();
 
-        // Obtener invitaciones pendientes (Usando el Modelo)
-        $pendingInvitations = \App\Models\SquadInvitation::where('squad_id', $squad->id)
-                                ->where('status', 'pending')
-                                ->get();
+        
 
-        return Inertia::render('Developer/Squads/Show', [
-            'squad'              => $squad,
-            'members'            => $members,
-            'pendingInvitations' => $pendingInvitations,
-            'logo_url'           => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
+        return Inertia::render('Marketplace/SquadProfile', [
+            'squad'    => $squad->only('id', 'squad_name', 'specialty'), // Solo datos necesarios
+            'members'  => $members,
+            'logo_url' => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
         ]);
     }
 
@@ -133,5 +121,31 @@ class SquadController extends Controller
         $squad->update(['logo_path' => $ruta]);
         
         return back()->with('success', __('messages.squads.logo_updated'));
+    }
+    //Muestra el Panel de Administración Privado (Solo para el Líder)
+    public function edit(Request $request, Squad $squad)
+    {
+        $user = $request->user();
+
+        // Verificar que solo el líder pueda acceder a la configuración de su equipo
+        abort_if($squad->leader_user_id !== $user->id, 403, 'Acceso denegado. Solo el líder puede administrar este equipo.');
+
+        // Obtener miembros activos 
+        $members = $squad->members()
+                         ->select('users.id', 'users.name', 'users.last_name', 'users.email', 'squad_user.created_at')
+                         ->get();
+
+        // Obtener invitaciones pendientes
+        $pendingInvitations = SquadInvitation::where('squad_id', $squad->id)
+                                ->where('status', 'pending')
+                                ->get();
+
+        // Retornamos a tu vista Vue original donde el líder gestiona todo
+        return Inertia::render('Developer/Squads/Show', [ 
+            'squad'              => $squad,
+            'members'            => $members,
+            'pendingInvitations' => $pendingInvitations,
+            'logo_url'           => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
+        ]);
     }
 }
