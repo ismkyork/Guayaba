@@ -24,7 +24,9 @@ class ProjectMatch extends Model
         'status',
         'client_accepted',
         'squad_accepted',
-        'negotiation_started_at' 
+        'negotiation_started_at',
+        'proposed_price',         
+        'proposed_duration_days'
     ];
 
     //Convierte los 1 y 0 en booleanos
@@ -32,6 +34,8 @@ class ProjectMatch extends Model
         'client_accepted' => 'boolean',
         'squad_accepted' => 'boolean',
         'negotiation_started_at' => 'datetime',
+        'proposed_price' => 'decimal:2',      
+        'proposed_duration_days' => 'integer'
 
     ];
 

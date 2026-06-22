@@ -5,6 +5,7 @@ use App\Models\ProjectMatch;
 use App\Models\Project;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Models\Milestone;
 use InvalidArgumentException;
 
 class NegotiationService    
@@ -33,8 +34,24 @@ class NegotiationService
             return true;
         });
     }
+    // Cambiar precio y tiempo
+    public function proposeTerms(ProjectMatch $match, array $data): bool
+    {
+        return DB::transaction(function () use ($match, $data) {
+            $match->update([
+                'proposed_price' => $data['proposed_price'],
+                'proposed_duration_days' => $data['proposed_duration_days'],
+                'client_accepted' => false,
+                'squad_accepted' => false,  
+                'status' => ProjectMatch::STATUS_IN_NEGOTIATION
+            ]);
 
-    /**
+            Log::info("Nuevos términos propuestos. Match ID: {$match->id} | Precio: {$data['proposed_price']}");
+            return true;
+        });
+    }
+
+    
     /**
      * Sistema de aceptación del negocio
      */
@@ -44,10 +61,14 @@ class NegotiationService
         if (!in_array($role, ['client', 'squad'])) {
             throw new InvalidArgumentException(__('messages.negotiation.errors.invalid_role'));
         }
+        // No se puede firmar un contrato en blanco
+        if (!$match->proposed_price || !$match->proposed_duration_days) {
+            throw new \Exception(__('messages.negotiation.errors.missing_terms'));
+        }
 
         return DB::transaction(function () use ($match, $role) {
             
-            // Asignación dináica para no escribir métodos separados de aprobación
+            // Asignación dinámica para no escribir métodos separados de aprobación
             $column = "{$role}_accepted";
             $match->$column = true;
             $match->save();
@@ -59,8 +80,20 @@ class NegotiationService
 
                 // Rechazo de los demás proyectos
                 $match->project->matches()
-                ->where('id', '!=', $match->id)
-                ->update(['status' => ProjectMatch::STATUS_AUTO_REJECTED]);
+                    ->where('id', '!=', $match->id)
+                    ->update(['status' => ProjectMatch::STATUS_AUTO_REJECTED]);
+
+                //Automatización del 50% 
+                $contractTotal = $match->proposed_price;
+                $initialDeposit = $contractTotal / 2;
+
+                // Anticipo obligatorio para iniciar con el proyecto 
+                Milestone::create([
+                    'project_id' => $match->project_id,
+                    'title'      => __('messages.negotiation.milestones.initial_deposit_title'), // "Anticipo Inicial (50%)"
+                    'amount'     => $initialDeposit,
+                    'status'     => 'pending' // Esperando pago en PayPal para iniciar el reloj
+                ]);
 
                 Log::info("Contrato cerrado. Proyecto ID: {$match->project_id}. Competencia rechazada.");
             }
