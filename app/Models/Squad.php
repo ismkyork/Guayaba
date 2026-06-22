@@ -14,8 +14,9 @@ class Squad extends Model
     protected $fillable = [
         'leader_user_id',
         'squad_name',
+        'max_capacity',
         'specialty',
-        'reputation_score',
+        'reputation_score'
     ];
 
     // Error update_at, cuando cree la columna, lo quitamos -MB
@@ -49,5 +50,16 @@ class Squad extends Model
     public function ledSquad()
     {
         return $this->hasOne(Squad::class, 'leader_user_id');
+    }
+
+    public function getAvailableCapacityAttribute()
+    {
+        // Sumamos la complejidad de los proyectos que tienen en estado "in_progress" 
+        $puntosOcupados = $this->projects()
+                            ->where('status', 'in_progress')
+                            ->sum('complexity_score');
+                            
+        // La capacidad disponible es su máximo nivel menos lo que están trabajando hoy
+        return $this->max_capacity - $puntosOcupados;
     }
 }

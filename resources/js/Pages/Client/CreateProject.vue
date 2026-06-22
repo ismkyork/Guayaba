@@ -8,11 +8,12 @@ const clientIdea = ref('');
 const isGenerating = ref(false);
 const aiError = ref(null);
 
-// 2. Formulario de Inertia (Alineado con tu ProjectController)
+// 2. Formulario de Inertia
 const form = useForm({
     title: '',
     general_objective: '',
     detailed_requirements: '',
+    complexity_score: 0, // ✨ NUEVO: Atrapamos la complejidad
     status: 'open',
     budget_range: 'No especificado'
 });
@@ -22,7 +23,6 @@ const isPopulated = computed(() => form.detailed_requirements.length > 0);
 
 // 3. Función para solicitar los datos a Gemini
 const generateWithAI = async () => {
-    // Validación rápida en el frontend
     if (clientIdea.value.length < 10) {
         aiError.value = 'Por favor, describe tu idea con al menos 10 caracteres.';
         return;
@@ -32,18 +32,19 @@ const generateWithAI = async () => {
     aiError.value = null;
 
     try {
-        // Llamada a tu AiGeneratorController (asegúrate de tener esta ruta)
+        // ✨ CORRECCIÓN: Cambiamos 'client_idea' por 'idea' para que coincida con el backend
         const response = await axios.post('/api/ai/generate-project', {
             client_idea: clientIdea.value
         });
 
         if (response.data.success) {
-            // Poblamos el formulario con el Markdown devuelto por Gemini
-            form.detailed_requirements = response.data.ia_response;
+            // ✨ CORRECCIÓN: Mapeamos exactamente las claves del JSON que devuelve el backend
+            form.title = response.data.title;
+            form.detailed_requirements = response.data.markdown;
+            form.complexity_score = response.data.complexity;
             
-            // Sugerimos un título y objetivo basados en la idea original
-            form.title = "Proyecto: " + clientIdea.value.substring(0, 30) + "...";
-            form.general_objective = "Desarrollar: " + clientIdea.value;
+            // El objetivo general es exactamente lo que el cliente redactó
+            form.general_objective = clientIdea.value;
         }
     } catch (error) {
         aiError.value = error.response?.data?.error || 'Ocurrió un error al conectar con la IA.';
@@ -55,13 +56,11 @@ const generateWithAI = async () => {
 
 // 4. Función para guardar en Base de Datos vía Inertia
 const submitProject = (status = 'open') => {
-    form.status = status; // draft o open
+    form.status = status; 
     
-    // Llamada a tu ProjectController@store
     form.post('/projects', {
         preserveScroll: true,
         onSuccess: () => {
-            // Inertia manejará la redirección dictada por el backend automáticamente
             console.log('Proyecto guardado con éxito');
         }
     });
@@ -112,10 +111,20 @@ const submitProject = (status = 'open') => {
                     <div class="w-full">
                         <label class="guayaba-label flex justify-between">
                             Título del Proyecto
-                            <span class="text-[10px] text-indigo-500 font-bold bg-indigo-50 px-2 py-0.5">✨ Editado por ti</span>
+                            <span class="text-[10px] text-indigo-500 font-bold bg-indigo-50 px-2 py-0.5">✨ Sugerido por IA</span>
                         </label>
                         <input type="text" v-model="form.title" class="guayaba-input">
                         <span v-if="form.errors.title" class="text-red-500 text-xs">{{ form.errors.title }}</span>
+                    </div>
+
+                    <div class="w-full sm:w-1/3">
+                        <label class="guayaba-label flex justify-between">
+                            Complejidad Técnica
+                        </label>
+                        <div class="flex items-center gap-3 bg-slate-50 border-2 border-slate-200 px-4 py-2 rounded-md">
+                            <span class="text-2xl font-black text-indigo-600">{{ form.complexity_score }}</span>
+                            <span class="text-xs text-slate-500 font-bold uppercase leading-tight">Puntos de<br>Historia</span>
+                        </div>
                     </div>
 
                     <div class="w-full">

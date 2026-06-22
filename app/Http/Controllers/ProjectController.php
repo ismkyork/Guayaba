@@ -21,6 +21,7 @@ class ProjectController extends Controller
             'title' => $validatedData['title'],
             'general_objective' => $validatedData['general_objective'],
             'detailed_requirements' => $validatedData['detailed_requirements'] ?? null,
+            'complexity_score' => $validatedData['complexity_score'] ?? null,
             'budget_range' => $validatedData['budget_range'] ?? 'No especificado',
             'status' => $validatedData['status'] ?? 'open',
         ]);
