@@ -59,6 +59,29 @@ class SupportTicketController extends Controller
         return response()->json($message);
     }
 
+    public function closeTicket(SupportTicket $ticket)
+    {
+        // Solo los admins pueden cerrar tickets
+        if (!Auth::user()->hasRole('admin')) {
+            abort(403);
+        }
+
+        // Cambiar estado a cerrado
+        $ticket->update(['status' => 'closed']);
+
+        // Crear un mensaje automático del sistema
+        $message = TicketMessage::create([
+            'support_ticket_id' => $ticket->id,
+            'role' => 'system',
+            'text' => 'El administrador ha cerrado este ticket de soporte. Puedes limpiar el chat para iniciar uno nuevo.',
+        ]);
+
+        // Avisarle al cliente por WebSockets usando el mismo evento que ya tenemos
+        broadcast(new TicketMessageCreated($message))->toOthers();
+
+        return response()->json(['success' => true, 'message' => $message]);
+    }
+
     public function index()
     {
         $tickets = SupportTicket::with('user')->orderBy('created_at', 'desc')->get();

@@ -1,9 +1,8 @@
 <template>
   <div class="chatbot-wrapper">
-    <!-- Chat Window -->
     <div v-if="isOpen" class="chat-window">
       <div class="chat-header">
-        <h4>Asistente Técnico</h4>
+        <h4>Asistente Técnico IA</h4>
         <button class="close-btn" @click="toggleChat">×</button>
       </div>
 
@@ -21,12 +20,6 @@
         </div>
       </div>
 
-      <div v-if="showSupportButton && !modoHumano" class="handoff-container">
-        <button class="support-btn" @click="contactRealSupport" :disabled="isConnecting">
-          {{ isConnecting ? 'Conectando...' : 'Contactar Soporte Real' }}
-        </button>
-      </div>
-
       <div class="chat-footer">
         <input
           v-model="newMessage"
@@ -41,7 +34,6 @@
       </div>
     </div>
 
-    <!-- Floating Button -->
     <button v-else class="floating-btn" @click="toggleChat">
       💬
     </button>
@@ -49,59 +41,15 @@
 </template>
 
 <script setup>
-import { ref, nextTick, computed } from 'vue';
+import { ref, nextTick } from 'vue';
 import axios from 'axios';
+import { router } from '@inertiajs/vue3';
 
 const isOpen = ref(false);
 const messages = ref([]);
 const newMessage = ref('');
 const isTyping = ref(false);
 const chatBody = ref(null);
-
-// Handoff state
-const modoHumano = ref(false);
-const showSupportButton = ref(false);
-const ticketId = ref(null);
-const isConnecting = ref(false);
-
-const checkHandoffTriggers = (text) => {
-  const textLower = text.toLowerCase();
-  const triggers = ['humano', 'asesor', 'soporte'];
-
-  if (messages.value.length > 6 || triggers.some(trigger => textLower.includes(trigger))) {
-    showSupportButton.value = true;
-  }
-};
-
-const contactRealSupport = async () => {
-  isConnecting.value = true;
-  try {
-    const response = await axios.post('/support-tickets', {
-      history: messages.value
-    });
-
-    ticketId.value = response.data.ticket_id;
-    modoHumano.value = true;
-    showSupportButton.value = false;
-
-    messages.value.push({ role: 'model', text: 'Te estamos transfiriendo a un asesor humano. Por favor, espera un momento.' });
-
-    // Listen for incoming messages on Echo
-    if (window.Echo) {
-      window.Echo.private(`support.ticket.${ticketId.value}`)
-        .listen('TicketMessageCreated', (e) => {
-          messages.value.push({ role: 'model', text: e.message.text });
-          scrollToBottom();
-        });
-    }
-  } catch (error) {
-    console.error('Handoff error:', error);
-    messages.value.push({ role: 'model', text: 'Error al contactar soporte real. Por favor, intenta de nuevo más tarde.' });
-  } finally {
-    isConnecting.value = false;
-    await scrollToBottom();
-  }
-};
 
 const toggleChat = () => {
   isOpen.value = !isOpen.value;
@@ -114,40 +62,57 @@ const scrollToBottom = async () => {
   }
 };
 
+const checkHandoffTriggers = (text) => {
+  const textLower = text.toLowerCase();
+  const triggers = ['humano', 'asesor', 'soporte', 'admin'];
+
+  // Si se activa la palabra clave o superan los 6 mensajes
+  if (messages.value.length > 6 || triggers.some(trigger => textLower.includes(trigger))) {
+    messages.value.push({ 
+      role: 'model', 
+      text: 'Entendido. Te estoy redirigiendo a la sala de soporte humano con un administrador...' 
+    });
+    
+    // Esperamos 1.5 segundos y redirigimos a la página estática grande
+    setTimeout(() => {
+        router.visit('/developer/support'); 
+    }, 1500);
+    
+    return true;
+  }
+  return false;
+};
+
 const sendMessage = async () => {
   const text = newMessage.value.trim();
   if (!text) return;
 
-  // Add user message
+  // Agregar mensaje del usuario a la burbuja
   messages.value.push({ role: 'user', text });
   newMessage.value = '';
   isTyping.value = true;
   await scrollToBottom();
 
-  if (!modoHumano.value) {
-    checkHandoffTriggers(text);
+  // Verificar redirección
+  if (checkHandoffTriggers(text)) {
+      isTyping.value = false;
+      await scrollToBottom();
+      return; 
   }
 
+  // Petición a la IA (Gemini)
   try {
-    if (modoHumano.value && ticketId.value) {
-      // Send message to human support
-      await axios.post(`/support-tickets/${ticketId.value}/messages`, {
-        text: text
-      });
-    } else {
-      // Send request to Gemini
       const response = await axios.post('/chatbot/message', {
         message: text,
-        history: messages.value.slice(0, -1) // Send history excluding current message
+        history: messages.value.slice(0, -1)
       });
 
       if (response.data && response.data.reply) {
         messages.value.push({ role: 'model', text: response.data.reply });
       }
-    }
   } catch (error) {
     console.error('Chat error:', error);
-    messages.value.push({ role: 'model', text: 'Ocurrió un error. Por favor intenta nuevamente.' });
+    messages.value.push({ role: 'model', text: 'Ocurrió un error de conexión.' });
   } finally {
     isTyping.value = false;
     await scrollToBottom();
@@ -159,7 +124,7 @@ const sendMessage = async () => {
 .chatbot-wrapper {
   position: fixed;
   bottom: 20px;
-  right: 20px;
+  left: 20px; /* ¡AQUÍ ESTÁ LA MAGIA! Cambiado de right a left */
   z-index: 9999;
   font-family: sans-serif;
 }
@@ -191,6 +156,8 @@ const sendMessage = async () => {
   flex-direction: column;
   overflow: hidden;
   border: 1px solid #e5e7eb;
+  /* Como está a la izquierda, nos aseguramos de que la burbuja no se salga de la pantalla */
+  transform-origin: bottom left; 
 }
 
 .chat-header {
@@ -290,35 +257,6 @@ const sendMessage = async () => {
 
 .send-btn:disabled {
   background-color: #9ca3af;
-  cursor: not-allowed;
-}
-
-.handoff-container {
-  padding: 10px;
-  text-align: center;
-  background-color: #f3f4f6;
-  border-top: 1px solid #e5e7eb;
-}
-
-.support-btn {
-  background-color: #ef4444;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  padding: 8px 16px;
-  cursor: pointer;
-  font-weight: 500;
-  font-size: 14px;
-  width: 100%;
-  transition: background-color 0.2s;
-}
-
-.support-btn:hover {
-  background-color: #dc2626;
-}
-
-.support-btn:disabled {
-  background-color: #fca5a5;
   cursor: not-allowed;
 }
 </style>

@@ -57,6 +57,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
 
     // Support Tickets API for Admin
     Route::get('/api/support-tickets', [App\Http\Controllers\SupportTicketController::class, 'index'])->name('admin.tickets.index');
+    Route::post('/support-tickets/{ticket}/close', [App\Http\Controllers\SupportTicketController::class, 'closeTicket']);
 });
 
 // --- RUTAS DEL PROGRAMADOR (Squad Member) ---
