@@ -63,7 +63,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
 });
 
 // --- RUTAS DEL PROGRAMADOR (Squad Member) ---
-Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:squad_member', 'check_invitation'])->group(function () {
     Route::get('/developer/dashboard', [DashboardController::class, 'devDashboard'])->name('dev.dashboard');
     Route::get('/developer/projects', [DashboardController::class, 'devProjects'])->name('dev.projects');
     Route::get('/developer/marketplace', [DashboardController::class, 'devMarketplace'])->name('dev.marketplace');

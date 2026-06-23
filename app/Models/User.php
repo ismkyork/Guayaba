@@ -96,4 +96,9 @@ class User extends Authenticatable implements MustVerifyEmail
         // Verifica que el usuario tenga un rol asignado y que el nombre coincida
         return $this->role !== null && $this->role->name === $roleName;
     }
+    //Determina si el kyc está completo
+    public function isKycComplete(): bool
+    {
+        return $this->kyc_verified === true && $this->kycProfile()->exists();
+    }
 }

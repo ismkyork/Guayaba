@@ -35,6 +35,8 @@ class RegisteredUserController extends Controller
             if (!$invitation || $invitation->email !== $data['email']) {
                 throw ValidationException::withMessages(['email' => 'La invitación ha caducado o el correo no coincide.']);
             }
+            
+            session(['pending_invitation_token' => $data['invitation_token']]);
             $finalRoleId = 3;
         }
 
@@ -42,7 +44,7 @@ class RegisteredUserController extends Controller
         // TRANSACCIÓN ATÓMICA: Si Client::create falla, User::create se deshace solo.
         // =========================================================
         $user = DB::transaction(function () use ($data, $finalRoleId, $request) {
-            
+            //Crear el usuario
             $newUser = User::create([
                 'name'      => $data['name'],
                 'last_name' => $data['last_name'],
