@@ -45,10 +45,10 @@ const activeProject = ref({
 });
 
 const stats = ref([
-    { label: 'TAREAS COMPLETADAS', value: '24', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', color: 'green' },
-    { label: 'HORAS TRABAJADAS', value: '128', icon: 'M12 8v4l3 3M12 2a10 10 0 100 20 10 10 0 000-20z', color: 'amber' },
-    { label: 'COMMITS', value: '89', icon: 'M8 9l3 3-3 3m5-6h4', color: 'violet' },
-    { label: 'PRS ABIERTOS', value: '4', icon: 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15', color: 'rose' }
+    { label: 'GANANCIAS', value: '342,5k $', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', color: 'green' },
+    { label: 'EN PROCESO', value: '128,2K $', icon: 'M12 8v4l3 3M12 2a10 10 0 100 20 10 10 0 000-20z', color: 'amber' },
+    { label: 'PROYECTOS ACTIVOS', value: '2', icon: 'M8 9l3 3-3 3m5-6h4', color: 'violet' },
+    { label: 'PENDIENTES', value: '4', icon: 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15', color: 'rose' }
 ]);
 
 const markTask = (taskId) => {
