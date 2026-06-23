@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
+import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
+import ActionButton from '@/Components/ActionButton.vue';
 
 defineOptions({ layout: DashboardLayout });
 
@@ -16,7 +18,6 @@ const sortedNotifications = computed(() => {
     return [...props.notifications].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 });
 
-// MEMORIA TEMPORAL: Guarda el ID de la notificación y el veredicto ('accepted' o 'rejected')
 const actedNotifications = ref({});
 
 const markAllAsRead = () => {
@@ -36,24 +37,19 @@ const sanitizeUrl = (absoluteUrl) => {
     }
 };
 
-// Modificamos el orquestador para recibir el ID y la acción que tomó el usuario
-// ORQUESTADOR PESIMISTA 
 const respondToInvitation = (url, method = 'post', notifId, actionTaken) => {
     if (!url) return;
     const cleanPath = sanitizeUrl(url);
 
-    // 1. Ponemos el botón en estado de carga
     actedNotifications.value[notifId] = 'loading';
 
     router[method](cleanPath, {}, {
         preserveScroll: true,
         onSuccess: () => {
-            // SOLO SI LARAVEL DA EL OK DEFINITIVO, PINTAMOS DE VERDE:
             actedNotifications.value[notifId] = actionTaken;
             console.log("¡Contrato firmado en MySQL!");
         },
         onError: (errores) => {
-            // Si Laravel lo rechaza, le quitamos el placebo y le gritamos el error
             delete actedNotifications.value[notifId];
             const mensajeError = errores.error || "Operación rechazada por el servidor";
             alert("No te pudiste unir: " + mensajeError);
@@ -79,30 +75,35 @@ const timeAgo = (dateString) => {
 <template>
     <Head title="Notificaciones | Guayaba" />
 
-    <div class="mb-8 border-l-4 border-[#E85D75] pl-4 flex justify-between items-end">
-        <div>
-            <h1 class="text-slate-900 font-black text-3xl tracking-tighter uppercase">NOTIFICACIONES</h1>
-            <p class="text-slate-500 font-medium text-sm mt-1">Mantente al tanto de tu actividad en la plataforma</p>
-        </div>
-        
-        <button 
-            v-if="notifications.some(n => !n.read_at)"
-            @click="markAllAsRead" 
-            class="text-xs font-bold text-slate-500 hover:text-[#2D6A4F] uppercase tracking-widest transition-colors flex items-center gap-2 cursor-pointer border-none bg-transparent"
-        >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
-            Marcar todas como leídas
-        </button>
-    </div>
+    <SectionTitle 
+        title="Notificaciones" 
+        subtitle="Mantente al tanto de tu actividad en la plataforma"
+    >
+        <template #actions>
+            <button 
+                v-if="notifications.some(n => !n.read_at)"
+                @click="markAllAsRead" 
+                class="text-xs font-bold text-slate-500 hover:text-[#2D6A4F] uppercase tracking-widest transition-colors flex items-center gap-2 cursor-pointer border-none bg-transparent"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+                Marcar todas como leídas
+            </button>
+        </template>
+    </SectionTitle>
 
-    <div class="w-full bg-white border-2 border-slate-300 shadow-sm overflow-hidden">
+    <div class="bg-white border-2 border-slate-300 shadow-lg hover:shadow-[0_8px_25px_-8px_rgba(232,93,117,0.15)] transition-all duration-500">
+        <div class="bg-slate-900 border-b-2 border-slate-300 p-4">
+            <h2 class="text-white font-bold text-xl tracking-tighter uppercase">Todas las Notificaciones</h2>
+        </div>
         
         <div v-if="notifications.length > 0" class="divide-y-2 divide-slate-100">
             <div 
                 v-for="notification in sortedNotifications" 
                 :key="notification.id"
-                class="p-6 flex gap-4 transition-colors hover:bg-slate-50"
-                :class="notification.read_at ? 'bg-white' : 'bg-rose-50/50'"
+                class="p-6 flex gap-4 transition-colors hover:bg-rose-50/30"
+                :class="notification.read_at ? 'bg-white' : 'bg-rose-50/30'"
             >
                 <div class="flex-shrink-0 mt-1">
                     <div class="w-10 h-10 rounded-full flex items-center justify-center border-2"
@@ -133,7 +134,7 @@ const timeAgo = (dateString) => {
                             
                             <span 
                                 v-if="notification.data?.outcome === 'accepted' || actedNotifications[notification.id] === 'accepted'" 
-                                class="text-xs font-black text-[#2D6A4F] bg-green-50 border border-[#2D6A4F]/30 px-3 py-1.5 uppercase tracking-widest flex items-center gap-1.5"
+                                class="text-xs font-black text-[#2D6A4F] bg-emerald-50 border border-[#2D6A4F]/30 px-3 py-1.5 uppercase tracking-widest flex items-center gap-1.5"
                             >
                                 ✓ ¡Te has unido al equipo!
                             </span>
@@ -174,12 +175,11 @@ const timeAgo = (dateString) => {
                             <span class="w-2 h-2 rounded-full bg-[#E85D75]"></span> Nueva
                         </span>
                     </div>
-
                 </div>
             </div>
         </div>
 
-        <div v-else class="p-12 text-center">
+        <div v-else class="p-12 text-center border-t-2 border-slate-200">
             <div class="w-16 h-16 bg-slate-100 text-slate-300 rounded-full flex items-center justify-center mx-auto mb-4">
                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
