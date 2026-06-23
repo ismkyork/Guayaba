@@ -255,9 +255,9 @@ class SquadMemberController extends Controller
 
         return back()->with('success', __('messages.squads.invitation_declined'));
     }
-    public function acceptTerms(Request $request, $squadId)
+    public function acceptTerms(Request $request, int $squadId)
     {   
-       
+      
         $user = auth()->user();
 
         // Validar que el usuario realmente sea parte del squad antes de intentar actualizar

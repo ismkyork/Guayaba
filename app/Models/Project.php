@@ -19,6 +19,7 @@ class Project extends Model
         'general_objective',
         'detailed_requirements',
         'budget_range',
+        'complexity_score',
         'status', // open, matched, in_progress, completed 
     ];
 
