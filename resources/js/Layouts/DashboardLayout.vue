@@ -49,6 +49,7 @@ const menuOptions = computed(() => {
         return [
             { id: 'Dashboard', name: 'Panel', route: 'dev.dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
             { id: 'projects', name: 'Proyectos', route: 'dev.projects', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2' },
+            { id: 'squads', name: 'Squads', route: 'squads.index', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
             { id: 'marketplace', name: 'Marketplace', route: 'dev.marketplace', icon: 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-1.5 1.5M17 13l1.5 1.5M9 21h6M12 18v3M6 21h12' },
             notificationsItem,
             { id: 'support', name: 'Soporte IA', route: 'dev.support', icon: 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z' },
@@ -80,8 +81,23 @@ const menuOptions = computed(() => {
 
 const isRouteActive = (routeName) => {
     if (routeName === '#') return false;
+    
+    // Caso especial para notificaciones: solo activar si el componente EXACTO es notificaciones
+    if (routeName === 'notifications.index') {
+        return page.component === 'Notifications/Index';
+    }
+    
+    // Para las demás rutas, comparamos el nombre exacto del componente
     const viewName = routeName.split('.').pop().toLowerCase();
-    return page.component.toLowerCase().includes(viewName);
+    const currentComponent = page.component.toLowerCase();
+    
+    // Si la ruta actual es una subruta de squads (squads.index, squads.show, squads.edit, squads.create)
+    if (routeName.startsWith('squads.')) {
+        return currentComponent.includes('squads');
+    }
+    
+    // Para el resto de rutas, comparación exacta
+    return currentComponent.includes(viewName);
 };
 
 const logout = () => {
@@ -305,7 +321,7 @@ onUnmounted(() => {
 
         <!-- SIDEBAR + MAIN -->
         <div class="flex relative z-10">
-            <!-- Sidebar con sticky (se mueve con la página pero se mantiene visible) -->
+            <!-- Sidebar con sticky -->
             <aside class="w-20 bg-white/60 backdrop-blur-md border-r-2 border-slate-200/80 shadow-sm sticky top-[73px] self-start">
                 <nav class="p-3 space-y-2">
                     <div v-for="item in menuOptions" :key="item.id" class="relative group">
