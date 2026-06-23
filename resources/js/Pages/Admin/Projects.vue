@@ -1,5 +1,4 @@
 <script setup>
-import { ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
@@ -8,14 +7,14 @@ import StatusBadge from '@/Components/Dashboards/StatusBadge.vue';
 
 defineOptions({ layout: DashboardLayout });
 
-const allProjects = ref([
-    { id: 1, name: 'E-COMMERCE PLATFORM', client: 'TECHCORP', budget: '$12,500', status: 'EN PROGRESO', progress: 65, team: 'SQUAD ALPHA', deadline: '2026-06-15', members: 5, priority: 'ALTA' },
-    { id: 2, name: 'MOBILE APP', client: 'STARTUPX', budget: '$8,200', status: 'COMPLETADO', progress: 100, team: 'SQUAD BETA', deadline: '2026-05-20', members: 4, priority: 'MEDIA' },
-    { id: 3, name: 'DASHBOARD ANALYTICS', client: 'DATAFLOW', budget: '$15,000', status: 'EN PROGRESO', progress: 30, team: 'SQUAD GAMMA', deadline: '2026-07-01', members: 6, priority: 'ALTA' },
-    { id: 4, name: 'API INTEGRATION', client: 'CLOUDSYSTEMS', budget: '$5,500', status: 'PENDIENTE', progress: 0, team: 'SQUAD DELTA', deadline: '2026-06-30', members: 3, priority: 'BAJA' },
-    { id: 5, name: 'CRM SYSTEM', client: 'SALESFORCE', budget: '$22,000', status: 'EN PROGRESO', progress: 45, team: 'SQUAD EPSILON', deadline: '2026-07-20', members: 7, priority: 'CRITICA' },
-    { id: 6, name: 'PAYMENT GATEWAY', client: 'FINTRUST', budget: '$9,800', status: 'EN PROGRESO', progress: 75, team: 'SQUAD ZETA', deadline: '2026-06-10', members: 4, priority: 'ALTA' }
-]);
+// Recibimos los proyectos directamente desde el DashboardController a través de Inertia
+const props = defineProps({
+    allProjects: {
+        type: Array,
+        required: true,
+        default: () => []
+    }
+});
 
 const headers = ['ID', 'Proyecto', 'Cliente', 'Equipo', 'Miembros', 'Presupuesto', 'Estado', 'Progreso', 'Prioridad'];
 </script>
