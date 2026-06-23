@@ -11,6 +11,8 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\SquadInvitationMail;
 use App\Models\SquadInvitation;
+use Illuminate\Notifications\DatabaseNotification;
+use App\Notifications\SquadInvitationNotification;
 use App\Http\Requests\StoreSquadInvitationRequest;
 use App\Http\Requests\DestroySquadMemberRequest;
 use App\Http\Requests\UpdateSquadRoleRequest;
@@ -252,5 +254,22 @@ class SquadMemberController extends Controller
         }
 
         return back()->with('success', __('messages.squads.invitation_declined'));
+    }
+    public function acceptTerms(Request $request, int $squadId)
+    {   
+      
+        $user = auth()->user();
+
+        // Validar que el usuario realmente sea parte del squad antes de intentar actualizar
+        if (!$user->squads()->where('squad_id', $squadId)->exists()) {
+            return back()->withErrors(['error' => 'No perteneces a este escuadrón.']);
+        }
+    
+        // Actualizamos la columna 'accepted' en la tabla pivote
+        $user->squads()->updateExistingPivot($squadId, [
+            'accepted' => true
+        ]);
+
+        return back()->with('success', 'Has aceptado los términos del proyecto.');
     }
 }

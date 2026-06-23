@@ -119,6 +119,3 @@ onMounted(() => {
     </div>
 </template>
 
-<style scoped>
-/* Solo mantenemos el estilo para la animación GSAP ya que StatsCard tiene su propio scoped */
-</style>

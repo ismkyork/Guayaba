@@ -33,7 +33,9 @@ class Squad extends Model
 
     public function members(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)->withTimestamps();
+        return $this->belongsToMany(User::class, 'squad_user')
+                ->withPivot('accepted') 
+                ->withTimestamps();
     }
 
     /**
