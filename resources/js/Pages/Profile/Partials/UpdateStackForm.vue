@@ -1,112 +1,128 @@
 <script setup>
+import { ref } from 'vue';
 import { useForm, usePage } from '@inertiajs/vue3';
 
-// En Inertia, puedes recibir los catálogos (todas las materias) 
-// y las selecciones previas del usuario a través de usePage().props
-// Aquí simulamos cómo se capturan si las envías desde el controlador
-const props = defineProps({
-    todasLasMaterias: {
-        type: Array,
-        default: () => []
-    },
-    todosLosSistemas: {
-        type: Array,
-        default: () => []
-    }
-});
+const user = usePage().props.auth.user;
 
-const misMateriasIniciales = usePage().props.mis_materias || [];
-const misSistemasIniciales = usePage().props.mis_sistemas || [];
+// NUEVO: El interruptor mágico. Inicia en falso para mostrar solo el resumen.
+const isEditing = ref(false);
 
 const form = useForm({
-    materias: misMateriasIniciales,
-    sistemas: misSistemasIniciales,
+    bio: user.bio || '',
+    main_role: user.main_role || '',
+    github_url: user.github_url || '',
+    linkedin_url: user.linkedin_url || '',
+    portfolio_url: user.portfolio_url || '',
 });
 
-const submit = () => {
-    form.put(route('profile.stack.update'), {
+const updateStack = () => {
+    form.patch(route('profile.update.stack'), {
         preserveScroll: true,
-        onSuccess: () => alert('Stack actualizado con éxito'),
+        onSuccess: () => {
+            // Cuando se guarda con éxito, cerramos el formulario automáticamente
+            isEditing.value = false;
+        }
     });
+};
+
+// Función para cancelar y restaurar los datos originales
+const cancelEdit = () => {
+    form.reset();
+    form.clearErrors();
+    isEditing.value = false;
 };
 </script>
 
 <template>
     <section>
-        <header class="mb-8">
-            <h2 class="text-2xl font-black uppercase tracking-tight text-white border-b border-white/20 pb-4">Materias y Sistemas</h2>
-            <p class="mt-2 text-sm text-[#888]">Configura tu stack tecnológico y las plataformas donde operas.</p>
+        <header class="mb-6 flex justify-between items-start">
+            <div>
+                <h2 class="text-xl font-black uppercase tracking-tighter text-slate-900">Perfil Profesional</h2>
+                <p class="text-slate-600 mt-1 text-sm font-medium">Destaca tus habilidades, tu rol principal y muestra tus mejores proyectos.</p>
+            </div>
+            
+            <button v-if="!isEditing" @click="isEditing = true" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 text-xs font-bold uppercase tracking-widest transition-colors">
+                Editar
+            </button>
         </header>
 
-        <form @submit.prevent="submit" class="space-y-10">
-
-            <!-- Bloque de Materias -->
-            <div class="border border-white/10 bg-black/50 p-6 md:p-8">
-                <h3 class="text-sm font-bold text-white uppercase tracking-widest mb-6 flex items-center gap-2">
-                    <span class="w-2 h-2 bg-white inline-block"></span>
-                    Materias / Especialidades
-                </h3>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                    <!-- Iteración real (Se mostrará cuando envíes los datos desde el backend) -->
-                    <label v-for="materia in props.todasLasMaterias" :key="materia.id" class="flex items-center gap-3 p-4 border border-white/10 hover:border-white/30 transition-colors cursor-pointer bg-[#111]">
-                        <input type="checkbox" :value="materia.id" v-model="form.materias" 
-                            class="w-5 h-5 appearance-none border border-white/30 checked:bg-white focus:ring-0 focus:ring-offset-0 transition-all cursor-pointer relative after:content-[''] after:absolute after:inset-0 checked:after:bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0ic3F1YXJlIiBzdHJva2UtbGluZWpvaW49Im1pdGVyIj48cG9seWxpbmUgcG9pbnRzPSIyMCA2IDkgMTcgNCAxMiI+PC9wb2x5bGluZT48L3N2Zz4=')] after:bg-center after:bg-no-repeat after:bg-[length:70%]">
-                        <span class="text-sm font-medium text-white/80 select-none">{{ materia.nombre }}</span>
-                    </label>
-
-                    <!-- Mockups visuales para que veas el diseño inmediatamente -->
-                    <label v-if="!props.todasLasMaterias.length" class="flex items-center gap-3 p-4 border border-white/10 hover:border-white/30 transition-colors cursor-pointer bg-[#111]">
-                        <input type="checkbox" value="mock1" v-model="form.materias" 
-                            class="w-5 h-5 appearance-none border border-white/30 checked:bg-white focus:ring-0 focus:ring-offset-0 transition-all cursor-pointer relative after:content-[''] after:absolute after:inset-0 checked:after:bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0ic3F1YXJlIiBzdHJva2UtbGluZWpvaW49Im1pdGVyIj48cG9seWxpbmUgcG9pbnRzPSIyMCA2IDkgMTcgNCAxMiI+PC9wb2x5bGluZT48L3N2Zz4=')] after:bg-center after:bg-no-repeat after:bg-[length:70%]">
-                        <span class="text-sm font-medium text-white/80 select-none">Desarrollo Frontend</span>
-                    </label>
-                    <label v-if="!props.todasLasMaterias.length" class="flex items-center gap-3 p-4 border border-white/10 hover:border-white/30 transition-colors cursor-pointer bg-[#111]">
-                        <input type="checkbox" value="mock2" v-model="form.materias" 
-                            class="w-5 h-5 appearance-none border border-white/30 checked:bg-white focus:ring-0 focus:ring-offset-0 transition-all cursor-pointer relative after:content-[''] after:absolute after:inset-0 checked:after:bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0ic3F1YXJlIiBzdHJva2UtbGluZWpvaW49Im1pdGVyIj48cG9seWxpbmUgcG9pbnRzPSIyMCA2IDkgMTcgNCAxMiI+PC9wb2x5bGluZT48L3N2Zz4=')] after:bg-center after:bg-no-repeat after:bg-[length:70%]">
-                        <span class="text-sm font-medium text-white/80 select-none">Arquitectura Backend</span>
-                    </label>
-                     <label v-if="!props.todasLasMaterias.length" class="flex items-center gap-3 p-4 border border-white/10 hover:border-white/30 transition-colors cursor-pointer bg-[#111]">
-                        <input type="checkbox" value="mock3" v-model="form.materias" 
-                            class="w-5 h-5 appearance-none border border-white/30 checked:bg-white focus:ring-0 focus:ring-offset-0 transition-all cursor-pointer relative after:content-[''] after:absolute after:inset-0 checked:after:bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0ic3F1YXJlIiBzdHJva2UtbGluZWpvaW49Im1pdGVyIj48cG9seWxpbmUgcG9pbnRzPSIyMCA2IDkgMTcgNCAxMiI+PC9wb2x5bGluZT48L3N2Zz4=')] after:bg-center after:bg-no-repeat after:bg-[length:70%]">
-                        <span class="text-sm font-medium text-white/80 select-none">UI / UX Design</span>
-                    </label>
+        <div v-if="!isEditing" class="bg-white border-2 border-slate-100 rounded-sm">
+            
+            <div class="px-6 py-4 border-b-2 border-slate-100 flex justify-between items-center">
+                <div>
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Rol Principal</span>
+                    <span class="font-medium text-slate-800">{{ user.main_role || 'No definido' }}</span>
                 </div>
             </div>
 
-            <!-- Bloque de Sistemas -->
-            <div class="border border-white/10 bg-black/50 p-6 md:p-8">
-                <h3 class="text-sm font-bold text-white uppercase tracking-widest mb-6 flex items-center gap-2">
-                    <span class="w-2 h-2 bg-white inline-block"></span>
-                    Sistemas / Plataformas
-                </h3>
+            <div class="px-6 py-4 border-b-2 border-slate-100">
+                <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Biografía</span>
+                <p class="font-medium text-slate-800 text-sm leading-relaxed whitespace-pre-line">
+                    {{ user.bio || 'Aún no has escrito una biografía.' }}
+                </p>
+            </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                    <!-- Iteración real -->
-                    <label v-for="sistema in props.todosLosSistemas" :key="sistema.id" class="flex items-center gap-3 p-4 border border-white/10 hover:border-white/30 transition-colors cursor-pointer bg-[#111]">
-                        <input type="checkbox" :value="sistema.id" v-model="form.sistemas" 
-                            class="w-5 h-5 appearance-none border border-white/30 checked:bg-white focus:ring-0 focus:ring-offset-0 transition-all cursor-pointer relative after:content-[''] after:absolute after:inset-0 checked:after:bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0ic3F1YXJlIiBzdHJva2UtbGluZWpvaW49Im1pdGVyIj48cG9seWxpbmUgcG9pbnRzPSIyMCA2IDkgMTcgNCAxMiI+PC9wb2x5bGluZT48L3N2Zz4=')] after:bg-center after:bg-no-repeat after:bg-[length:70%]">
-                        <span class="text-sm font-medium text-white/80 select-none">{{ sistema.nombre }}</span>
-                    </label>
+            <div class="px-6 py-4">
+                <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Enlaces Externos</span>
+                <ul class="space-y-2 text-sm font-medium">
+                    <li class="flex items-center gap-2">
+                        <span class="text-slate-400 w-20">Portafolio:</span>
+                        <a v-if="user.portfolio_url" :href="user.portfolio_url" target="_blank" class="text-[#3F37C9] hover:underline">{{ user.portfolio_url }}</a>
+                        <span v-else class="text-slate-300 italic">No vinculado</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <span class="text-slate-400 w-20">GitHub:</span>
+                        <a v-if="user.github_url" :href="user.github_url" target="_blank" class="text-slate-700 hover:underline">{{ user.github_url }}</a>
+                        <span v-else class="text-slate-300 italic">No vinculado</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <span class="text-slate-400 w-20">LinkedIn:</span>
+                        <a v-if="user.linkedin_url" :href="user.linkedin_url" target="_blank" class="text-[#0A66C2] hover:underline">{{ user.linkedin_url }}</a>
+                        <span v-else class="text-slate-300 italic">No vinculado</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
 
-                    <!-- Mockups visuales -->
-                    <label v-if="!props.todosLosSistemas.length" class="flex items-center gap-3 p-4 border border-white/10 hover:border-white/30 transition-colors cursor-pointer bg-[#111]">
-                        <input type="checkbox" value="sys1" v-model="form.sistemas" 
-                            class="w-5 h-5 appearance-none border border-white/30 checked:bg-white focus:ring-0 focus:ring-offset-0 transition-all cursor-pointer relative after:content-[''] after:absolute after:inset-0 checked:after:bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0ic3F1YXJlIiBzdHJva2UtbGluZWpvaW49Im1pdGVyIj48cG9seWxpbmUgcG9pbnRzPSIyMCA2IDkgMTcgNCAxMiI+PC9wb2x5bGluZT48L3N2Zz4=')] after:bg-center after:bg-no-repeat after:bg-[length:70%]">
-                        <span class="text-sm font-medium text-white/80 select-none">AWS</span>
-                    </label>
-                    <label v-if="!props.todosLosSistemas.length" class="flex items-center gap-3 p-4 border border-white/10 hover:border-white/30 transition-colors cursor-pointer bg-[#111]">
-                        <input type="checkbox" value="sys2" v-model="form.sistemas" 
-                            class="w-5 h-5 appearance-none border border-white/30 checked:bg-white focus:ring-0 focus:ring-offset-0 transition-all cursor-pointer relative after:content-[''] after:absolute after:inset-0 checked:after:bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0ic3F1YXJlIiBzdHJva2UtbGluZWpvaW49Im1pdGVyIj48cG9seWxpbmUgcG9pbnRzPSIyMCA2IDkgMTcgNCAxMiI+PC9wb2x5bGluZT48L3N2Zz4=')] after:bg-center after:bg-no-repeat after:bg-[length:70%]">
-                        <span class="text-sm font-medium text-white/80 select-none">Google Cloud</span>
-                    </label>
+        <form v-else @submit.prevent="updateStack" class="space-y-6 bg-slate-50 p-6 border-2 border-slate-200">
+            
+            <div>
+                <label for="bio" class="guayaba-label">Biografía</label>
+                <textarea id="bio" v-model="form.bio" class="guayaba-input min-h-[120px] resize-y" placeholder="Cuéntanos sobre tu experiencia desarrollando..."></textarea>
+                <span v-if="form.errors.bio" class="guayaba-error">{{ form.errors.bio }}</span>
+            </div>
+
+            <div>
+                <label for="main_role" class="guayaba-label">Rol Principal</label>
+                <input id="main_role" type="text" v-model="form.main_role" class="guayaba-input" placeholder="Ej: Desarrollador Backend (Laravel)"/>
+                <span v-if="form.errors.main_role" class="guayaba-error">{{ form.errors.main_role }}</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="md:col-span-2">
+                    <label for="portfolio_url" class="guayaba-label">Portafolio / Web Personal</label>
+                    <input id="portfolio_url" type="url" v-model="form.portfolio_url" class="guayaba-input" placeholder="https://mi-portafolio.dev" />
+                    <span v-if="form.errors.portfolio_url" class="guayaba-error">{{ form.errors.portfolio_url }}</span>
+                </div>
+                <div>
+                    <label for="github_url" class="guayaba-label">Perfil de GitHub</label>
+                    <input id="github_url" type="url" v-model="form.github_url" class="guayaba-input" placeholder="https://github.com/tu-usuario" />
+                    <span v-if="form.errors.github_url" class="guayaba-error">{{ form.errors.github_url }}</span>
+                </div>
+                <div>
+                    <label for="linkedin_url" class="guayaba-label">Perfil de LinkedIn</label>
+                    <input id="linkedin_url" type="url" v-model="form.linkedin_url" class="guayaba-input" placeholder="https://linkedin.com/in/tu-usuario" />
+                    <span v-if="form.errors.linkedin_url" class="guayaba-error">{{ form.errors.linkedin_url }}</span>
                 </div>
             </div>
 
-            <div class="pt-6 border-t border-white/10 flex justify-end">
-                <button type="submit" :disabled="form.processing"
-                    class="bg-white text-black px-8 py-3 uppercase font-bold tracking-widest text-sm hover:bg-gray-200 transition-all disabled:opacity-50">
-                    {{ form.processing ? 'Guardando...' : 'Guardar Stack' }}
+            <div class="flex items-center gap-4 mt-8 pt-6 border-t-2 border-slate-200">
+                <button type="button" @click="cancelEdit" class="px-6 py-3.5 uppercase font-bold tracking-widest text-sm text-slate-500 hover:text-slate-800 transition-colors">
+                    Cancelar
+                </button>
+                
+                <button type="submit" class="guayaba-btn-primary w-auto" :disabled="form.processing">
+                    {{ form.processing ? 'Guardando...' : 'Guardar Cambios' }}
                 </button>
             </div>
         </form>

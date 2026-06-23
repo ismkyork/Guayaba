@@ -61,31 +61,44 @@ class SquadController extends Controller
     }
 
     // 2. Muestra el formulario de creación
-   // 2. Muestra el formulario de creación
     public function create()
-    {
-        // Candado: ¿Ya lidera un equipo?
-        if (\App\Models\Squad::where('leader_user_id', auth()->id())->exists()) {
-            // Si ya tiene uno, lo devolvemos a la vista anterior con un error
-            return redirect()->route('squads.index')
-                             ->withErrors(['error' => 'Ya eres líder de un equipo. No puedes crear otro.']);
+        {
+            $user = auth()->user();
+
+            // CANDADO 1 (Identidad): ¿Está verificado por Didit?
+            if (!$user->kyc_verified) {
+                abort(403, 'Acceso denegado: Debes ser un Programador y tener tu identidad (KYC) verificada para poder crear un equipo.');
+            }
+
+            // CANDADO 2 (Regla de negocio): ¿Ya lidera un equipo?
+            if (\App\Models\Squad::where('leader_user_id', $user->id)->exists()) {
+                return redirect()->route('squads.index')
+                                ->withErrors(['error' => 'Ya eres líder de un equipo. No puedes crear otro.']);
+            }
+
+            return Inertia::render('Developer/Squads/Create');
         }
 
-        return Inertia::render('Developer/Squads/Create');
-    }
 
     // 3. Guarda el equipo
     public function store(StoreSquadRequest $request)
     {
-        // Candado doble (por si envían una petición directa)
-        if (\App\Models\Squad::where('leader_user_id', auth()->id())->exists()) {
+        $user = $request->user();
+
+        // CANDADO 1 (Postman/Insomnia Hack): Por si se saltan el formulario e inyectan el POST
+        if (!$user->kyc_verified) {
+            abort(403, 'Operación rechazada: Tu cuenta no ha pasado la verificación KYC.');
+        }
+
+        // CANDADO 2: Verificación de liderazgo
+        if (\App\Models\Squad::where('leader_user_id', $user->id)->exists()) {
             return redirect()->route('squads.index')
-                             ->withErrors(['error' => 'Operación no permitida.']);
+                             ->withErrors(['error' => 'Operación no permitida. Ya eres líder de un escuadrón.']);
         }
 
         // Creamos el equipo usando Eloquent...
         $squad = Squad::create([
-            'leader_user_id' => $request->user()->id,
+            'leader_user_id' => $user->id,
             'squad_name'     => $request->squad_name,
             'specialty'      => $request->specialty,
         ]);
@@ -93,6 +106,7 @@ class SquadController extends Controller
         return redirect()->route('squads.edit', $squad->id)
                          ->with('success', 'Squad creado exitosamente.');
     }
+    
    public function show(Squad $squad)
     {
         $members = $squad->members()
