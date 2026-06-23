@@ -44,9 +44,9 @@ class AuthenticatedSessionController extends Controller
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
-
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        // Mágicamente dinámico: Ziggy sabrá si estás en .test o en /public
+        return redirect()->route('landing'); 
     }
 }

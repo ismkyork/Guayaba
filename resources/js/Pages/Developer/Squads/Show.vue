@@ -3,6 +3,10 @@ import { ref, computed } from 'vue';
 import { Head, Link, useForm, usePage, router } from '@inertiajs/vue3'; 
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 
+// 1. IMPORTAMOS LOS DOS COMPONENTES ATÓMICOS:
+import SquadMemberCard from '@/Components/Squads/SquadMemberCard.vue';
+import ActionButton from '@/Components/ActionButton.vue';
+
 defineOptions({ layout: DashboardLayout });
 
 const props = defineProps({
@@ -10,23 +14,17 @@ const props = defineProps({
     members: Array,
     pendingInvitations: Array,
     logo_url: String,
-    portfolio: { type: Array, default: () => [] } // Cascarón listo para el portafolio
+    portfolio: { type: Array, default: () => [] } 
 });
 
 const page = usePage();
 const currentUser = page.props.auth.user;
 
-// ==========================================
-// 1. AVATAR STACK (Líder + Miembros)
-// ==========================================
 const allSquadUsers = computed(() => {
     const leader = { ...currentUser, is_leader: true };
     return [leader, ...props.members];
 });
 
-// ==========================================
-// 2. LOGO UPLOAD TRIGGER
-// ==========================================
 const logoFileInput = ref(null);
 const triggerLogoSelect = () => logoFileInput.value.click();
 
@@ -41,9 +39,6 @@ const handleLogoUpload = (event) => {
     });
 };
 
-// ==========================================
-// 3. INLINE EDITOR ("Sobre el Squad")
-// ==========================================
 const isEditingAbout = ref(false);
 const aboutForm = useForm({
     description: props.squad.description || '',
@@ -56,7 +51,6 @@ const saveAboutSection = () => {
     });
 };
 
-// Control de Modales
 const isInviteModalOpen = ref(false);
 const inviteForm = useForm({ squad_id: props.squad.id, email: '' });
 
@@ -106,7 +100,6 @@ const removeMember = (userId) => {
     <div class="w-full bg-[#FAF8F6] p-6 lg:p-8 border-2 border-slate-200 shadow-sm rounded-lg relative">
         
         <div class="flex items-center gap-6 mb-10 pb-8 border-b-2 border-slate-200">
-            
             <div 
                 @click="triggerLogoSelect"
                 class="w-24 h-24 sm:w-32 sm:h-32 bg-white border-2 border-slate-200 rounded-2xl flex items-center justify-center overflow-hidden shadow-sm flex-shrink-0 cursor-pointer group relative"
@@ -142,7 +135,6 @@ const removeMember = (userId) => {
                 <div class="bg-white border-2 border-slate-200 rounded-xl p-6 sm:p-8">
                     <div class="flex justify-between items-center mb-4">
                         <h3 class="text-lg font-black text-slate-900 tracking-tight">SOBRE EL SQUAD</h3>
-                        
                         <button 
                             @click="isEditingAbout = !isEditingAbout"
                             class="text-xs font-bold uppercase tracking-widest transition-colors flex items-center gap-1 cursor-pointer border-none bg-transparent"
@@ -160,8 +152,7 @@ const removeMember = (userId) => {
 
                     <form v-else @submit.prevent="saveAboutSection" class="space-y-3 mb-6">
                         <textarea 
-                            v-model="aboutForm.description"
-                            rows="4" 
+                            v-model="aboutForm.description" rows="4" 
                             placeholder="Redacta la biografía de tu escuadrón, sus hitos y qué tipo de clientes buscan..."
                             class="w-full p-3 bg-slate-50 border-2 border-slate-300 rounded-lg text-sm text-slate-800 font-medium focus:outline-none focus:border-[#2D6A4F]"
                         ></textarea>
@@ -192,7 +183,7 @@ const removeMember = (userId) => {
                     </div>
 
                     <div v-if="portfolio.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        </div>
+                    </div>
                     
                     <div v-else class="p-8 text-center bg-slate-50 border-2 border-dashed border-slate-200 rounded-lg">
                         <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Sin proyectos cargados</p>
@@ -201,54 +192,41 @@ const removeMember = (userId) => {
                 </div>
 
                 <div class="bg-white border-2 border-slate-200 rounded-xl p-6 sm:p-8">
+                    
                     <div class="flex justify-between items-center mb-6">
                         <h3 class="text-lg font-black text-slate-900 tracking-tight">MIEMBROS ({{ members.length + 1 }})</h3>
-                        <button 
+                        
+                        <ActionButton 
+                            label="Invitar" 
+                            color="rose" 
+                            variant="fill" 
+                            size="sm"
+                            icon="M12 4v16m8-8H4"
                             @click="isInviteModalOpen = true"
-                            class="bg-[#E85D75] hover:bg-[#D94F6A] text-white font-bold text-xs uppercase tracking-widest px-4 py-2 rounded-lg transition-colors flex items-center gap-2 shadow-sm cursor-pointer border-none"
-                        >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" /></svg>
-                            INVITAR
-                        </button>
+                        />
                     </div>
                     
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="flex items-center gap-4 p-4 border-2 border-[#E85D75]/20 bg-rose-50/50 rounded-lg">
-                            <div class="w-12 h-12 rounded-full bg-[#E85D75] text-white flex items-center justify-center font-black text-lg">
-                                {{ currentUser.name.charAt(0) }}
-                            </div>
-                            <div class="flex-1 min-w-0">
-                                <p class="text-sm font-bold text-slate-900 truncate">{{ currentUser.name }}</p>
-                                <p class="text-xs text-slate-500 truncate">{{ currentUser.email }}</p>
-                            </div>
-                            <span class="bg-white text-[#E85D75] text-[10px] font-black px-2 py-1 rounded border border-[#E85D75]/30 uppercase tracking-widest">
-                                LÍDER
-                            </span>
-                        </div>
+                        
+                        <SquadMemberCard 
+                            :user="currentUser" 
+                            :is-leader="true" 
+                        />
 
-                        <div v-for="member in members" :key="member.email" class="flex items-center gap-4 p-4 border-2 border-slate-100 hover:border-slate-200 bg-white rounded-lg transition-colors group">
-                            <div class="w-12 h-12 rounded-full bg-[#2D6A4F] text-white flex items-center justify-center font-black text-lg">
-                                {{ member.name.charAt(0) }}
-                            </div>
-                            <div class="flex-1 min-w-0">
-                                <p class="text-sm font-bold text-slate-900 truncate">{{ member.name }}</p>
-                                <p class="text-xs text-slate-500 truncate">{{ member.email }}</p>
-                            </div>
-                            <button 
-                                @click="removeMember(member.id)" 
-                                title="Expulsar miembro"
-                                class="p-2 text-slate-300 hover:text-[#E85D75] hover:bg-rose-50 rounded-md transition-all opacity-0 group-hover:opacity-100 focus:opacity-100 cursor-pointer border-none bg-transparent"
-                            >
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                            </button>
-                        </div>
+                        <SquadMemberCard 
+                            v-for="member in members" 
+                            :key="member.id"
+                            :user="member"
+                            :can-kick="squad.leader_user_id === currentUser.id"
+                            @kick="removeMember"
+                        />
+
                     </div>
                 </div>
 
             </div>
 
             <div class="lg:col-span-4 space-y-6">
-                
                 <div class="bg-white border-2 border-slate-200 rounded-xl p-6 shadow-sm">
                     <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">ESTADÍSTICAS DEL EQUIPO</h3>
                     <div class="space-y-4 font-medium text-sm">
@@ -279,7 +257,6 @@ const removeMember = (userId) => {
                         <p class="text-xs text-slate-500 font-medium">No hay invitaciones en espera.</p>
                     </div>
                 </div>
-
             </div>
 
         </div>
