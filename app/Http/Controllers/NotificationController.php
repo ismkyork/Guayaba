@@ -11,6 +11,13 @@ class NotificationController extends Controller
     // Muestra la lista real de notificaciones desde la DB
     public function index(Request $request)
     {
+        $user = $request->user();
+
+        // LA ESCOBA DE 24 HORAS:
+        $user->notifications()
+            ->where('updated_at', '<', now()->subHours(24))
+            ->delete();
+
         return Inertia::render('Notifications/Index', [
             'notifications' => $request->user()->notifications()->latest()->get()
         ]);

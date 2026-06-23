@@ -1,8 +1,7 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
-import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
 
 defineOptions({ layout: DashboardLayout });
 
@@ -13,28 +12,60 @@ const props = defineProps({
     }
 });
 
-// Ordenar notificaciones
 const sortedNotifications = computed(() => {
     return [...props.notifications].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 });
 
-// Acción para marcar como leídas
+// MEMORIA TEMPORAL: Guarda el ID de la notificación y el veredicto ('accepted' o 'rejected')
+const actedNotifications = ref({});
+
 const markAllAsRead = () => {
     router.post(route('notifications.markAllRead'), {}, {
         preserveScroll: true,
+        onSuccess: () => { console.log('Notificaciones actualizadas.'); }
+    });
+};
+
+const sanitizeUrl = (absoluteUrl) => {
+    if (!absoluteUrl) return '';
+    try {
+        const parsed = new URL(absoluteUrl);
+        return parsed.pathname + parsed.search; 
+    } catch (e) {
+        return absoluteUrl;
+    }
+};
+
+// Modificamos el orquestador para recibir el ID y la acción que tomó el usuario
+// ORQUESTADOR PESIMISTA 
+const respondToInvitation = (url, method = 'post', notifId, actionTaken) => {
+    if (!url) return;
+    const cleanPath = sanitizeUrl(url);
+
+    // 1. Ponemos el botón en estado de carga
+    actedNotifications.value[notifId] = 'loading';
+
+    router[method](cleanPath, {}, {
+        preserveScroll: true,
         onSuccess: () => {
-            console.log('Notificaciones actualizadas con éxito.');
+            // SOLO SI LARAVEL DA EL OK DEFINITIVO, PINTAMOS DE VERDE:
+            actedNotifications.value[notifId] = actionTaken;
+            console.log("¡Contrato firmado en MySQL!");
+        },
+        onError: (errores) => {
+            // Si Laravel lo rechaza, le quitamos el placebo y le gritamos el error
+            delete actedNotifications.value[notifId];
+            const mensajeError = errores.error || "Operación rechazada por el servidor";
+            alert("No te pudiste unir: " + mensajeError);
         }
     });
 };
 
-// Función simple para formatear fechas a "Hace X tiempo"
 const timeAgo = (dateString) => {
     if (!dateString) return '';
     const date = new Date(dateString);
     const now = new Date();
     const seconds = Math.round((now - date) / 1000);
-    
     if (seconds < 60) return 'Hace un momento';
     const minutes = Math.floor(seconds / 60);
     if (minutes < 60) return `Hace ${minutes} min`;
@@ -48,16 +79,16 @@ const timeAgo = (dateString) => {
 <template>
     <Head title="Notificaciones | Guayaba" />
 
-    <SectionTitle 
-        title="Notificaciones" 
-        subtitle="Mantente al tanto de tu actividad en la plataforma"
-    />
-    
-    <div class="flex justify-end mb-4">
+    <div class="mb-8 border-l-4 border-[#E85D75] pl-4 flex justify-between items-end">
+        <div>
+            <h1 class="text-slate-900 font-black text-3xl tracking-tighter uppercase">NOTIFICACIONES</h1>
+            <p class="text-slate-500 font-medium text-sm mt-1">Mantente al tanto de tu actividad en la plataforma</p>
+        </div>
+        
         <button 
             v-if="notifications.some(n => !n.read_at)"
             @click="markAllAsRead" 
-            class="text-xs font-bold text-slate-500 hover:text-[#2D6A4F] uppercase tracking-widest transition-colors flex items-center gap-2"
+            class="text-xs font-bold text-slate-500 hover:text-[#2D6A4F] uppercase tracking-widest transition-colors flex items-center gap-2 cursor-pointer border-none bg-transparent"
         >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
             Marcar todas como leídas
@@ -65,6 +96,7 @@ const timeAgo = (dateString) => {
     </div>
 
     <div class="w-full bg-white border-2 border-slate-300 shadow-sm overflow-hidden">
+        
         <div v-if="notifications.length > 0" class="divide-y-2 divide-slate-100">
             <div 
                 v-for="notification in sortedNotifications" 
@@ -84,30 +116,65 @@ const timeAgo = (dateString) => {
                 <div class="flex-1 min-w-0">
                     <div class="flex justify-between items-start mb-1">
                         <h3 class="text-sm font-black text-slate-900 uppercase tracking-tight truncate pr-4">
-                            {{ notification.data.title || 'Aviso del Sistema' }}
+                            {{ notification.data?.title || 'Aviso del Sistema' }}
                         </h3>
                         <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">
                             {{ timeAgo(notification.created_at) }}
                         </span>
                     </div>
                     
-                    <p class="text-sm text-slate-600 font-medium mb-3">
-                        {{ notification.data.message }}
+                    <p class="text-sm text-slate-600 font-medium mb-4">
+                        {{ notification.data?.message }}
                     </p>
                     
-                    <div class="flex items-center gap-4">
-                        <Link 
-                            v-if="notification.data.action_url" 
-                            :href="notification.data.action_url" 
-                            class="text-xs font-bold text-[#2D6A4F] hover:text-[#1b4332] uppercase tracking-widest transition-colors"
-                        >
-                            Ver detalle &rarr;
-                        </Link>
+                    <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-slate-100">
                         
-                        <span v-if="!notification.read_at" class="flex items-center gap-1 text-[10px] font-black text-[#E85D75] uppercase tracking-widest">
+                       <template v-if="notification.data?.type === 'squad_invitation'">
+                            
+                            <span 
+                                v-if="notification.data?.outcome === 'accepted' || actedNotifications[notification.id] === 'accepted'" 
+                                class="text-xs font-black text-[#2D6A4F] bg-green-50 border border-[#2D6A4F]/30 px-3 py-1.5 uppercase tracking-widest flex items-center gap-1.5"
+                            >
+                                ✓ ¡Te has unido al equipo!
+                            </span>
+
+                            <span 
+                                v-else-if="notification.data?.outcome === 'rejected' || actedNotifications[notification.id] === 'rejected'" 
+                                class="text-xs font-bold text-slate-400 italic bg-slate-100 px-3 py-1.5"
+                            >
+                                Invitación rechazada
+                            </span>
+
+                            <span 
+                                v-else-if="actedNotifications[notification.id] === 'loading'" 
+                                class="text-xs font-bold text-amber-600 bg-amber-50 px-3 py-1.5 animate-pulse"
+                            >
+                                Procesando respuesta...
+                            </span>
+
+                            <template v-else>
+                                <button 
+                                    @click="respondToInvitation(notification.data.actions?.accept_url, 'get', notification.id, 'accepted')"
+                                    class="px-4 py-2 bg-[#2D6A4F] hover:bg-[#1b4332] text-white font-bold text-xs uppercase tracking-widest transition-all cursor-pointer border-none shadow-sm"
+                                >
+                                    Aceptar Invitación
+                                </button>
+
+                                <button 
+                                    @click="respondToInvitation(notification.data.actions?.reject_url, 'post', notification.id, 'rejected')"
+                                    class="px-4 py-2 bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-700 font-bold text-xs uppercase tracking-widest transition-all cursor-pointer border-none"
+                                >
+                                    Rechazar
+                                </button>
+                            </template>
+
+                        </template>
+
+                        <span v-if="!notification.read_at" class="flex items-center gap-1 text-[10px] font-black text-[#E85D75] uppercase tracking-widest" :class="{ 'ml-auto': !notification.data?.actions?.view_url }">
                             <span class="w-2 h-2 rounded-full bg-[#E85D75]"></span> Nueva
                         </span>
                     </div>
+
                 </div>
             </div>
         </div>
