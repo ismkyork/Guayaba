@@ -87,41 +87,6 @@ const cancelNameEdit = () => {
 
         <div class="bg-white border-2 border-slate-200 shadow-sm flex flex-col">
             
-<<<<<<< Updated upstream
-            <div>
-                <span v-if="user.kyc_status === 'verified'" class="inline-flex items-center gap-2 px-4 py-2 bg-[#2D6A4F] text-white font-bold uppercase tracking-widest text-xs border-2 border-[#2D6A4F] shadow-sm">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
-                    Verificado
-                </span>
-
-                <span v-else-if="user.kyc_status === 'pending'" class="inline-flex items-center gap-2 px-4 py-2 bg-amber-400 text-slate-900 font-bold uppercase tracking-widest text-xs border-2 border-amber-500 shadow-sm">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                    Pendiente
-                </span>
-
-                <span v-else-if="user.kyc_status === 'rejected'" class="inline-flex items-center gap-2 px-4 py-2 bg-[#E85D75] text-white font-bold uppercase tracking-widest text-xs border-2 border-[#E85D75] shadow-sm">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
-                    Rechazado
-                </span>
-
-                <div v-else class="flex items-center gap-3">
-                    <Link 
-                        :href="route('kyc.verify')" 
-                        class="inline-flex items-center px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold uppercase tracking-widest text-xs border-2 border-slate-800 transition-colors shadow-sm cursor-pointer"
-                    >
-                        Verificar Identidad
-                    </Link>
-                </div>
-            </div>
-        </div>
-
-        <form @submit.prevent="submit" class="space-y-8">
-            
-            <div class="flex flex-col sm:flex-row items-center gap-6 p-6 border-2 border-slate-200 bg-slate-50">
-                <div class="w-32 h-32 bg-white border-2 border-slate-300 flex flex-col items-center justify-center overflow-hidden relative group shrink-0">
-                    <img v-if="fotoPreview" :src="fotoPreview" class="w-full h-full object-cover">
-                    <span v-else class="text-5xl font-black text-slate-300">{{ (form.name || 'U').charAt(0).toUpperCase() }}</span>
-=======
             <!-- ==========================================
                  1. ESTADO KYC 
                  ========================================== -->
@@ -131,7 +96,6 @@ const cancelNameEdit = () => {
                         <h3 class="font-bold text-slate-900 uppercase tracking-widest text-xs mb-1">Estado de Verificación (KYC)</h3>
                         <p class="text-sm text-slate-500 font-medium">Requerido para operar de forma segura en el marketplace.</p>
                     </div>
->>>>>>> Stashed changes
                     
                     <div>
                         <span v-if="user.kyc_verified == 1 || user.kyc_verified === true" class="inline-flex items-center gap-2 px-4 py-2 bg-[#2D6A4F] text-white font-bold uppercase tracking-widest text-xs border-2 border-[#2D6A4F] shadow-sm">
