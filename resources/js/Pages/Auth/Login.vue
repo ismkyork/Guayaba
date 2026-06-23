@@ -1,7 +1,10 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { usePasswordToggle } from '@/Composables/usePasswordToggle';
+
+// 1. Importamos los componentes 
+import FormInput from '@/Components/Forms/FormInput.vue';
+import FormPassword from '@/Components/Forms/FormPassword.vue';
 
 defineProps({
     canResetPassword: {
@@ -17,9 +20,6 @@ const form = useForm({
     password: '',
     remember: false,
 });
-
-// Importamos la lógica del ojito desde nuestro composable
-const { showPassword, inputType, togglePassword } = usePasswordToggle();
 
 const submit = () => {
     form.post(route('login'), {
@@ -78,48 +78,24 @@ const hasErrors = computed(() => Object.keys(form.errors).length > 0);
 
                 <form @submit.prevent="submit" class="w-full space-y-6">
                     
-                    <div class="w-full">
-                        <label for="email" class="guayaba-label">
-                            Correo Electrónico
-                        </label>
-                        <input 
-                            id="email" 
-                            type="email" 
-                            v-model="form.email" 
-                            @input="form.clearErrors('email')"
-                            required 
-                            autofocus 
-                            class="guayaba-input"
-                            placeholder="tu@correo.com"
-                        >
-                        <div v-if="form.errors.email" class="guayaba-error">{{ form.errors.email }}</div>
-                    </div>
+                    <!-- CAMPO 1: CORREO -->
+                    <FormInput 
+                        id="email"
+                        type="email"
+                        label="Correo Electrónico"
+                        v-model="form.email"
+                        :error="form.errors.email"
+                        placeholder="tu@correo.com"
+                        required autofocus 
+                    />
 
-                    <div class="w-full">
-                        <label for="password" class="guayaba-label">
-                            Contraseña
-                        </label>
-                        <div class="relative w-full">
-                            <input 
-                                id="password" 
-                                :type="inputType" 
-                                v-model="form.password" 
-                                @input="form.clearErrors('password')"
-                                required 
-                                class="guayaba-input !pr-12 tracking-widest"
-                                placeholder="••••••••"
-                            >
-                            <button 
-                                type="button" 
-                                @click="togglePassword"
-                                class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 focus:outline-none transition-colors"
-                            >
-                                <svg v-if="!showPassword" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
-                                <svg v-else xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                            </button>
-                        </div>
-                        <div v-if="form.errors.password" class="guayaba-error">{{ form.errors.password }}</div>
-                    </div>
+                    <!-- CAMPO 2: CONTRASEÑA  -->
+                    <FormPassword 
+                        id="password"
+                        label="Contraseña"
+                        v-model="form.password"
+                        :error="form.errors.password"
+                    />
 
                     <div class="flex items-center justify-between mt-4">
                         <label class="flex items-center cursor-pointer">
@@ -164,7 +140,6 @@ const hasErrors = computed(() => Object.keys(form.errors).length > 0);
     initial-value: 0turn;
 }
 
-/* Animación VERDE: Acelerada a 0.8s */
 .animated-border-green {
     background-image: conic-gradient(
         from var(--border-angle),
@@ -175,7 +150,6 @@ const hasErrors = computed(() => Object.keys(form.errors).length > 0);
     animation: spin-glow 0.8s linear infinite;
 }
 
-/* Animación ROJA: Acelerada a 0.8s */
 .animated-border-red {
     background-image: conic-gradient(
         from var(--border-angle),
@@ -187,11 +161,7 @@ const hasErrors = computed(() => Object.keys(form.errors).length > 0);
 }
 
 @keyframes spin-glow {
-    0% {
-        --border-angle: 0turn;
-    }
-    100% {
-        --border-angle: 1turn;
-    }
+    0% { --border-angle: 0turn; }
+    100% { --border-angle: 1turn; }
 }
 </style>

@@ -84,12 +84,7 @@ const isRouteActive = (routeName) => {
     return page.component.toLowerCase().includes(viewName);
 };
 
-const logout = () => {
-    router.post(route('logout'), {}, {
-        onSuccess: () => window.location.href = '/Guayaba/public',
-        onError: (errors) => console.error(errors)
-    });
-};
+
 
 // Cerrar dropdown al hacer clic fuera
 const closeDropdown = (event) => {
@@ -291,12 +286,18 @@ onUnmounted(() => {
                                 </svg>
                                 Perfil
                             </Link>
-                            <button @click="logout" class="flex items-center gap-3 w-full px-4 py-3 text-sm font-bold uppercase tracking-wider text-red-600 hover:bg-red-50 transition-all">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <Link 
+                                :href="route('logout')" 
+                                method="post" 
+                                as="button" 
+                                type="button"
+                                class="flex items-center gap-3 w-full px-4 py-3 text-sm font-bold uppercase tracking-wider text-red-600 hover:bg-red-50 transition-all border-none bg-transparent cursor-pointer text-left font-inherit"
+                            >
+                                <svg class="w-4 h-4 shadow-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                                 </svg>
                                 Salir
-                            </button>
+                            </Link>
                         </div>
                     </div>
                 </div>
