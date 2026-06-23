@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SquadController;
 use Inertia\Inertia;
 use App\Http\Controllers\AiGeneratorController;
+use App\Http\Controllers\EscrowController;
 use App\Http\Controllers\ProjectMatchController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\NotificationController;
@@ -156,6 +157,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Rutas de Objetivos Dinámicos 
     Route::post('/projects/{project}/milestones', [MilestoneController::class, 'store'])->name('projects.milestones.store');
+
+    // Rutas de Escrow y pagos (PayPal)
+    // El cliente dispara el pago (Genera la orden y obtiene el link)
+    Route::post('/milestones/{milestone}/pay', [EscrowController::class, 'payWithPayPal'])->name('paypal.pay');
+    // PayPal devuelve al cliente aquí si el pago fue un éxito (Captura el dinero)
+    Route::get('/milestones/{milestone}/paypal-success', [EscrowController::class, 'capturePayPalPayment'])->name('paypal.success');
+    // PayPal devuelve al cliente aquí si canceló la ventana
+    Route::get('/milestones/{milestone}/paypal-cancel', [EscrowController::class, 'cancelPayPalPayment'])->name('paypal.cancel');
 });
  
 
