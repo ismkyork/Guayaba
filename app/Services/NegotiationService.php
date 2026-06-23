@@ -68,10 +68,20 @@ class NegotiationService
 
         return DB::transaction(function () use ($match, $role) {
             
-            // Asignación dinámica para no escribir métodos separados de aprobación
-            $column = "{$role}_accepted";
-            $match->$column = true;
-            $match->save();
+        //Si es el líder verifica que todos los miebros aceptaron
+        if ($role === 'squad') {
+            
+            $unconfirmedCount = $match->squad->members()->wherePivot('accepted', false)->count();
+            
+            if ($unconfirmedCount > 0) {
+                throw new \Exception("Aún hay miembros que no han aceptado los términos.");
+            }
+        }
+
+        // Aceptación del rol (client o squad líder)
+        $column = "{$role}_accepted";
+        $match->$column = true;
+        $match->save();
 
             // Si ambos aceptan se aprueba el contrato
             if ($match->client_accepted && $match->squad_accepted) {

@@ -69,10 +69,11 @@ class User extends Authenticatable implements MustVerifyEmail
     // Relación: Un usuario puede ser miembro de un Squad.
     public function squads(): BelongsToMany
     {
-        return $this->belongsToMany(Squad::class, 'squad_user')->withTimestamps();
+        return $this->belongsToMany(Squad::class, 'squad_user')
+                ->withPivot('accepted') 
+                ->withTimestamps();
     }
-
-
+    
     //Relación: Un usuario tiene un perfil KYC.
 
     public function kycProfile(): HasOne
