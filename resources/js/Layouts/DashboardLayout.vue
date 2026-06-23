@@ -110,19 +110,14 @@ class Particle {
         this.y = y;
         this.vx = (Math.random() - 0.5) * 0.25;
         this.vy = (Math.random() - 0.5) * 0.25;
-        // Brutalismo: formas cuadradas o rectangulares, no círculos
         this.size = Math.random() * 6 + 3;
         this.width = this.size;
         this.height = this.size * (Math.random() * 0.5 + 0.75);
-        // Opacidad más firme, sin difuminados
         this.alpha = Math.random() * 0.35 + 0.4;
-        // Rotación aleatoria para dar sensación de "desorden brutalista"
         this.rotation = Math.random() * 90;
         this.rotationSpeed = (Math.random() - 0.5) * 0.2;
-        // Colores de la paleta brutalista
         const colors = ['#2D6A4F', '#E85D75', '#1a1a1a', '#4a4a4a', '#8B5CF6'];
         this.color = colors[Math.floor(Math.random() * colors.length)];
-        // Algunas partículas serán líneas en lugar de rectángulos
         this.isLine = Math.random() > 0.7;
         this.lineLength = Math.random() * 15 + 8;
         this.lineWidth = Math.random() * 1.5 + 0.5;
@@ -159,16 +154,13 @@ class Particle {
         ctx.strokeStyle = this.color;
         
         if (this.isLine) {
-            // Líneas brutalistas (sin redondeos)
             ctx.lineWidth = this.lineWidth;
             ctx.beginPath();
             ctx.moveTo(-this.lineLength / 2, 0);
             ctx.lineTo(this.lineLength / 2, 0);
             ctx.stroke();
         } else {
-            // Rectángulos brutalistas (sin redondeos)
             ctx.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
-            // Borde sutil para dar contraste
             if (this.size > 4) {
                 ctx.globalAlpha = this.alpha * 0.3;
                 ctx.strokeRect(-this.width / 2, -this.height / 2, this.width, this.height);
@@ -228,12 +220,12 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="min-h-screen bg-[#FAF8F6] font-sans antialiased selection:bg-[#E85D75]/25 selection:text-slate-900 relative overflow-hidden">
+    <div class="min-h-screen bg-[#FAF8F6] font-sans antialiased selection:bg-[#E85D75]/25 selection:text-slate-900 relative">
         <!-- Canvas de partículas de fondo -->
         <canvas ref="canvasRef" class="fixed top-0 left-0 w-full h-full pointer-events-none z-0 opacity-60"></canvas>
 
-        <!-- HEADER -->
-        <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-sm border-b-2 border-slate-200/80">
+        <!-- HEADER con efecto glass -->
+        <header class="sticky top-0 z-40 bg-white/60 backdrop-blur-xl border-b-2 border-slate-200/80">
             <div class="flex justify-between items-center px-6 py-4">
                 <!-- Logo + título -->
                 <div class="flex items-center gap-4">
@@ -313,8 +305,8 @@ onUnmounted(() => {
 
         <!-- SIDEBAR + MAIN -->
         <div class="flex relative z-10">
-            <!-- Sidebar -->
-            <aside class="w-20 bg-white/80 backdrop-blur-sm border-r-2 border-slate-200/80 min-h-screen shadow-sm">
+            <!-- Sidebar con sticky (se mueve con la página pero se mantiene visible) -->
+            <aside class="w-20 bg-white/60 backdrop-blur-md border-r-2 border-slate-200/80 shadow-sm sticky top-[73px] self-start">
                 <nav class="p-3 space-y-2">
                     <div v-for="item in menuOptions" :key="item.id" class="relative group">
                         <component
