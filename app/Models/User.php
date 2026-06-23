@@ -86,4 +86,13 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->belongsTo(Role::class);
     }
+
+    /**
+     * Comprueba si el usuario tiene un rol específico.
+     */
+    public function hasRole(string $roleName): bool
+    {
+        // Verifica que el usuario tenga un rol asignado y que el nombre coincida
+        return $this->role !== null && $this->role->name === $roleName;
+    }
 }
