@@ -12,30 +12,17 @@ class SquadInvitationNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    /**
-     *  Recibe el squad y el usuario que envía la invitación
-     */
-    public function __construct(public Squad $squad, public User $inviter)
+    // 1. AÑADIMOS EL TERCER PARÁMETRO ($token) AL CONSTRUCTOR:
+    public function __construct(public Squad $squad, public User $inviter, public string $token)
     {
         //
     }
 
-    /**
-     * Actualiza la bdd
-     *
-     * @return array<int, string>
-     */
     public function via(object $notifiable): array
     {
         return ['database'];
     }
 
-
-    /**
-     * Get the array representation of the notification.
-     *
-     * @return array<string, mixed>
-     */
     public function toArray(object $notifiable): array
     {
         return [
@@ -51,9 +38,12 @@ class SquadInvitationNotification extends Notification implements ShouldQueue
                 'squad_id'   => $this->squad->id,
                 'inviter_id' => $this->inviter->id,
             ],
-            'actions' => [
-                
-                'accept_url' => route('squads.join'),
+            'actions'         => [
+                // =========================================================
+                // 2. ESTA ES LA LÍNEA CURADA APUNTANDO AL GET REAL:
+                // =========================================================
+                'accept_url' => route('squads.invitation.accept', $this->token), 
+
                 'reject_url' => route('squads.invitation.reject', $this->squad->id),
                 'view_url'   => route('squads.show', $this->squad->id),
             ]

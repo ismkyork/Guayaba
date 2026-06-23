@@ -19,37 +19,66 @@ class SquadMemberController extends Controller
 {
     
     // 1. Registro y generación de invitaciones (Envío de correo)
-  
-    public function store(StoreSquadInvitationRequest $request)
+ public function store(StoreSquadInvitationRequest $request)
     {
         $data = $request->validated();
+        $squad = Squad::findOrFail($data['squad_id']);
 
-        // Token para identificar y validar la invitación
-        $token = Str::random(32);
+        // 1. Buscamos si el correo ya pertenece a un usuario de Guayaba
+        $targetUser = User::where('email', $data['email'])->first();
 
-        $squad = Squad::find($data['squad_id']);
-      
+        // =========================================================
+        // CAMINO A: EL USUARIO YA ESTÁ REGISTRADO EN LA PLATAFORMA
+        // =========================================================
+        if ($targetUser) {
+            
+            // REGLA KYC (Solo aplica si existe):
+            if (!$targetUser->kyc_verified) {
+                return back()->withErrors(['email' => 'Operación rechazada: Este desarrollador está registrado pero no ha verificado su identidad (KYC).']);
+            }
 
-        // Guarda la invitación en estado pendiente 
-        SquadInvitation::create([
-            'squad_id' => $data['squad_id'],
-            'email' => $data['email'],
-            'token' => $token,
-            'status' => 'pending',
-        ]);
+            // REGLA DE DUPLICIDAD: ¿Ya está adentro?
+            $isLeader = $squad->leader_user_id === $targetUser->id;
+            $isMember = $squad->members()->where('users.id', $targetUser->id)->exists();
 
-        // Enviar el correo al usuario
-        Mail::to($request->email)->send(new SquadInvitationMail($squad, $token));
-
-        $invitedUser = User::where('email', $data['email'])->first();
-        if($invitedUser){
-            $invitedUser->notify(new \App\Notifications\SquadInvitationNotification($squad, $request->user()));
+            if ($isLeader || $isMember) {
+                return back()->withErrors(['email' => 'Este desarrollador ya forma parte de tu escuadrón.']);
+            }
         }
 
-        // Retorna a la vista anterior con mensaje de éxito (Actualizado)
+        // =========================================================
+        // REGLA UNIVERSAL (Para registrados y novatos): Control de Spam
+        // =========================================================
+        $hasPending = SquadInvitation::where('squad_id', $squad->id)
+            ->where('email', $data['email'])
+            ->where('status', 'pending')
+            ->exists();
+
+        if ($hasPending) {
+            return back()->withErrors(['email' => 'Ya existe una invitación pendiente enviada a este correo.']);
+        }
+
+        // Despachamos la orden para ambos mundos:
+        $token = Str::random(32);
+        
+        SquadInvitation::create([
+            'squad_id' => $squad->id,
+            'email'    => $data['email'],
+            'token'    => $token,
+            'status'   => 'pending',
+        ]);
+
+        // El Mail sale SIEMPRE (tenga cuenta o no):
+        Mail::to($data['email'])->send(new SquadInvitationMail($squad, $token));
+
+        // La campanita de la app se toca SOLO si el usuario existe:
+        if ($targetUser) {
+            $targetUser->notify(new \App\Notifications\SquadInvitationNotification($squad, $request->user(), $token));
+        }
+
         return back()->with('success', __('messages.squads.invitation_sent'));
     }
-
+    
     //Verifica la validez de una invitación antes de permitir su aceptación
     public function check(string $token)
     {
@@ -98,25 +127,22 @@ class SquadMemberController extends Controller
         }
     }
 
-
-    
-  
-    // Validación de token y unión al equipo (Recepción)
+   // 2. Validación de token y unión al equipo (Recepción)
     public function accept(string $token)
     {
-        //Busca la invitación pendiente
         $invitation = SquadInvitation::where('token', $token)
             ->where('status', 'pending')
+            // Solo acepta tokens que hayan nacido hace 24 horas o menos
+            ->where('created_at', '>=', now()->subHours(24))
             ->first();
 
         if (!$invitation) {
-            return redirect()->route('squads.index')->withErrors(['error' => __('messages.squads.invitation_invalid')]);
+            return redirect()->route('squads.index')->withErrors(['error' => 'La invitación no existe o ha caducado (Límite de 24 horas).']);
         }
 
         /** @var \App\Models\User $user */
         $user = Auth::user();
 
-        //El correo autenticado debe coincidir con el invitado
         if ($user->email !== $invitation->email) {
             return redirect()->route('squads.index')->withErrors(['error' => __('messages.squads.login_required')]);
         }
@@ -133,16 +159,30 @@ class SquadMemberController extends Controller
                 ->withErrors(['error' => 'Debes completar y aprobar tu verificación de identidad (KYC) antes de unirte al escuadrón.']);
         }
 
-        //Agrega el squad al usuario
+        // Agrega el squad al usuario
         $user->squads()->syncWithoutDetaching([$invitation->squad_id]);
 
-        //Marca la invitación como utilizada
+        // Marca la invitación como utilizada
         $invitation->update(['status' => 'accepted']);
+
+        // =========================================================
+        // HIGIENE MODERNA: Tatuamos 'outcome' en vez de borrar
+        // =========================================================
+        $notification = $user->notifications()
+            ->where('data->type', 'squad_invitation')
+            ->where('data->payload->squad_id', $invitation->squad_id)
+            ->first();
+
+        if ($notification) {
+            $data = $notification->data;
+            $data['outcome'] = 'accepted'; // <--- INGLÉS PURO
+            $notification->data = $data;
+            $notification->save();
+        }
 
         return redirect()->route('squads.index')->with('success', __('messages.squads.welcome'));
     }
-
-   // Eliminar (Expulsar) a un miembro del escuadrón
+   // 3. Eliminar (Expulsar) a un miembro del escuadrón
     public function destroy(Squad $squad, User $user)
     {
         // Solo el líder puede expulsar
@@ -181,7 +221,8 @@ class SquadMemberController extends Controller
         return back()->with('success', 'Rol del miembro actualizado correctamente.');
     }
     // Rechazar Invitación
-    public function reject(Squad $squad){
+   public function reject(Squad $squad)
+    {
         $user = Auth::user();
         $invitation = SquadInvitation::where('squad_id', $squad->id)
             ->where('email', $user->email)
@@ -189,12 +230,26 @@ class SquadMemberController extends Controller
             ->first();
 
         if (!$invitation) {
-            // mensaje fállido si la invitación no existe o ya fue procesada
             return back()->withErrors(['error' => __('messages.squads.invitation_invalid')]);
         }
 
         // Se cambia el estado a rechazado en la bdd
         $invitation->update(['status' => 'rejected']);
+
+        // =========================================================
+        // HIGIENE MODERNA: Tatuamos 'outcome' también al rechazar
+        // =========================================================
+        $notification = $user->notifications()
+            ->where('data->type', 'squad_invitation')
+            ->where('data->payload->squad_id', $squad->id)
+            ->first();
+
+        if ($notification) {
+            $data = $notification->data;
+            $data['outcome'] = 'rejected'; // <--- INGLÉS PURO
+            $notification->data = $data;
+            $notification->save();
+        }
 
         return back()->with('success', __('messages.squads.invitation_declined'));
     }

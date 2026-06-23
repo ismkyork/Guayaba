@@ -1,13 +1,13 @@
 <?php
 
 namespace App\Http\Controllers;
-
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,15 +27,39 @@ class ProfileController extends Controller
     /**
      * Update the user's profile information.
      */
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+ public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user();
+        
+        // 1. Validamos todos los datos que llegan
+        $validatedData = $request->validated();
+        
+        // 2. CRÍTICO: Quitamos el archivo de la matriz de datos para que 
+        // Laravel no intente guardar el objeto binario directamente en la BDD
+        unset($validatedData['profile_photo']);
+        
+        // 3. Llenamos el modelo solo con los datos de texto (nombre, apellido, email)
+        $user->fill($validatedData);
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        // 4. Procesamos la foto de manera independiente
+        if ($request->hasFile('profile_photo')) {
+            // Borramos la anterior si existe
+            if ($user->profile_photo) {
+                Storage::disk('public')->delete($user->profile_photo);
+            }
+
+            // Guardamos el archivo físico y obtenemos su ruta (texto)
+            $path = $request->file('profile_photo')->store('profile-photos', 'public');
+            
+            // Le asignamos el texto limpio a la columna
+            $user->profile_photo = $path;
         }
 
-        $request->user()->save();
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
+        }
+
+        $user->save();
 
         return Redirect::route('profile.edit');
     }
