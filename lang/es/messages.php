@@ -70,9 +70,22 @@ return [
     'negotiation' => [
         'errors' => [
             'invalid_role' => 'Rol inválido para la negociación. Se esperaba "client" o "squad".',
+            'missing_terms' => 'No se puede aceptar el contrato. Aún no hay precio ni tiempo de entrega definidos.',
         ],
         'success' => [
             'step_approved' => 'Aprobación registrada. El contrato se sellará cuando ambas partes confirmen.',
-        ], 
+        ],
+        'milestones' => [
+            'initial_deposit_title' => 'Anticipo Inicial (50%)',
+        ],
+    ],
+    'milestones' => [
+        'errors' => [
+            'no_active_contract' => 'No existe un contrato firmado y activo para este proyecto.',
+            'limit_exceeded' => 'Límite excedido. Solo puedes asignar hasta :available USD para los objetivos restantes.',
+        ],
+        'success' => [
+            'created' => 'Objetivo creado exitosamente.',
+        ],
     ]
 ];

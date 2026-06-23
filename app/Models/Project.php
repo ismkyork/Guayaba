@@ -30,4 +30,15 @@ class Project extends Model
     public function matches(){
         return $this->hasMany(ProjectMatch::class, 'project_id');
     }
+    public function squad()
+    {
+        return $this->hasOneThrough(
+            Squad::class,
+            ProjectMatch::class,
+            'project_id', // Foránea en project_matches
+            'id',         // Local en squads
+            'id',         // Local en projects
+            'squad_id'    // Foránea en project_matches
+        )->where('project_matches.status', 'accepted'); 
+    }
 }

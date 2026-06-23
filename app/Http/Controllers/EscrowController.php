@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Srmklive\PayPal\Services\PayPal as PayPalClient;
 use App\Models\Milestone;
 use App\Models\Wallet;
+use \Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -109,18 +110,26 @@ class EscrowController extends Controller
 
         // Verificamos que el pago se haya completado exitosamente
         if (isset($response['status']) && $response['status'] == 'COMPLETED') {
+
+            // Extraemos el ID de transacción real de PayPal para auditoría
+            $paypalTransactionId = $response['purchase_units'][0]['payments']['captures'][0]['id'] ?? 'PAYPAL_REF_UNKNOWN';
             
             // Iniciamos la transacción segura en nuestra BD
             DB::beginTransaction();
             try {
                 // A. Cambiamos el estado del hito a "financiado"
-                $milestone->update(['status' => 'funded']);
+                $milestone->update(['status' => 'funded', 'transaction_id' => $paypalTransactionId]);
 
                 // B. Guardamos el dinero en el Escrow (retenido) de la billetera del Squad
                 $squadWallet = $milestone->project->squad->wallet; 
                 
                 if ($squadWallet) {
                     $squadWallet->increment('balance_held', $milestone->amount);
+                }
+
+                // C. Si el pago es exitoso, el proyecto arranca automáticamente.
+                if (in_array($milestone->project->status, ['matched', 'contract_signed'])) {
+                    $milestone->project->update(['status' => 'in_progress']);
                 }
 
                 DB::commit();
@@ -130,18 +139,26 @@ class EscrowController extends Controller
                 return redirect()->route('projects.show', $milestone->project_id)
                     ->with('success', '¡Pago de $'. number_format($milestone->amount, 2) .' completado! Los fondos están seguros en Escrow.');
 
+                
+
             } catch (\Exception $e) {
                 DB::rollBack();
                 // Si la BD falla, el dinero está en PayPal pero no en Guayaba. 
                 // Aquí en el futuro puedes agregar logs para auditoría.
+                Log::critical("Fallo BD tras cobro de PayPal. Milestone: {$milestone->id}. Error: {$e->getMessage()}");
+
                 return redirect()->route('projects.show', $milestone->project_id)
                     ->with('error', 'El pago se procesó, pero hubo un error interno. Contacte a soporte.');
+                
             }
+            
         }
 
+        
         // Si el status no fue COMPLETED
         return redirect()->route('projects.show', $milestone->project_id)
             ->with('error', 'El pago no pudo ser procesado por PayPal.');
+       
     }
 
     // 2. EL MÉTODO DE CANCELACIÓN (Si el cliente se arrepiente y cierra la ventana de PayPal)
