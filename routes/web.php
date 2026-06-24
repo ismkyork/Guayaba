@@ -151,6 +151,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     //Rutas de notificaciones
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.markAllRead');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
 
     //Rutas del chat de negociación
     Route::get('/matches/{match}/chat', [ProjectMatchController::class, 'viewChat'])->name('chat.view');

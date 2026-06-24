@@ -13,33 +13,48 @@ use Inertia\Response;
 class ProjectController extends Controller
 {
     public function store(StoreProjectRequest $request): RedirectResponse
-    {
-        $user = auth()->user();
-    
-        if (!$user->clientProfile) {
-            return back()->withErrors(['error' => 'Tu perfil de cliente está incompleto o corrupto. Contacta a soporte.']);
-        }
-        
-        $validatedData = $request->validated();
+{
+    $user = auth()->user();
 
-        $project = Project::create([
-            'client_id' => $user->clientProfile->id,
-            'title' => $validatedData['title'],
-            'general_objective' => $validatedData['general_objective'],
-            'detailed_requirements' => $validatedData['detailed_requirements'] ?? null,
-            'complexity_score' => $validatedData['complexity_score'] ?? null,
-            'budget_range' => $validatedData['budget_range'] ?? 'No especificado',
-            'status' => $validatedData['status'] ?? 'open',
-        ]);
-
-        return redirect()->route('dashboard')->with('success', '¡Proyecto guardado exitosamente!');
+    // Validamos que la relación exista antes de intentar sacar el ID
+    if (!$user->clientProfile) {
+        return back()->withErrors(['error' => 'Tu perfil de cliente está incompleto o corrupto. Contacta a soporte.']);
     }
     
-    public function index(Request $request): Response
-    {
-        $query = Project::query()
+     if (!$user->clientProfile) {
+            return back()->withErrors(['error' => 'Tu perfil de cliente está incompleto o corrupto. Contacta a soporte.']);
+      }
+    $validatedData = $request->validated();
+
+    // Guardamos en la tabla, inyectando el client_id de forma segura desde el backend.
+    $project = Project::create([
+        'client_id' => $user->clientProfile->id,
+        'title' => $validatedData['title'],
+        'general_objective' => $validatedData['general_objective'],
+        'detailed_requirements' => $validatedData['detailed_requirements'] ?? null,
+        'complexity_score' => $validatedData['complexity_score'] ?? null,
+        'budget_range' => $validatedData['budget_range'] ?? 'No especificado',
+        'status' => $validatedData['status'] ?? 'open',
+    ]);
+
+    // ✨ NUEVO: Conectamos las Skills generadas por la IA a la tabla pivote 'project_skill'
+    if (!empty($validatedData['suggested_skills'])) {
+        // Buscamos los IDs en la base de datos basándonos en los nombres que trajo la IA
+        $skillIds = \App\Models\Skill::whereIn('name', $validatedData['suggested_skills'])->pluck('id');
+        
+        // Sincronizamos las relaciones en la tabla pivote
+        $project->skills()->sync($skillIds);
+    }
+
+    // Redirigimos al frontend al estilo Inertia
+    return redirect()->route('dashboard')
+        ->with('success', '¡Proyecto y tecnologías guardadas exitosamente en la base de datos!');
+}
+    public function index(Request $request): Response{
+        $projects = Project::query()
             ->with(['client.user:id,name,last_name', 'client'])
-            ->where('status', 'open');
+            // Solo proyectos disponibles
+            ->where('status', 'open')
 
         // Filtro de búsqueda por título u objetivo
         if ($request->filled('search')) {

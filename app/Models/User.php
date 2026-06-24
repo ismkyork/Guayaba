@@ -20,10 +20,8 @@ use App\Models\Client;
 // verificación de email obligatoria (MustVerifyEmail)
 class User extends Authenticatable implements MustVerifyEmail
 {
-    // 2. AÑADIR HasApiTokens AL INICIO DE ESTA LÍNEA
+    // Añadir HasApiTokens AL INICIO DE ESTA LÍNEA
     use HasApiTokens, HasFactory, Notifiable;
-
-
 
 
     protected $fillable = [
@@ -73,13 +71,6 @@ class User extends Authenticatable implements MustVerifyEmail
                 ->withPivot('accepted') 
                 ->withTimestamps();
     }
-    
-    //Relación: Un usuario tiene un perfil KYC.
-
-    public function kycProfile(): HasOne
-    {
-        return $this->hasOne(KycProfile::class);
-    }
 
     //Relación: Un usuario tiene un rol (Admin, Cliente, Programador).
 
@@ -96,9 +87,5 @@ class User extends Authenticatable implements MustVerifyEmail
         // Verifica que el usuario tenga un rol asignado y que el nombre coincida
         return $this->role !== null && $this->role->name === $roleName;
     }
-    //Determina si el kyc está completo
-    public function isKycComplete(): bool
-    {
-        return $this->kyc_verified === true && $this->kycProfile()->exists();
-    }
+ 
 }

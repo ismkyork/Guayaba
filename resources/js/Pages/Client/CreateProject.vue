@@ -13,9 +13,10 @@ const form = useForm({
     title: '',
     general_objective: '',
     detailed_requirements: '',
-    complexity_score: 0, // ✨ NUEVO: Atrapamos la complejidad
+    complexity_score: 0, //
     status: 'open',
-    budget_range: 'No especificado'
+    budget_range: 'No especificado',
+    suggested_skills: []
 });
 
 // Propiedad computada para mostrar el formulario solo si hay datos
@@ -42,7 +43,8 @@ const generateWithAI = async () => {
             form.title = response.data.title;
             form.detailed_requirements = response.data.markdown;
             form.complexity_score = response.data.complexity;
-            
+            form.budget_range = response.data.budget_range;
+            form.suggested_skills = response.data.suggested_skills;
             // El objetivo general es exactamente lo que el cliente redactó
             form.general_objective = clientIdea.value;
         }

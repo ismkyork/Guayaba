@@ -2,8 +2,8 @@
   <div class="chatbot-wrapper">
     <div v-if="isOpen" class="chat-window">
       <div class="chat-header">
-        <h4>Asistente Técnico IA</h4>
-        <button class="close-btn" @click="toggleChat">×</button>
+        <h4>Asistente T茅cnico IA</h4>
+        <button class="close-btn" @click="toggleChat">脳</button>
       </div>
 
       <div class="chat-body" ref="chatBody">
@@ -35,7 +35,7 @@
     </div>
 
     <button v-else class="floating-btn" @click="toggleChat">
-      💬
+      馃挰
     </button>
   </div>
 </template>
@@ -73,9 +73,14 @@ const checkHandoffTriggers = (text) => {
       text: 'Entendido. Te estoy redirigiendo a la sala de soporte humano con un administrador...' 
     });
     
-    // Esperamos 1.5 segundos y redirigimos a la página estática grande
+    // --- LoGICA DE REDIRECCIoN DINAMICA ---
+    // Detectamos si el usuario esto en el area de cliente o desarrollador por la URL
+    const isClient = window.location.pathname.startsWith('/client');
+    const targetUrl = isClient ? '/client/support' : '/developer/support';
+
+    // Esperamos 1.5 segundos y redirigimos a la p谩gina correcta
     setTimeout(() => {
-        router.visit('/developer/support'); 
+        router.visit(targetUrl); 
     }, 1500);
     
     return true;
@@ -93,14 +98,14 @@ const sendMessage = async () => {
   isTyping.value = true;
   await scrollToBottom();
 
-  // Verificar redirección
+  // Verificar redirecci贸n
   if (checkHandoffTriggers(text)) {
       isTyping.value = false;
       await scrollToBottom();
       return; 
   }
 
-  // Petición a la IA (Gemini)
+  // Petici贸n a la IA (Gemini)
   try {
       const response = await axios.post('/chatbot/message', {
         message: text,
@@ -112,7 +117,7 @@ const sendMessage = async () => {
       }
   } catch (error) {
     console.error('Chat error:', error);
-    messages.value.push({ role: 'model', text: 'Ocurrió un error de conexión.' });
+    messages.value.push({ role: 'model', text: 'Ocurrio un error de conexion.' });
   } finally {
     isTyping.value = false;
     await scrollToBottom();
@@ -124,7 +129,7 @@ const sendMessage = async () => {
 .chatbot-wrapper {
   position: fixed;
   bottom: 20px;
-  left: 20px; /* ¡AQUÍ ESTÁ LA MAGIA! Cambiado de right a left */
+  left: 20px;
   z-index: 9999;
   font-family: sans-serif;
 }
@@ -156,7 +161,6 @@ const sendMessage = async () => {
   flex-direction: column;
   overflow: hidden;
   border: 1px solid #e5e7eb;
-  /* Como está a la izquierda, nos aseguramos de que la burbuja no se salga de la pantalla */
   transform-origin: bottom left; 
 }
 

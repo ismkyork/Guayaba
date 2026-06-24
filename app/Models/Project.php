@@ -42,4 +42,9 @@ class Project extends Model
             'squad_id'    // Foránea en project_matches
         )->where('project_matches.status', 'accepted'); 
     }
+        // Tecnologías que requiere este proyecto
+    public function skills()
+    {
+        return $this->belongsToMany(Skill::class);
+    }
 }

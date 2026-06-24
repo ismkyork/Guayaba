@@ -66,6 +66,19 @@ return [
             'title' => 'Propuesta Rechazada',
             'message' => 'Tu Squad no fue seleccionado para el proyecto ":project".',
         ],
+        'squad_invitation_rejected' => [
+            'title' => 'Invitación Rechazada',
+            'message' => 'El desarrollador :user ha rechazado tu invitación para unirse al squad ":squad".',
+        ],
+        'squad_member_expelled' => [
+            'title' => 'Salida del Escuadrón',
+            'message' => 'Has sido retirado del squad ":squad" por el líder del equipo.',
+        ],
+        
+        'squad_invitation_accepted' => [
+            'title' => 'Nuevo Miembro en el Equipo',
+            'message' => 'El desarrollador :user ha aceptado tu invitación y ya forma parte de ":squad".',
+        ],
     ],
     'negotiation' => [
         'errors' => [
@@ -78,6 +91,7 @@ return [
         'milestones' => [
             'initial_deposit_title' => 'Anticipo Inicial (50%)',
         ],
+        
     ],
     'milestones' => [
         'errors' => [

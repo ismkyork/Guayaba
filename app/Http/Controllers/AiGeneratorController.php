@@ -18,6 +18,7 @@ class AiGeneratorController extends Controller
         $gemini_key = env('GEMINI_API_KEY'); // Leemos la llave segura
 
         // 2. El Prompt Arquitecto
+        // 2. El Prompt Arquitecto
         $prompt = "Actúa como un Arquitecto de Software Senior y Evaluador de Proyectos. 
         Analiza la siguiente idea de proyecto.
 
@@ -25,11 +26,16 @@ class AiGeneratorController extends Controller
         Devuelve ÚNICAMENTE un objeto JSON válido con la siguiente estructura exacta (no agregues texto fuera del JSON, ni siquiera bloques de código markdown como ```json):
 
         {
-        \"title\": \"Un título corto, profesional y atractivo para el proyecto (máximo 6 palabras)\",
+        \"title\": \"Un título corto, profesional y atractivo (máximo 6 palabras)\",
         \"complexity\": [número entero calculado],
-        \"budget_range\": \"[Monto o rango sugerido en USD y con un basamento normal en venezuela]\",
+        \"budget_range\": \"[Monto o rango sugerido en USD]\",
+        \"suggested_skills\": [\"Tecnologia1\", \"Tecnologia2\", \"Tecnologia3\"],
         \"markdown\": \"[Aquí irá el reporte técnico en formato Markdown]\"
         }
+
+        REGLAS PARA EL CAMPO 'suggested_skills':
+        - Devuelve un array de strings con un máximo de 6 tecnologías clave necesarias para este proyecto.
+        - Usa nombres estándar de la industria (Ej: \"Laravel\", \"Vue.js\", \"AWS\", \"MySQL\", \"React Native\").
 
         REGLAS PARA EL CÁLCULO DEL CAMPO 'complexity' (Escala 1 al 100):
         - 10 a 25 (Baja): Landing pages, CRUDs básicos, apps informativas sin integraciones de terceros.
@@ -51,13 +57,12 @@ class AiGeneratorController extends Controller
         (Lista 4-5 funcionalidades principales en viñetas)
 
         ## Estimación de Presupuesto
-        (Una breve justificación de 1 a 2 líneas explicando el 'budget_range' sugerido en base al stack tecnológico y las horas estimadas)
+        (Una breve justificación explicando el 'budget_range' sugerido)
 
         ## Stack Tecnológico Estratégico
         * **Frontend:** (Sugerencia y por qué brevemente)
         * **Backend:** (Sugerencia y por qué brevemente)
         * **Base de Datos:** (Sugerencia y por qué brevemente)
-        * **Integraciones clave:** (Ej: Pasarelas de pago, mapas, etc.)
 
         Idea del cliente: " . $idea;
 
@@ -104,7 +109,8 @@ class AiGeneratorController extends Controller
             'title' => $aiData['title'] ?? 'Proyecto sin título',
             'complexity' => $aiData['complexity'] ?? 0,
             'budget_range' => $aiData['budget_range'] ?? 'No definido',
+            'suggested_skills' => $aiData['suggested_skills'] ?? [], 
             'markdown' => $aiData['markdown'] ?? ''
-        ]); 
+        ]);
     }
 }
