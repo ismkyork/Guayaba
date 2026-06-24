@@ -51,10 +51,10 @@ class ProjectController extends Controller
         ->with('success', '¡Proyecto y tecnologías guardadas exitosamente en la base de datos!');
 }
     public function index(Request $request): Response{
-        $projects = Project::query()
+        $query = Project::query()
             ->with(['client.user:id,name,last_name', 'client'])
             // Solo proyectos disponibles
-            ->where('status', 'open')
+            ->where('status', 'open');
 
         // Filtro de búsqueda por título u objetivo
         if ($request->filled('search')) {
