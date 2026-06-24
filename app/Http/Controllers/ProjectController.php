@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Project;
+use \App\Models\Skill;
 use App\Http\Requests\StoreProjectRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,7 +41,7 @@ class ProjectController extends Controller
     // ✨ NUEVO: Conectamos las Skills generadas por la IA a la tabla pivote 'project_skill'
     if (!empty($validatedData['suggested_skills'])) {
         // Buscamos los IDs en la base de datos basándonos en los nombres que trajo la IA
-        $skillIds = \App\Models\Skill::whereIn('name', $validatedData['suggested_skills'])->pluck('id');
+        $skillIds = Skill::whereIn('name', $validatedData['suggested_skills'])->pluck('id');
         
         // Sincronizamos las relaciones en la tabla pivote
         $project->skills()->sync($skillIds);

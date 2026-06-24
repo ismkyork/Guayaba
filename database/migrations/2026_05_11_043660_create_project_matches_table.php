@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('squad_id')->constrained('squads')->cascadeOnDelete(); 
             $table->foreignId('project_id')->constrained('projects')->cascadeOnDelete(); 
-            $table->boolean('is_interested')->default(false); 
+            $table->boolean('is_liked')->default(false); 
             $table->string('status', 50)->default('pending');
             $table->timestamps(); 
         });

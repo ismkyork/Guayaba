@@ -98,7 +98,7 @@ class ProjectMatchController extends Controller
         $success = $this->matchService->createMatchAndNotify(
             ['squad_id' => $squad->id, 
             'project_id' => $project->id, 
-            'is_interested' => 1, 
+            'is_liked' => true, 
             'status' => ProjectMatch::STATUS_INVITED_BY_CLIENT],
             $squad->leader,
             function(ProjectMatch $match) use ($project) {
@@ -111,7 +111,7 @@ class ProjectMatchController extends Controller
             : redirect()->back()->with('error', __('messages.match.errors.internal_error'));
 
     }
-    // El líder del squad aplica a un proyecto
+
     // El líder del squad aplica a un proyecto
     public function apply(Request $request, Project $project){
 
@@ -137,7 +137,7 @@ class ProjectMatchController extends Controller
         $success = $this->matchService->createMatchAndNotify(
             ['squad_id' => $squad->id, 
             'project_id' => $project->id, 
-            'is_interested' => 1, 
+            'is_liked' => true, 
             'status' => ProjectMatch::STATUS_PENDING],
             $project->client?->user,
             function(ProjectMatch $match) use ($project, $squad) {
@@ -154,7 +154,7 @@ class ProjectMatchController extends Controller
     // El Líder del Squad acepta la invitación privada del Cliente
     public function acceptInvitation(ProcessInvitationRequest $request, ProjectMatch $match)
     {
-        //Validación del esyado inicial usando las constantes
+        //Validación del estado inicial usando las constantes
         if ($match->status !== ProjectMatch::STATUS_INVITED_BY_CLIENT) {
             return redirect()->back()->with('error', __('messages.match.errors.already_processed'));
         }
@@ -189,6 +189,7 @@ class ProjectMatchController extends Controller
             new MatchRejectedBySquadNotification($match->squad, $match->project)
         );
 
+        //Retorna la vista correspondiente
         return $success 
             ? redirect()->back()->with('success', __('messages.match.success.rejected'))
             : redirect()->back()->with('error', __('messages.match.errors.internal_error'));
