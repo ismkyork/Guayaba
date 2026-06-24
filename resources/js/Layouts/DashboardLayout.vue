@@ -82,33 +82,26 @@ const menuOptions = computed(() => {
 const isRouteActive = (routeName) => {
     if (routeName === '#') return false;
     
-    // Caso especial para notificaciones: solo activar si el componente EXACTO es notificaciones
     if (routeName === 'notifications.index') {
         return page.component === 'Notifications/Index';
     }
     
-    // Para las demás rutas, comparamos el nombre exacto del componente
     const viewName = routeName.split('.').pop().toLowerCase();
     const currentComponent = page.component.toLowerCase();
     
-    // Si la ruta actual es una subruta de squads (squads.index, squads.show, squads.edit, squads.create)
     if (routeName.startsWith('squads.')) {
         return currentComponent.includes('squads');
     }
     
-    // Para el resto de rutas, comparación exacta
     return currentComponent.includes(viewName);
 };
 
-
-
-// Cerrar dropdown al hacer clic fuera
 const closeDropdown = (event) => {
     if (!event.target.closest('.user-dropdown')) showUserDropdown.value = false;
 };
 if (typeof window !== 'undefined') window.addEventListener('click', closeDropdown);
 
-// ========== PARTÍCULAS BRUTALISTAS SUTILES ==========
+// ========== PARTÍCULAS MEJORADAS ==========
 const canvasRef = ref(null);
 let ctx = null;
 let width = 0, height = 0;
@@ -119,19 +112,22 @@ class Particle {
     constructor(x, y) {
         this.x = x;
         this.y = y;
-        this.vx = (Math.random() - 0.5) * 0.25;
-        this.vy = (Math.random() - 0.5) * 0.25;
-        this.size = Math.random() * 6 + 3;
+        this.vx = (Math.random() - 0.5) * 0.2;
+        this.vy = (Math.random() - 0.5) * 0.2;
+        // Partículas más grandes: 8-16px
+        this.size = Math.random() * 8 + 6;
         this.width = this.size;
         this.height = this.size * (Math.random() * 0.5 + 0.75);
-        this.alpha = Math.random() * 0.35 + 0.4;
+        // Opacidad más alta: 0.5-0.9
+        this.alpha = Math.random() * 0.4 + 0.5;
         this.rotation = Math.random() * 90;
-        this.rotationSpeed = (Math.random() - 0.5) * 0.2;
-        const colors = ['#2D6A4F', '#E85D75', '#1a1a1a', '#4a4a4a', '#8B5CF6'];
+        this.rotationSpeed = (Math.random() - 0.5) * 0.3;
+        // Colores más saturados
+        const colors = ['#2D6A4F', '#E85D75', '#8B5CF6', '#F59E0B', '#10B981', '#EF4444'];
         this.color = colors[Math.floor(Math.random() * colors.length)];
         this.isLine = Math.random() > 0.7;
-        this.lineLength = Math.random() * 15 + 8;
-        this.lineWidth = Math.random() * 1.5 + 0.5;
+        this.lineLength = Math.random() * 20 + 12;
+        this.lineWidth = Math.random() * 2 + 1;
     }
 
     update() {
@@ -139,19 +135,19 @@ class Particle {
         this.y += this.vy;
         this.rotation += this.rotationSpeed;
 
-        if (this.x < -20 || this.x > width + 20) {
+        if (this.x < -30 || this.x > width + 30) {
             this.vx *= -1;
-            this.x = Math.min(Math.max(this.x, -20), width + 20);
+            this.x = Math.min(Math.max(this.x, -30), width + 30);
         }
-        if (this.y < -20 || this.y > height + 20) {
+        if (this.y < -30 || this.y > height + 30) {
             this.vy *= -1;
-            this.y = Math.min(Math.max(this.y, -20), height + 20);
+            this.y = Math.min(Math.max(this.y, -30), height + 30);
         }
 
-        this.vx += (Math.random() - 0.5) * 0.04;
-        this.vy += (Math.random() - 0.5) * 0.04;
-        this.vx *= 0.995;
-        this.vy *= 0.995;
+        this.vx += (Math.random() - 0.5) * 0.03;
+        this.vy += (Math.random() - 0.5) * 0.03;
+        this.vx *= 0.998;
+        this.vy *= 0.998;
     }
 
     draw() {
@@ -172,8 +168,10 @@ class Particle {
             ctx.stroke();
         } else {
             ctx.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
-            if (this.size > 4) {
-                ctx.globalAlpha = this.alpha * 0.3;
+            // Borde más visible
+            if (this.size > 8) {
+                ctx.globalAlpha = this.alpha * 0.4;
+                ctx.lineWidth = 1.5;
                 ctx.strokeRect(-this.width / 2, -this.height / 2, this.width, this.height);
             }
         }
@@ -195,7 +193,8 @@ const initParticles = () => {
         canvas.width = width;
         canvas.height = height;
         particles = [];
-        for (let i = 0; i < 45; i++) {
+        // Menos partículas pero más grandes: 30
+        for (let i = 0; i < 35; i++) {
             particles.push(new Particle(
                 Math.random() * width,
                 Math.random() * height
@@ -221,8 +220,56 @@ const initParticles = () => {
     animate();
 };
 
+// ========== GSAP ANIMACIONES ==========
+const animateSidebar = () => {
+    // Animación de entrada para los ítems del sidebar
+    gsap.fromTo('.sidebar-item', 
+        { opacity: 0, x: -30, scale: 0.95 },
+        { 
+            opacity: 1, 
+            x: 0, 
+            scale: 1, 
+            duration: 0.7, 
+            stagger: 0.1, 
+            ease: 'power2.out',
+            delay: 0.1
+        }
+    );
+};
+
+const animateHeader = () => {
+    // Animación de entrada para el header
+    gsap.fromTo('header', 
+        { opacity: 0, y: -20 },
+        { 
+            opacity: 1, 
+            y: 0, 
+            duration: 1.6, 
+            ease: 'power2.out'
+        }
+    );
+};
+
+const animateParticlesEntrance = () => {
+    // Animación de aparición gradual de partículas
+    if (canvasRef.value) {
+        gsap.fromTo(canvasRef.value, 
+            { opacity: 0 },
+            { 
+                opacity: 0.8, 
+                duration: 1.5, 
+                ease: 'power2.out',
+                delay: 0.3
+            }
+        );
+    }
+};
+
 onMounted(() => {
     initParticles();
+    animateSidebar();
+    animateHeader();
+    animateParticlesEntrance();
 });
 
 onUnmounted(() => {
@@ -233,7 +280,7 @@ onUnmounted(() => {
 <template>
     <div class="min-h-screen bg-[#FAF8F6] font-sans antialiased selection:bg-[#E85D75]/25 selection:text-slate-900 relative">
         <!-- Canvas de partículas de fondo -->
-        <canvas ref="canvasRef" class="fixed top-0 left-0 w-full h-full pointer-events-none z-0 opacity-60"></canvas>
+        <canvas ref="canvasRef" class="fixed top-0 left-0 w-full h-full pointer-events-none z-0 opacity-80"></canvas>
 
         <!-- HEADER con efecto glass -->
         <header class="sticky top-0 z-40 bg-white/60 backdrop-blur-xl border-b-2 border-slate-200/80">
@@ -307,9 +354,9 @@ onUnmounted(() => {
                                 method="post" 
                                 as="button" 
                                 type="button"
-                                class="flex items-center gap-3 w-full px-4 py-3 text-sm font-bold uppercase tracking-wider text-red-600 hover:bg-red-50 transition-all border-none bg-transparent cursor-pointer text-left font-inherit"
+                                class="flex items-center gap-3 w-full px-4 py-3 text-sm font-bold uppercase tracking-wider text-red-600 hover:bg-red-50 transition-all border-none bg-transparent cursor-pointer text-left"
                             >
-                                <svg class="w-4 h-4 shadow-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                                 </svg>
                                 Salir
@@ -325,7 +372,7 @@ onUnmounted(() => {
             <!-- Sidebar con sticky -->
             <aside class="w-20 bg-white/60 backdrop-blur-md border-r-2 border-slate-200/80 shadow-sm sticky top-[73px] self-start">
                 <nav class="p-3 space-y-2">
-                    <div v-for="item in menuOptions" :key="item.id" class="relative group">
+                    <div v-for="item in menuOptions" :key="item.id" class="relative group sidebar-item">
                         <component
                             :is="item.route === '#' ? 'button' : Link"
                             :href="item.route !== '#' ? route(item.route) : null"

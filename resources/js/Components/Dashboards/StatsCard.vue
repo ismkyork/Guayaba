@@ -1,4 +1,7 @@
 <script setup>
+import { ref, onMounted } from 'vue';
+import gsap from 'gsap';
+
 const props = defineProps({
     label: String,
     value: [String, Number],
@@ -9,6 +12,11 @@ const props = defineProps({
         default: 'green'
     }
 });
+
+const cardRef = ref(null);
+const valueRef = ref(null);
+const iconRef = ref(null);
+const badgeRef = ref(null);
 
 const colorMap = {
     green: {
@@ -50,22 +58,112 @@ const colorMap = {
 };
 
 const colors = colorMap[props.color] || colorMap.green;
+
+// ========== ANIMACIONES GSAP ==========
+const animateCard = () => {
+    // Animación de entrada de la tarjeta
+    gsap.fromTo(cardRef.value,
+        { opacity: 0, y: 40, scale: 0.95 },
+        { 
+            opacity: 1, 
+            y: 0, 
+            scale: 1, 
+            duration: 0.6, 
+            ease: 'back.out(0.4)',
+            delay: Math.random() * 0.2
+        }
+    );
+    
+    // Animación del valor (contador)
+    if (valueRef.value) {
+        const targetValue = props.value;
+        const numericValue = parseFloat(String(targetValue).replace(/[$,]/g, ''));
+        
+        if (!isNaN(numericValue)) {
+            gsap.fromTo(valueRef.value,
+                { opacity: 0, scale: 0.8 },
+                { 
+                    opacity: 1, 
+                    scale: 1, 
+                    duration: 0.8, 
+                    ease: 'back.out(0.6)',
+                    delay: 0.3
+                }
+            );
+        }
+    }
+    
+    // Animación del icono
+    if (iconRef.value) {
+        gsap.fromTo(iconRef.value,
+            { rotation: -30, scale: 0.5, opacity: 0 },
+            { 
+                rotation: 0, 
+                scale: 1, 
+                opacity: 1, 
+                duration: 0.7, 
+                ease: 'back.out(0.5)',
+                delay: 0.4
+            }
+        );
+    }
+    
+    // Animación del badge
+    if (badgeRef.value) {
+        gsap.fromTo(badgeRef.value,
+            { x: 20, opacity: 0 },
+            { 
+                x: 0, 
+                opacity: 1, 
+                duration: 0.5, 
+                ease: 'power2.out',
+                delay: 0.5
+            }
+        );
+    }
+};
+
+// Animación de hover con GSAP
+const animateHover = (isEntering) => {
+    if (!cardRef.value) return;
+    
+    const targetY = isEntering ? -6 : 0;
+    const targetScale = isEntering ? 1.02 : 1;
+    const targetShadow = isEntering ? '0 20px 40px -8px rgba(0,0,0,0.15)' : '0 10px 15px -3px rgba(0,0,0,0.05)';
+    
+    gsap.to(cardRef.value, {
+        y: targetY,
+        scale: targetScale,
+        boxShadow: targetShadow,
+        duration: 0.4,
+        ease: 'power2.out'
+    });
+};
+
+onMounted(() => {
+    animateCard();
+});
 </script>
 
 <template>
-    <div class="stat-card bg-white border-2 border-slate-300 p-5 shadow-lg hover:shadow-xl transition-all duration-500 ease-out group"
-         :class="[colors.cardBorder, colors.cardShadow]">
+    <div 
+        ref="cardRef"
+        class="stat-card bg-white border-2 border-slate-300 p-5 shadow-lg hover:shadow-xl transition-all duration-300 ease-out group cursor-pointer"
+        :class="[colors.cardBorder, colors.cardShadow]"
+        @mouseenter="animateHover(true)"
+        @mouseleave="animateHover(false)"
+    >
         <div class="flex justify-between items-start">
             <div>
-                <p class="text-slate-500 text-xs font-bold uppercase tracking-wider transition-colors duration-500 ease-out"
+                <p class="text-slate-500 text-xs font-bold uppercase tracking-wider transition-colors duration-300 ease-out"
                    :class="[colors.hoverText]">{{ label }}</p>
-                <p class="text-slate-900 text-4xl font-bold mt-1 tracking-tighter">{{ value }}</p>
-                <span class="text-xs font-bold mt-2 inline-block border-2 px-2 py-0.5 transition-all duration-300 ease-out"
+                <p ref="valueRef" class="text-slate-900 text-4xl font-bold mt-1 tracking-tighter">{{ value }}</p>
+                <span ref="badgeRef" class="text-xs font-bold mt-2 inline-block border-2 px-2 py-0.5 transition-all duration-300 ease-out"
                       :class="[colors.badge]">{{ change }}</span>
             </div>
-            <div class="w-12 h-12 border-2 flex items-center justify-center transition-all duration-500 ease-out"
+            <div ref="iconRef" class="w-12 h-12 border-2 flex items-center justify-center transition-all duration-300 ease-out"
                  :class="[colors.iconBorder, colors.iconBg]">
-                <svg class="w-6 h-6 text-slate-500 transition-all duration-500 ease-out group-hover:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-6 h-6 text-slate-500 transition-all duration-300 ease-out group-hover:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" :d="icon" />
                 </svg>
             </div>
@@ -75,9 +173,6 @@ const colors = colorMap[props.color] || colorMap.green;
 
 <style scoped>
 .stat-card {
-    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.stat-card:hover {
-    transform: translateY(-3px);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 </style>

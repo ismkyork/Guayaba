@@ -263,44 +263,41 @@ class DashboardController extends Controller
 
     public function devMarketplace()
     {
-        // 1. Buscamos solo los proyectos que estén 'open' (disponibles para postularse)
-        // y traemos los datos del cliente y su empresa.
-        $proyectosRaw = \Illuminate\Support\Facades\DB::table('projects')
+        $projectsRaw = \Illuminate\Support\Facades\DB::table('projects')
             ->join('users', 'projects.client_id', '=', 'users.id')
             ->join('clients', 'users.id', '=', 'clients.user_id')
             ->where('projects.status', 'open')
             ->select(
-                'projects.id as project_id',
+                'projects.id',
                 'projects.title',
                 'projects.general_objective',
+                'projects.detailed_requirements',  // <-- Agregado
                 'projects.budget_range',
-                'users.name',
-                'users.last_name',
+                'projects.created_at',
+                'users.name as client_first_name',
+                'users.last_name as client_last_name',
                 'clients.company_name',
                 'clients.industry'
             )
             ->orderBy('projects.created_at', 'desc')
             ->get();
 
-        // 2. Mapeamos la data exactamente a las variables que espera tu ClientCard
-        $clientsToVue = $proyectosRaw->map(function ($proyecto) {
+        $projects = $projectsRaw->map(function ($project) {
             return [
-                'id' => $proyecto->project_id,
-                'company' => $proyecto->company_name ?? 'Cliente Independiente',
-                'clientName' => $proyecto->name . ' ' . $proyecto->last_name,
-                'industry' => $proyecto->industry ?? 'Tecnología',
-                'reputation' => rand(3, 5), // TODO: Calcular con los reviews reales a futuro
-                'budget' => $proyecto->budget_range ?? 'A convenir',
-                // Combinamos el título del proyecto y el objetivo para la descripción
-                'description' => 'PROYECTO: ' . $proyecto->title . ' - ' . $proyecto->general_objective,
-                'activeProjects' => rand(1, 3), // Dato temporal para el diseño
-                'totalProjects' => rand(2, 10)  // Dato temporal para el diseño
+                'id' => $project->id,
+                'title' => $project->title,
+                'objective' => $project->general_objective,
+                'description' => $project->detailed_requirements ?? 'Sin requisitos detallados', // campo nuevo
+                'budget' => $project->budget_range ?? 'A convenir',
+                'company' => $project->company_name ?? 'Cliente independiente',
+                'clientName' => $project->client_first_name . ' ' . $project->client_last_name,
+                'industry' => $project->industry ?? 'Tecnología',
+                // Eliminamos reputation, activeProjects, totalProjects porque no se usan
             ];
         });
 
-        // 3. Enviamos la data a la vista
         return Inertia::render('Developer/MarketPlace', [
-            'clients' => $clientsToVue
+            'projects' => $projects
         ]);
     }
 
