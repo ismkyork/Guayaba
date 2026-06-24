@@ -17,7 +17,10 @@ class Squad extends Model
         'squad_name',
         'max_capacity',
         'specialty',
-        'reputation_score'
+        'reputation_score',
+        'paypal_subscription_id',
+        'logo_path',
+        'description'
     ];
 
     // Error update_at, cuando cree la columna, lo quitamos -MB
@@ -69,4 +72,14 @@ class Squad extends Model
     {
         return $this->morphOne(Wallet::class, 'walletable');
     }
+
+    public function portfolioProjects()
+    {
+        return $this->hasMany(SquadProject::class);
+    }
+    // Un Squad domina múltiples tecnologías (Skills)
+public function skills()
+{
+    return $this->belongsToMany(Skill::class);
+}
 }

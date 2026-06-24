@@ -70,12 +70,24 @@ class NegotiationService
 
         return DB::transaction(function () use ($match, $role) {
             
-            //Si es el líder verifica que todos los miebros aceptaron
+            // Si el líder intenta aprobar, verificamos los porcentajes
             if ($role === 'squad') {
-                $unconfirmedCount = $match->squad->members()->wherePivot('accepted', false)->count();
+                $project = $match->project;
+                
+                // 1. Verificamos que se hayan creado los splits (que sumen 100)
+                $sumaSplits = ProjectSplit::where('project_id', $project->id)->sum('percentage');
+                
+                if (round($sumaSplits) != 100) {
+                    throw new \Exception("Debes asignar y distribuir el 100% del pago entre tu equipo antes de firmar el contrato.");
+                }
+
+                // 2. Verificamos que nadie tenga estado 'pending' o 'rejected'
+                $unconfirmedCount = ProjectSplit::where('project_id', $project->id)
+                                                ->where('status', '!=', 'accepted')
+                                                ->count();
                 
                 if ($unconfirmedCount > 0) {
-                    throw new \Exception("Aún hay miembros que no han aceptado los términos.");
+                    throw new \Exception("Aún hay miembros del squad que no han aceptado su porcentaje de pago.");
                 }
             }
 
