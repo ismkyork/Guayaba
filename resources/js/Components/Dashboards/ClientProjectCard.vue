@@ -40,7 +40,7 @@ const handleApply = () => {
                 {{ project.title }}
             </h2>
             <p class="text-xs text-slate-500 font-bold uppercase tracking-wider mt-1">
-                Publicado por: {{ project.company }} ({{ project.clientName }})
+                Publicado por: {{ project.company || 'Cliente independiente' }}
             </p>
         </div>
 
@@ -48,27 +48,27 @@ const handleApply = () => {
         <div class="p-4 flex-1 space-y-3">
             <div class="flex justify-between items-center">
                 <span class="text-slate-500 text-xs font-black uppercase tracking-wider">Industria</span>
-                <span class="text-[#2D6A4F] font-black uppercase tracking-wider">{{ project.industry }}</span>
+                <span class="text-[#2D6A4F] font-black uppercase tracking-wider">{{ project.industry || 'Tecnología' }}</span>
             </div>
             <div class="flex justify-between items-center">
                 <span class="text-slate-500 text-xs font-black uppercase tracking-wider">Presupuesto</span>
-                <span class="text-slate-900 font-bold">{{ project.budget }}</span>
+                <span class="text-slate-900 font-bold">{{ project.budget || project.budget_range || 'A convenir' }}</span>
             </div>
             
-            <!-- Objetivo (resumido) -->
+            <!-- Objetivo -->
             <div class="flex justify-between items-start">
                 <span class="text-slate-500 text-xs font-black uppercase tracking-wider">Objetivo</span>
-                <span class="text-slate-600 text-sm text-right truncate max-w-[60%]">{{ project.objective }}</span>
+                <span class="text-slate-600 text-sm text-right truncate max-w-[60%]">{{ project.general_objective || 'No especificado' }}</span>
             </div>
             
-            <!-- Descripción detallada con límite -->
+            <!-- Descripción detallada -->
             <div class="border-t-2 border-slate-200 pt-3">
                 <p class="text-slate-500 text-xs font-black uppercase tracking-wider mb-1">Requisitos detallados</p>
                 <div class="relative">
                     <p 
                         class="text-slate-600 text-sm leading-relaxed max-h-20 overflow-hidden"
                     >
-                        {{ project.description }}
+                        {{ getDescription() }}
                     </p>
                     
                     <!-- Gradiente de fondo cuando está colapsado -->
@@ -106,7 +106,7 @@ const handleApply = () => {
                 </button>
             </div>
 
-            <!-- Botón de postulación usando ActionButton -->
+            <!-- Botón de postulación -->
             <ActionButton 
                 label="Postularse →"
                 color="violet"
@@ -145,7 +145,7 @@ const handleApply = () => {
                 <!-- Contenido del modal -->
                 <div class="p-6 overflow-y-auto max-h-[60vh]">
                     <p class="text-slate-700 text-base leading-relaxed whitespace-pre-wrap">
-                        {{ project.description }}
+                        {{ getDescription() }}
                     </p>
                 </div>
                 
