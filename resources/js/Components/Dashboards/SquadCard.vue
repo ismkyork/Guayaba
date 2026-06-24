@@ -8,7 +8,7 @@ const props = defineProps({
 
 const page = usePage();
 
-// Capturamos los proyectos activos del cliente logueado (tu backend debe compartirlos)
+// Capturamos los proyectos activos del cliente logueado
 const clientProjects = computed(() => page.props.auth.user.client_projects || []);
 
 const isHiring = ref(false);
@@ -26,7 +26,7 @@ const initiateHire = () => {
         return;
     }
 
-    // Si tiene varios proyectos, abrimos el mini-selector abajo
+    // Si tiene varios proyectos, abrimos el mini-selector
     isSelectingProject.value = true;
 };
 
@@ -35,13 +35,10 @@ const confirmMultiProjectHire = () => {
     dispatchInvite(selectedProjectId.value);
 };
 
-// =========================================================
-// DISPARO AL BACKEND: Apunta a ProjectMatchController@inviteSquad
-// =========================================================
+// Disparo al backend: apunta a ProjectMatchController@inviteSquad
 const dispatchInvite = (projectId) => {
     isHiring.value = true;
 
-    // Fíjate en la firma de tu controlador: URL = proyecto, Body = squad_id
     router.post(route('projects.invite-squad', projectId), {
         squad_id: props.squad.id
     }, {
@@ -63,28 +60,63 @@ const getStars = (rating) => {
 
 <template>
     <div class="bg-white border-2 border-slate-300 shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-500 flex flex-col overflow-hidden">
-        
+        <!-- Cabecera -->
+        <div class="bg-gradient-to-r from-rose-50/50 to-slate-50/50 p-4 border-b-2 border-slate-300">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h2 class="text-xl font-black text-slate-900 tracking-tight">{{ squad.name }}</h2>
+                    <p class="text-xs text-slate-500 font-bold uppercase tracking-wider mt-1">Líder: {{ squad.leader }}</p>
+                </div>
+                <div class="text-right">
+                    <div class="text-amber-500 text-sm font-bold">{{ getStars(squad.reputation) }}</div>
+                    <span class="text-slate-400 text-xs font-bold">({{ squad.reputation }})</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contenido -->
+        <div class="p-4 flex-1 space-y-3">
+            <div class="flex justify-between items-center">
+                <span class="text-slate-500 text-xs font-black uppercase tracking-wider">Especialidad</span>
+                <span class="text-[#2D6A4F] font-black uppercase tracking-wider">{{ squad.specialty }}</span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-slate-500 text-xs font-black uppercase tracking-wider">Miembros</span>
+                <span class="text-slate-900 font-bold">{{ squad.members }}</span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-slate-500 text-xs font-black uppercase tracking-wider">Proyectos Completados</span>
+                <span class="text-slate-900 font-bold">{{ squad.projectsCompleted }}</span>
+            </div>
+            <p class="text-slate-600 text-sm leading-relaxed border-t-2 border-slate-200 pt-3 mt-1">
+                {{ squad.description }}
+            </p>
+        </div>
+
+        <!-- Botón / Selector de proyecto -->
         <div class="p-4 border-t-2 border-slate-300 bg-slate-50/50 space-y-3">
-            
+            <!-- Selector de proyecto cuando hay múltiples -->
             <div v-if="isSelectingProject" class="space-y-2 animate-in fade-in duration-200">
                 <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500">¿Para cuál proyecto?</label>
                 <div class="flex gap-2">
                     <select v-model="selectedProjectId" class="guayaba-select !py-1.5 text-xs flex-1">
                         <option v-for="p in clientProjects" :key="p.id" :value="p.id">{{ p.title }}</option>
                     </select>
-                    <button @click="confirmMultiProjectHire" class="px-3 bg-[#2D6A4F] text-white font-bold text-xs uppercase tracking-wider border-2 border-[#2D6A4F]">OK</button>
+                    <button @click="confirmMultiProjectHire" class="px-3 bg-[#2D6A4F] text-white font-bold text-xs uppercase tracking-wider border-2 border-[#2D6A4F] hover:bg-[#1B4332] transition-colors">
+                        OK
+                    </button>
                 </div>
             </div>
 
+            <!-- Botón principal de contratar -->
             <button 
                 v-else
                 @click="initiateHire"
                 :disabled="isHiring"
-                class="w-full py-2.5 bg-[#E85D75] text-white font-black border-2 border-[#E85D75] hover:bg-[#D94F6A] transition-all duration-300 text-sm uppercase tracking-wider shadow-lg shadow-[#E85D75]/25 hover:shadow-[#E85D75]/40 disabled:opacity-50 cursor-pointer"
+                class="w-full py-2.5 bg-[#E85D75] text-white font-black border-2 border-[#E85D75] hover:bg-[#D94F6A] transition-all duration-300 text-sm uppercase tracking-wider shadow-lg shadow-[#E85D75]/25 hover:shadow-[#E85D75]/40 disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 {{ isHiring ? 'Conectando...' : 'Contratar Squad →' }}
             </button>
-
         </div>
     </div>
 </template>
