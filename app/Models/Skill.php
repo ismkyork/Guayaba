@@ -13,6 +13,13 @@ class Skill extends Model
     {
         return $this->belongsToMany(Project::class);
     }
+
+    // Squads que dominan esta tecnología
+    public function squads()
+    {
+        return $this->belongsToMany(Squad::class);
+    }
+
     
     public function users()
     {

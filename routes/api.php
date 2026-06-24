@@ -6,6 +6,7 @@ use App\Http\Controllers\AiGeneratorController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\DiditController;
 use App\Http\Controllers\EscrowController;
+use App\Http\Controllers\ProjectSplitController;
 
 use App\Models\User;
 use App\Models\Project;
@@ -52,6 +53,12 @@ Route::get('/setup-escrow-test', function () {
 Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
+
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/projects/{project}/splits', [ProjectSplitController::class, 'proposeSplits']);
+    Route::post('/projects/{project}/splits/accept', [ProjectSplitController::class, 'acceptSplit']);
+});
 
 Route::post('/ai/generate-project', [AiGeneratorController::class, 'generateProjectDetails']);
 Route::post('/projects', [ProjectController::class, 'store']);
