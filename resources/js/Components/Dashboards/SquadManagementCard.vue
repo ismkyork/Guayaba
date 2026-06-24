@@ -1,6 +1,5 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
-import StatusBadge from './StatusBadge.vue';
 import ActionButton from '../ActionButton.vue';
 
 defineProps({
@@ -79,10 +78,9 @@ defineProps({
             />
             <ActionButton 
                 v-else
-                label="Ver Proyectos"
-                color="rose"
+                label="Ver Squad"
+                color="violet"
                 size="sm"
-                variant="outline"
                 class="flex-1"
                 :route="'squads.show'"
                 :params="{ id: squad.id }"
@@ -97,7 +95,7 @@ defineProps({
             <ActionButton 
                 v-else
                 label="Salir"
-                color="rose"
+                color="violet"
                 size="sm"
                 variant="outline"
                 class="flex-1"
