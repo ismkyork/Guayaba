@@ -30,4 +30,12 @@ class NotificationController extends Controller
         
         return back()->with('success', __('messages.notifications.all_read'));
     }
+
+    public function markAsRead($id)
+    {
+        $notification = auth()->user()->notifications()->findOrFail($id);
+        $notification->markAsRead();
+
+        return back();
+    }
 }

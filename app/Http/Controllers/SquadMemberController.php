@@ -11,6 +11,9 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\SquadInvitationMail;
 use App\Models\SquadInvitation;
+use \App\Notifications\SquadInvitationRejectedNotification;
+use \App\Notifications\SquadInvitationAcceptedNotification;
+use \App\Notifications\SquadMemberExpelledNotification;
 use Illuminate\Notifications\DatabaseNotification;
 use App\Notifications\SquadInvitationNotification;
 use App\Http\Requests\StoreSquadInvitationRequest;
@@ -180,6 +183,14 @@ class SquadMemberController extends Controller
             $data['outcome'] = 'accepted'; // <--- INGLÉS PURO
             $notification->data = $data;
             $notification->save();
+            $notification->markAsRead();
+        }
+        $squad = Squad::find($invitation->squad_id);
+        if ($squad) {
+            $leader = User::find($squad->leader_user_id);
+            if ($leader) {
+                $leader->notify(new SquadInvitationAcceptedNotification($squad, $user));
+            }
         }
 
         return redirect()->route('squads.index')->with('success', __('messages.squads.welcome'));
@@ -196,6 +207,9 @@ class SquadMemberController extends Controller
         if ($squad->leader_user_id === $user->id) {
             return back()->withErrors(['error' => 'No puedes expulsarte a ti mismo del escuadrón.']);
         }
+        //Notificación de que fue expulsado
+        $user->notify(new SquadMemberExpelledNotification($squad));
+
 
         // ¡AQUÍ ESTABA EL ERROR! Usamos la relación correcta: members()
         $squad->members()->detach($user->id);
@@ -251,6 +265,11 @@ class SquadMemberController extends Controller
             $data['outcome'] = 'rejected'; // <--- INGLÉS PURO
             $notification->data = $data;
             $notification->save();
+            $notification->markAsRead();
+        }
+        $leader = User::find($squad->leader_user_id);
+        if ($leader) {
+            $leader->notify(new SquadInvitationRejectedNotification($squad, $user));
         }
 
         return back()->with('success', __('messages.squads.invitation_declined'));

@@ -13,6 +13,15 @@ const props = defineProps({
         default: () => []
     }
 });
+const markAsRead = (notification) => {
+    // Solo hacemos el request si aún no está leída 
+    if (!notification.read_at) {
+        router.post(route('notifications.read', notification.id), {}, {
+            preserveScroll: true,
+            
+        });
+    }
+};
 
 const sortedNotifications = computed(() => {
     return [...props.notifications].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
@@ -101,8 +110,9 @@ const timeAgo = (dateString) => {
         <div v-if="notifications.length > 0" class="divide-y-2 divide-slate-100">
             <div 
                 v-for="notification in sortedNotifications" 
-                :key="notification.id"
-                class="p-6 flex gap-4 transition-colors hover:bg-rose-50/30"
+                :key="notification.id" 
+                @click="markAsRead(notification)"
+                class="p-6 flex gap-4 transition-colors hover:bg-rose-50/30 cursor-pointer"
                 :class="notification.read_at ? 'bg-white' : 'bg-rose-50/30'"
             >
                 <div class="flex-shrink-0 mt-1">
@@ -155,14 +165,14 @@ const timeAgo = (dateString) => {
 
                             <template v-else>
                                 <button 
-                                    @click="respondToInvitation(notification.data.actions?.accept_url, 'get', notification.id, 'accepted')"
+                                    @click.stop="respondToInvitation(notification.data.actions?.accept_url, 'get', notification.id, 'accepted')"
                                     class="px-4 py-2 bg-[#2D6A4F] hover:bg-[#1b4332] text-white font-bold text-xs uppercase tracking-widest transition-all cursor-pointer border-none shadow-sm"
                                 >
                                     Aceptar Invitación
                                 </button>
 
                                 <button 
-                                    @click="respondToInvitation(notification.data.actions?.reject_url, 'post', notification.id, 'rejected')"
+                                    @click.stop="respondToInvitation(notification.data.actions?.reject_url, 'post', notification.id, 'rejected')"
                                     class="px-4 py-2 bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-700 font-bold text-xs uppercase tracking-widest transition-all cursor-pointer border-none"
                                 >
                                     Rechazar
