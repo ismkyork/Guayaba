@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Project;
+use App\Models\ProjectMatch;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -62,7 +64,8 @@ class Squad extends Model
     {
         // Sumamos la complejidad de los proyectos que tienen en estado "in_progress" 
         $puntosOcupados = $this->projects()
-                            ->where('status', 'in_progress')
+                            // AQUÍ ESTÁ LA MAGIA: Le decimos explícitamente a MySQL que mire la tabla projects
+                            ->where('projects.status', 'in_progress')
                             ->sum('complexity_score');
                             
         // La capacidad disponible es su máximo nivel menos lo que están trabajando hoy
@@ -78,8 +81,20 @@ class Squad extends Model
         return $this->hasMany(SquadProject::class);
     }
     // Un Squad domina múltiples tecnologías (Skills)
-public function skills()
-{
-    return $this->belongsToMany(Skill::class);
-}
+    public function skills()
+    {
+        return $this->belongsToMany(Skill::class);
+    }
+
+    public function projects(): \Illuminate\Database\Eloquent\Relations\HasManyThrough
+    {
+        return $this->hasManyThrough(
+            Project::class, 
+            ProjectMatch::class, 
+            'squad_id', 
+            'id', 
+            'id', 
+            'project_id'
+        );
+    }
 }
