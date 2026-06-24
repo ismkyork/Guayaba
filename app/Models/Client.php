@@ -13,6 +13,7 @@ class Client extends Model
     // Los campos que se pueden llenar desde el Frontend
     protected $fillable = [
         'user_id',
+        'plan_type',
         'client_type',
         'company_name',
         'industry',

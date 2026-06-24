@@ -107,18 +107,25 @@ class SquadController extends Controller
                          ->with('success', 'Squad creado exitosamente.');
     }
     
-   public function show(Squad $squad)
+  public function show(Squad $squad)
     {
+        // 1. Pedimos a los miembros (INCLUYENDO el 'users.email' para la tarjeta)
         $members = $squad->members()
-                         ->select('users.id', 'users.name', 'users.last_name', 'squad_user.created_at')
+                         ->select('users.id', 'users.name', 'users.last_name', 'users.email', 'squad_user.created_at')
                          ->get();
 
-        
+        // 2. Buscamos las invitaciones pendientes de este escuadrón
+        $pendingInvitations = \App\Models\SquadInvitation::where('squad_id', $squad->id)
+                                                         ->where('status', 'pending')
+                                                         ->get();
 
-        return Inertia::render('Marketplace/SquadProfile', [
-            'squad'    => $squad->only('id', 'squad_name', 'specialty'), // Solo datos necesarios
-            'members'  => $members,
-            'logo_url' => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
+        // 3. Renderizamos tu super-vista privada
+        return Inertia::render('Developer/Squads/Show', [
+            'squad'              => $squad, // Pasamos el objeto completo para poder editar su descripción
+            'members'            => $members,
+            'pendingInvitations' => $pendingInvitations,
+            'logo_url'           => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
+            'portfolio'          => [] // Cascarón listo para mañana
         ]);
     }
 
