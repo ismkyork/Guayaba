@@ -1,61 +1,34 @@
 <script setup>
-import { ref, computed, watch } from 'vue';
+import { ref, computed } from 'vue';
+import { router } from '@inertiajs/vue3'; // <--- 1. INYECTAMOS ROUTER
 import ActionButton from '../ActionButton.vue';
 
 const props = defineProps({
-    project: {
-        type: Object,
-        required: true
-    }
+    project: { type: Object, required: true }
 });
 
-// Estado para controlar el modal
 const showModal = ref(false);
+const isApplying = ref(false); // Para el spinner del botón
 
-// Determinar si la descripción es larga (más de 100 caracteres)
-const isLongDescription = computed(() => {
-    const desc = props.project.detailed_requirements || props.project.description || '';
-    return desc.length > 100;
-});
+const isLongDescription = computed(() => props.project.description?.length > 100);
+const openModal = () => { if (isLongDescription.value) showModal.value = true; };
+const closeModal = () => { showModal.value = false; };
 
-// Obtener la descripción del proyecto
-const getDescription = () => {
-    return props.project.detailed_requirements || props.project.description || 'Sin descripción disponible.';
-};
-
-// Abrir modal
-const openModal = () => {
-    if (isLongDescription.value) {
-        showModal.value = true;
-    }
-};
-
-// Cerrar modal
-const closeModal = () => {
-    showModal.value = false;
-};
-
-// Cerrar modal con Escape
-const handleEscape = (event) => {
-    if (event.key === 'Escape' && showModal.value) {
-        closeModal();
-    }
-};
-
-// Agregar/remover event listener para Escape y controlar scroll
-watch(showModal, (newVal) => {
-    if (newVal) {
-        document.addEventListener('keydown', handleEscape);
-        document.body.style.overflow = 'hidden';
-    } else {
-        document.removeEventListener('keydown', handleEscape);
-        document.body.style.overflow = '';
-    }
-});
-
-// Función para manejar la postulación
+// =========================================================
+// DISPARO AL BACKEND: Apunta a ProjectMatchController@apply
+// =========================================================
 const handleApply = () => {
-    console.log('Postulándose al proyecto:', props.project.id);
+    isApplying.value = true;
+
+    // Asumimos que tu apodo Ziggy en web.php es 'projects.apply'
+    router.post(route('projects.apply', props.project.id), {}, {
+        preserveScroll: true,
+        onSuccess: () => {
+            isApplying.value = false;
+            closeModal(); // Cierra el modal si estaba abierto
+        },
+        onError: () => { isApplying.value = false; }
+    });
 };
 </script>
 
