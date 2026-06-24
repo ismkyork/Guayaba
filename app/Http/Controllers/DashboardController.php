@@ -263,42 +263,9 @@ class DashboardController extends Controller
 
     public function devMarketplace()
     {
-        $projectsRaw = \Illuminate\Support\Facades\DB::table('projects')
-            ->join('users', 'projects.client_id', '=', 'users.id')
-            ->join('clients', 'users.id', '=', 'clients.user_id')
-            ->where('projects.status', 'open')
-            ->select(
-                'projects.id',
-                'projects.title',
-                'projects.general_objective',
-                'projects.detailed_requirements',  // <-- Agregado
-                'projects.budget_range',
-                'projects.created_at',
-                'users.name as client_first_name',
-                'users.last_name as client_last_name',
-                'clients.company_name',
-                'clients.industry'
-            )
-            ->orderBy('projects.created_at', 'desc')
-            ->get();
-
-        $projects = $projectsRaw->map(function ($project) {
-            return [
-                'id' => $project->id,
-                'title' => $project->title,
-                'objective' => $project->general_objective,
-                'description' => $project->detailed_requirements ?? 'Sin requisitos detallados', // campo nuevo
-                'budget' => $project->budget_range ?? 'A convenir',
-                'company' => $project->company_name ?? 'Cliente independiente',
-                'clientName' => $project->client_first_name . ' ' . $project->client_last_name,
-                'industry' => $project->industry ?? 'Tecnología',
-                // Eliminamos reputation, activeProjects, totalProjects porque no se usan
-            ];
-        });
-
-        return Inertia::render('Developer/MarketPlace', [
-            'projects' => $projects
-        ]);
+        // El ProjectController ya tiene el método index con paginación
+        // Redirigimos al ProjectController para que maneje la paginación
+        return app(ProjectController::class)->index(request());
     }
 
     public function devDashboard()
