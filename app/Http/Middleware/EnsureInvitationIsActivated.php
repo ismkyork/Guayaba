@@ -11,7 +11,7 @@ class EnsureInvitationIsActivated
     public function handle(Request $request, Closure $next)
     {
         if ($request->routeIs('logout') || !$request->user()) {
-        return $next($request);
+            return $next($request);
         }
 
         $user = $request->user();
@@ -20,26 +20,14 @@ class EnsureInvitationIsActivated
 
         // Buscamos si el usuario tiene alguna invitación en estado 'pending'
         $hasPendingInvitation = SquadInvitation::where('email', $user->email)
-                ->where('status', 'pending')
-                ->exists();
+            ->where('status', 'pending')
+            ->exists();
         
-
-        //  Si tiene invitación pendiente Y no está verificado
-        if ($hasPendingInvitation && (!$isVerified || !$user->kycProfile()->exists())) {
+        //Tiene invitación pero no está verificado
+        if ($hasPendingInvitation && !$isVerified) {
             return redirect()->route('kyc.verify')
-                ->with('error', 'Debes completar tu verificación para activar tu Squad.');
+                ->with('error', 'Debes completar tu verificación de identidad (KYC) para activar tu Squad.');
         }
-
-        // SI YA ESTÁ VERIFICADO Y TIENE INVITACIÓN: Activamos la unión
-        if ($isVerified && $user->kycProfile()->exists() && $hasPendingInvitation) {
-            $invitation = SquadInvitation::where('email', $user->email)
-                ->where('status', 'pending')->first();
-            if ($invitation) {
-                $user->squads()->attach($invitation->squad_id);
-                $invitation->update(['status' => 'accepted']);
-            }
-        }
-    
 
         return $next($request);
     }
