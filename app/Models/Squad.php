@@ -13,6 +13,7 @@ class Squad extends Model
     // Que columnas se pueden rellenar desde un form web -MB
     protected $fillable = [
         'leader_user_id',
+        'plan_type',
         'squad_name',
         'max_capacity',
         'specialty',
