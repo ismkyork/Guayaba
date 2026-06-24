@@ -66,7 +66,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
 Route::middleware(['auth', 'verified', 'role:squad_member', 'check_invitation'])->group(function () {
     Route::get('/developer/dashboard', [DashboardController::class, 'devDashboard'])->name('dev.dashboard');
     Route::get('/developer/projects', [DashboardController::class, 'devProjects'])->name('dev.projects');
-    Route::get('/developer/marketplace', [DashboardController::class, 'devMarketplace'])->name('dev.marketplace');
+    // Esta ruta ahora apunta al ProjectController para paginación
+    Route::get('/developer/marketplace', [ProjectController::class, 'index'])->name('dev.marketplace');
 
     Route::get('/developer/support', [DashboardController::class, 'devSupport'])->name('dev.support');
     Route::get('/developer/chat', [DashboardController::class, 'devChat'])->name('dev.chat');

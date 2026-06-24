@@ -107,7 +107,7 @@ class SquadController extends Controller
                          ->with('success', 'Squad creado exitosamente.');
     }
     
-  public function show(Squad $squad)
+public function show(Squad $squad)
     {
         // 1. Pedimos a los miembros (INCLUYENDO el 'users.email' para la tarjeta)
         $members = $squad->members()
