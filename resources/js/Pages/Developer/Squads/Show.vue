@@ -7,9 +7,6 @@ import ActionButton from '@/Components/ActionButton.vue';
 import StatusBadge from '@/Components/Dashboards/StatusBadge.vue';
 import SquadMemberItem from '@/Components/Dashboards/SquadMemberItem.vue';
 
-// 1. IMPORTAMOS LOS DOS COMPONENTES ATÓMICOS:
-import SquadMemberCard from '@/Components/Squads/SquadMemberCard.vue';
-
 defineOptions({ layout: DashboardLayout });
 
 const props = defineProps({

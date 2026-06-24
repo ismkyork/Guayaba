@@ -1,3 +1,5 @@
+resources\js\Components\Dashboards\SquadMembersList.vue
+
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import ActionButton from '../ActionButton.vue';
@@ -32,7 +34,6 @@ defineProps({
                 label="Gestionar Squad →"
                 color="green"
                 size="sm"
-                variant="outline"
                 :route="'squads.show'"
                 :params="{ id: squadId }"
             />
