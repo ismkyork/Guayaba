@@ -11,46 +11,44 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+
 class ProjectController extends Controller
 {
     public function store(StoreProjectRequest $request): RedirectResponse
-{
-    $user = auth()->user();
+    {
+        $user = auth()->user();
 
-    // Validamos que la relación exista antes de intentar sacar el ID
-    if (!$user->clientProfile) {
-        return back()->withErrors(['error' => 'Tu perfil de cliente está incompleto o corrupto. Contacta a soporte.']);
-    }
-    
-     if (!$user->clientProfile) {
+        // Validamos que la relación exista antes de intentar sacar el ID
+        if (!$user->clientProfile) {
             return back()->withErrors(['error' => 'Tu perfil de cliente está incompleto o corrupto. Contacta a soporte.']);
-      }
-    $validatedData = $request->validated();
-
-    // Guardamos en la tabla, inyectando el client_id de forma segura desde el backend.
-    $project = Project::create([
-        'client_id' => $user->clientProfile->id,
-        'title' => $validatedData['title'],
-        'general_objective' => $validatedData['general_objective'],
-        'detailed_requirements' => $validatedData['detailed_requirements'] ?? null,
-        'complexity_score' => $validatedData['complexity_score'] ?? null,
-        'budget_range' => $validatedData['budget_range'] ?? 'No especificado',
-        'status' => $validatedData['status'] ?? 'open',
-    ]);
-
-    // ✨ NUEVO: Conectamos las Skills generadas por la IA a la tabla pivote 'project_skill'
-    if (!empty($validatedData['suggested_skills'])) {
-        // Buscamos los IDs en la base de datos basándonos en los nombres que trajo la IA
-        $skillIds = Skill::whereIn('name', $validatedData['suggested_skills'])->pluck('id');
+        }
         
-        // Sincronizamos las relaciones en la tabla pivote
-        $project->skills()->sync($skillIds);
-    }
+        $validatedData = $request->validated();
 
-    // Redirigimos al frontend al estilo Inertia
-    return redirect()->route('dashboard')
-        ->with('success', '¡Proyecto y tecnologías guardadas exitosamente en la base de datos!');
-}
+        // Guardamos en la tabla, inyectando el client_id de forma segura desde el backend.
+        $project = Project::create([
+            'client_id' => $user->clientProfile->id,
+            'title' => $validatedData['title'],
+            'general_objective' => $validatedData['general_objective'],
+            'detailed_requirements' => $validatedData['detailed_requirements'] ?? null,
+            'complexity_score' => $validatedData['complexity_score'] ?? null,
+            'budget_range' => $validatedData['budget_range'] ?? 'No especificado',
+            'status' => $validatedData['status'] ?? 'open',
+        ]);
+
+        //  NUEVO: Conectamos las Skills generadas por la IA a la tabla pivote 'project_skill'
+        if (!empty($validatedData['suggested_skills'])) {
+            // Buscamos los IDs en la base de datos basándonos en los nombres que trajo la IA
+            $skillIds = \App\Models\Skill::whereIn('name', $validatedData['suggested_skills'])->pluck('id');
+            
+            // Sincronizamos las relaciones en la tabla pivote
+            $project->skills()->sync($skillIds);
+        }
+
+        // Redirigimos al frontend al estilo Inertia
+        return redirect()->route('dashboard')
+            ->with('success', '¡Proyecto y tecnologías guardadas exitosamente en la base de datos!');
+    }
     public function index(Request $request): Response{
         $query = Project::query()
             ->with(['client.user:id,name,last_name', 'client'])
@@ -93,20 +91,28 @@ class ProjectController extends Controller
         $projects = $query->latest()->paginate(6)->withQueryString();
 
         // Formatear datos para el frontend
+        // Formatear datos actuando como Adaptador Universal para el Frontend
         $formattedProjects = $projects->getCollection()->map(function ($project) {
             return [
-                'id' => $project->id,
-                'title' => $project->title,
-                'general_objective' => $project->general_objective,
+                'id'                    => $project->id,
+                'title'                 => $project->title,
+                
+                // MANDAMOS AMBOS NOMBRES PARA EL OBJETIVO:
+                'general_objective'     => $project->general_objective,
+                'objective'             => $project->general_objective ?? 'Sin objetivo definido',
+                
+                // MANDAMOS AMBOS NOMBRES PARA LA DESCRIPCIÓN:
                 'detailed_requirements' => $project->detailed_requirements ?? 'Sin requisitos detallados',
-                'budget' => $project->budget_range ?? 'A convenir',
-                'budget_range' => $project->budget_range ?? 'A convenir',
-                'company' => $project->client?->company_name ?? $project->client?->user?->name ?? 'Cliente independiente',
-                'clientName' => $project->client?->user?->name ?? 'Anónimo',
-                'industry' => $project->client?->industry ?? 'Tecnología',
-                'status' => $project->status,
-                'created_at' => $project->created_at,
-                'complexity_score' => $project->complexity_score,
+                'description'           => $project->detailed_requirements ?? 'Sin requisitos detallados',
+
+                'budget'                => $project->budget_range ?? 'A convenir',
+                'budget_range'          => $project->budget_range ?? 'A convenir',
+                'company'               => $project->client?->company_name ?? $project->client?->user?->name ?? 'Cliente independiente',
+                'clientName'            => $project->client?->user?->name ?? 'Anónimo',
+                'industry'              => $project->client?->industry ?? 'Tecnología',
+                'status'                => $project->status,
+                'created_at'            => $project->created_at,
+                'complexity_score'      => $project->complexity_score,
             ];
         });
 
