@@ -10,14 +10,19 @@ use InvalidArgumentException;
 
 class NegotiationService    
 {
-    
+    protected ProjectMatchService $matchService;
+
+    public function __construct(ProjectMatchService $matchService)
+    {
+        $this->matchService = $matchService;
+    }
     
     /**
      * Congela el proyecto e inicia el reloj.
      */
-    public function startNegotiation(ProjectMatch $match): bool
+    public function startNegotiation(ProjectMatch $match): void
     {
-        return DB::transaction(function () use ($match) {
+        DB::transaction(function () use ($match) {
             $match->update([
                 'status' => ProjectMatch::STATUS_IN_NEGOTIATION,
                 'client_accepted' => false,
@@ -31,13 +36,12 @@ class NegotiationService
             ]);
 
             Log::info("Negociación iniciada. Proyecto ID: {$match->project_id} | Squad ID: {$match->squad_id}");
-            return true;
         });
     }
     // Cambiar precio y tiempo
-    public function proposeTerms(ProjectMatch $match, array $data): bool
+    public function proposeTerms(ProjectMatch $match, array $data): void
     {
-        return DB::transaction(function () use ($match, $data) {
+        DB::transaction(function () use ($match, $data) {
             $match->update([
                 'proposed_price' => $data['proposed_price'],
                 'proposed_duration_days' => $data['proposed_duration_days'],
@@ -47,7 +51,6 @@ class NegotiationService
             ]);
 
             Log::info("Nuevos términos propuestos. Match ID: {$match->id} | Precio: {$data['proposed_price']}");
-            return true;
         });
     }
 
@@ -55,7 +58,7 @@ class NegotiationService
     /**
      * Sistema de aceptación del negocio
      */
-    public function approveStep(ProjectMatch $match, string $role): bool
+    public function approveStep(ProjectMatch $match, string $role): void
     {
         // Si el rol es inválido se aborta la ejecución
         if (!in_array($role, ['client', 'squad'])) {
@@ -66,7 +69,7 @@ class NegotiationService
             throw new \Exception(__('messages.negotiation.errors.missing_terms'));
         }
 
-        return DB::transaction(function () use ($match, $role) {
+        DB::transaction(function () use ($match, $role) {
             
             // Asignación dinámica para no escribir métodos separados de aprobación
             $column = "{$role}_accepted";
@@ -76,12 +79,21 @@ class NegotiationService
             // Si ambos aceptan se aprueba el contrato
             if ($match->client_accepted && $match->squad_accepted) {
                 
+                // Bloqueo pesimista del Squad antes de firmar el contrato para evitar sobrecapacidad
+                $squad = $match->squad()->lockForUpdate()->first();
+                $project = $match->project;
+
+                $complexityScore = $project->complexity_score ?? 0;
+
+                if ($squad && $squad->available_capacity < $complexityScore) {
+                    throw new \Exception(__('messages.match.errors.insufficient_capacity'));
+                }
+
+                // El cambio de estado muta la base y triggers la logica calculada en el Squad
                 $match->update(['status' => ProjectMatch::STATUS_CONTRACT_SIGNED]);
 
-                // Rechazo de los demás proyectos
-                $match->project->matches()
-                    ->where('id', '!=', $match->id)
-                    ->update(['status' => ProjectMatch::STATUS_AUTO_REJECTED]);
+                // Rechazo de los demás proyectos via servicio centralizado
+                $this->matchService->rejectOrphanedMatches($match);
 
                 //Automatización del 50% 
                 $contractTotal = $match->proposed_price;
@@ -97,17 +109,15 @@ class NegotiationService
 
                 Log::info("Contrato cerrado. Proyecto ID: {$match->project_id}. Competencia rechazada.");
             }
-
-            return true;
         });
     }
 
     /**
      * El descarte automático
      */
-    public function abortNegotiation(ProjectMatch $match): bool
+    public function abortNegotiation(ProjectMatch $match): void
     {
-        return DB::transaction(function () use ($match) {
+        DB::transaction(function () use ($match) {
             
             $match->update(['status' => ProjectMatch::STATUS_FAILED_NEGOTIATION]);
             //Se abre el proyecto para recibir postulaciones nuevamente
@@ -123,7 +133,6 @@ class NegotiationService
             }
 
             Log::warning("Negociación abortada. Proyecto ID: {$match->project_id} reabierto. Squad penalizado.");
-            return true;
         });
     }
 }
