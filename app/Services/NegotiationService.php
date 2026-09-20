@@ -7,14 +7,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Models\Milestone;
 use InvalidArgumentException;
+use App\Exceptions\BusinessLogicException;
+use App\Actions\RejectOrphanMatchesAction;
 
 class NegotiationService    
 {
-    protected ProjectMatchService $matchService;
+    protected RejectOrphanMatchesAction $rejectOrphanMatchesAction;
 
-    public function __construct(ProjectMatchService $matchService)
+    public function __construct(RejectOrphanMatchesAction $rejectOrphanMatchesAction)
     {
-        $this->matchService = $matchService;
+        $this->rejectOrphanMatchesAction = $rejectOrphanMatchesAction;
     }
     
     /**
@@ -62,11 +64,11 @@ class NegotiationService
     {
         // Si el rol es inválido se aborta la ejecución
         if (!in_array($role, ['client', 'squad'])) {
-            throw new InvalidArgumentException(__('messages.negotiation.errors.invalid_role'));
+            throw new BusinessLogicException(__('messages.negotiation.errors.invalid_role'));
         }
         // No se puede firmar un contrato en blanco
         if (!$match->proposed_price || !$match->proposed_duration_days) {
-            throw new \Exception(__('messages.negotiation.errors.missing_terms'));
+            throw new BusinessLogicException(__('messages.negotiation.errors.missing_terms'));
         }
 
         DB::transaction(function () use ($match, $role) {
@@ -86,14 +88,14 @@ class NegotiationService
                 $complexityScore = $project->complexity_score ?? 0;
 
                 if ($squad && $squad->available_capacity < $complexityScore) {
-                    throw new \Exception(__('messages.match.errors.insufficient_capacity'));
+                    throw new BusinessLogicException(__('messages.match.errors.insufficient_capacity'));
                 }
 
                 // El cambio de estado muta la base y triggers la logica calculada en el Squad
                 $match->update(['status' => ProjectMatch::STATUS_CONTRACT_SIGNED]);
 
-                // Rechazo de los demás proyectos via servicio centralizado
-                $this->matchService->rejectOrphanedMatches($match);
+                // Rechazo de los demás proyectos via servicio centralizado (desacoplado)
+                $this->rejectOrphanMatchesAction->execute($match);
 
                 //Automatización del 50% 
                 $contractTotal = $match->proposed_price;

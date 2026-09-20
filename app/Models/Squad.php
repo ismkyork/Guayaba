@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+
 class Squad extends Model
 {
     use HasFactory;
@@ -52,12 +53,24 @@ class Squad extends Model
         return $this->hasOne(Squad::class, 'leader_user_id');
     }
 
+    public function projects()
+    {
+        return $this->hasManyThrough(
+            Project::class,
+            ProjectMatch::class,
+            'squad_id', // Foreign key on project_matches table...
+            'id', // Foreign key on projects table...
+            'id', // Local key on squads table...
+            'project_id' // Local key on project_matches table...
+        )->whereIn('project_matches.status', [ProjectMatch::STATUS_CONTRACT_SIGNED, 'accepted']);
+    }
+
     public function getAvailableCapacityAttribute()
     {
-        // Sumamos la complejidad de los proyectos que tienen en estado "in_progress" 
+        // Sumamos la complejidad de los proyectos que tienen en estado de carga (in_progress, matched)
         $puntosOcupados = $this->projects()
-                            ->where('status', 'in_progress')
-                            ->sum('complexity_score');
+                            ->whereIn('projects.status', ['in_progress', 'matched'])
+                            ->sum('projects.complexity_score');
                             
         // La capacidad disponible es su máximo nivel menos lo que están trabajando hoy
         return $this->max_capacity - $puntosOcupados;

@@ -4,9 +4,18 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\DB;
 use App\Models\ProjectMatch;
+use App\Exceptions\BusinessLogicException;
+use App\Actions\RejectOrphanMatchesAction;
 
 class ProjectMatchService
 {
+    protected RejectOrphanMatchesAction $rejectOrphanMatchesAction;
+
+    public function __construct(RejectOrphanMatchesAction $rejectOrphanMatchesAction)
+    {
+        $this->rejectOrphanMatchesAction = $rejectOrphanMatchesAction;
+    }
+
     /**
      * Procesa la actualización de estado de un match y envía la notificación correspondiente.
      *
@@ -15,7 +24,7 @@ class ProjectMatchService
      * @param mixed $notifiable Usuario o entidad a notificar
      * @param mixed $notification Instancia de la notificación
      * @return void
-     * @throws \Exception
+     * @throws BusinessLogicException
      */
     public function updateStatusAndNotify(ProjectMatch $match, string $status, $notifiable = null, $notification = null): void
     {
@@ -35,14 +44,14 @@ class ProjectMatchService
                 $complexityScore = $project->complexity_score ?? 0;
 
                 if ($squad && $squad->available_capacity < $complexityScore) {
-                    throw new \Exception(__('messages.match.errors.insufficient_capacity'));
+                    throw new BusinessLogicException(__('messages.match.errors.insufficient_capacity'));
                 }
 
-                // Cambiar el estado del proyecto para no recibir más postulaciones y afectar capacity si es in_progress/matched
-                // Nota: Asumimos que available_capacity calcula in_progress. Al firmar el contrato, NegotiationService podria poner in_progress o matched
+                // Cambiar el estado del proyecto para no recibir más postulaciones
                 $match->project->update(['status' => 'matched']);
 
-                $this->rejectOrphanedMatches($match);
+                // Usamos la Action desacoplada
+                $this->rejectOrphanMatchesAction->execute($match);
             }
 
             // Emite la alerta de forma segura si hay un destinatario válido
@@ -72,29 +81,5 @@ class ProjectMatchService
                 }
             }
         });
-    }
-
-    /**
-     * Centralized logic to auto-reject competing matches
-     */
-    public function rejectOrphanedMatches(ProjectMatch $acceptedMatch): void
-    {
-        $otherMatches = ProjectMatch::where('project_id', $acceptedMatch->project_id)
-            ->where('id', '!=', $acceptedMatch->id) // Protegemos al squad aceptado
-            ->whereIn('status', [
-                ProjectMatch::STATUS_PENDING,
-                ProjectMatch::STATUS_INVITED_BY_CLIENT,
-                ProjectMatch::STATUS_IN_NEGOTIATION
-            ])
-            ->get();
-
-        foreach ($otherMatches as $otherMatch) {
-            $otherMatch->update(['status' => ProjectMatch::STATUS_AUTO_REJECTED]);
-            // Notificar al lider del squad rechazado
-            $otherMatch->loadMissing('squad.leader', 'project');
-            if ($otherMatch->squad && $otherMatch->squad->leader) {
-                $otherMatch->squad->leader->notify(new \App\Notifications\MatchRejectedNotification($otherMatch->project));
-            }
-        }
     }
 }

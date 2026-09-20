@@ -19,6 +19,7 @@ use App\Services\ProjectMatchService;
 use App\Services\NegotiationService;
 use App\Http\Requests\StartNegotiationRequest;
 use Illuminate\Support\Facades\Redirect;
+use App\Exceptions\BusinessLogicException;
 
 class ProjectMatchController extends Controller
 {
@@ -49,8 +50,11 @@ class ProjectMatchController extends Controller
             // Redirigimos al chat con el mensaje traducido
             return redirect()->route('chat.view', $match->id)
             ->with('success', __('messages.match.success.negotiation_started'));
-        } catch (\Exception $e) {
+        } catch (BusinessLogicException $e) {
             return redirect()->back()->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
         }
     }
 
@@ -75,8 +79,11 @@ class ProjectMatchController extends Controller
                 new MatchRejectedNotification($match->project)
             );
             return redirect()->back()->with('success', __('messages.match.success.rejected'));
-        } catch (\Exception $e) {
+        } catch (BusinessLogicException $e) {
             return redirect()->back()->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
         }
     }
 
@@ -113,8 +120,11 @@ class ProjectMatchController extends Controller
             );
 
             return redirect()->back()->with('success', __('messages.match.success.invited'));
-        } catch (\Exception $e) {
+        } catch (BusinessLogicException $e) {
             return redirect()->back()->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
         }
     }
 
@@ -153,8 +163,11 @@ class ProjectMatchController extends Controller
             );
 
             return redirect()->back()->with('success', __('messages.match.success.applied'));
-        } catch (\Exception $e) {
+        } catch (BusinessLogicException $e) {
             return redirect()->back()->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
         }
     }
     
@@ -179,8 +192,11 @@ class ProjectMatchController extends Controller
             // Redirigimos al chat
             return redirect()->route('chat.view', $match->id)
             ->with('success', __('messages.match.success.negotiation_started'));
-        } catch (\Exception $e) {
+        } catch (BusinessLogicException $e) {
             return redirect()->back()->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
         }
     }
 
@@ -203,8 +219,11 @@ class ProjectMatchController extends Controller
             );
 
             return redirect()->back()->with('success', __('messages.match.success.rejected'));
-        } catch (\Exception $e) {
+        } catch (BusinessLogicException $e) {
             return redirect()->back()->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
         }
     }
 
@@ -223,8 +242,11 @@ class ProjectMatchController extends Controller
         try {
             $this->negotiationService->approveStep($match, $role);
             return redirect()->back()->with('success', __('mmesssages.negotiation.success.step_approved'));
-        } catch (\Exception $e) {
+        } catch (BusinessLogicException $e) {
             return redirect()->back()->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
         }
     }
 
