@@ -3,14 +3,21 @@ import { ref, computed } from 'vue';
 import { usePage, router } from '@inertiajs/vue3';
 
 const props = defineProps({
-    squad: { type: Object, required: true }
+    squad: { type: Object, required: true },
+    projects: { type: Array, default: () => []}
 });
 
 const page = usePage();
 
 // Capturamos los proyectos activos del cliente logueado
-const clientProjects = computed(() => page.props.auth.user.client_projects || []);
+const clientProjects = computed(() => {
+    if (props.projects && props.projects.length > 0) {
+        return props.projects;
+    }
+    return page.props.clientProjects || page.props.projects || page.props.myProjects || [];
+});
 
+const inviteSent = ref(false); 
 const isHiring = ref(false);
 const isSelectingProject = ref(false);
 const selectedProjectId = ref(clientProjects.value[0]?.id || null);
@@ -27,6 +34,7 @@ const initiateHire = () => {
     }
 
     // Si tiene varios proyectos, abrimos el mini-selector
+    selectedProjectId.value = clientProjects.value[0].id;
     isSelectingProject.value = true;
 };
 
@@ -39,15 +47,21 @@ const confirmMultiProjectHire = () => {
 const dispatchInvite = (projectId) => {
     isHiring.value = true;
 
-    router.post(route('projects.invite-squad', projectId), {
+    const routeName = typeof route().has === 'function' && route().has('matches.invite') 
+        ? 'matches.invite' 
+        : 'projects.invite-squad';
+
+    router.post(route(routeName, projectId), {
         squad_id: props.squad.id
     }, {
         preserveScroll: true,
         onSuccess: () => {
             isHiring.value = false;
             isSelectingProject.value = false;
+            inviteSent.value = true;
+            alert('Invitación enviada al Squad con éxito.');
         },
-        onError: () => { isHiring.value = false; }
+        onError: (errors) => { isHiring.value = false; console.error(errors); alert('Ocurrió un error al enviar la invitación.') }
     });
 };
 
@@ -112,10 +126,13 @@ const getStars = (rating) => {
             <button 
                 v-else
                 @click="initiateHire"
-                :disabled="isHiring"
+                :disabled="isHiring || inviteSent"
+                :class="inviteSent ? '!bg-emerald-600 !border-emerald-600' : 'bg-[#E85D75] border-[#E85D75]'"
                 class="w-full py-2.5 bg-[#E85D75] text-white font-black border-2 border-[#E85D75] hover:bg-[#D94F6A] transition-all duration-300 text-sm uppercase tracking-wider shadow-lg shadow-[#E85D75]/25 hover:shadow-[#E85D75]/40 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-                {{ isHiring ? 'Conectando...' : 'Contratar Squad →' }}
+                <span v-if="isHiring">Conectando...</span>
+                <span v-else-if="inviteSent">✓ Invitación Enviada</span>
+                <span v-else>Contratar Squad →</span>
             </button>
         </div>
     </div>

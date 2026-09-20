@@ -10,13 +10,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Illuminate\Support\Facades\Auth;
 
 
 class ProjectController extends Controller
 {
     public function store(StoreProjectRequest $request): RedirectResponse
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         // Validamos que la relación exista antes de intentar sacar el ID
         if (!$user->clientProfile) {
