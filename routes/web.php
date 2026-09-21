@@ -15,6 +15,7 @@ use App\Http\Controllers\ProjectMatchController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\MilestoneController;
+use App\Http\Controllers\MatchChatController;
 
 Route::get('/', function () {
     return Inertia::render('Landing/Landing', [
@@ -156,6 +157,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     //Rutas del chat de negociación
     Route::get('/matches/{match}/chat', [ProjectMatchController::class, 'viewChat'])->name('chat.view');
     Route::post('/matches/{match}/approve', [ProjectMatchController::class, 'approveStep'])->name('matches.approve');
+    Route::get('/api/matches/{match}/messages', [MatchChatController::class, 'show'])->name('api.matches.messages.show');
+    Route::post('/api/matches/{match}/messages', [MatchChatController::class, 'store'])->name('api.matches.messages.store');
 
     // Rutas de Objetivos Dinámicos 
     Route::post('/projects/{project}/milestones', [MilestoneController::class, 'store'])->name('projects.milestones.store');
