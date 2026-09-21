@@ -45,9 +45,69 @@ class DashboardController extends Controller
         return Inertia::render('Admin/Dashboard');
     }
 
+    // Asegúrate de tener: use Illuminate\Support\Facades\DB; al inicio del archivo
+
     public function adminProjects()
     {
-        return Inertia::render('Admin/Projects');
+        // 1. Buscamos TODOS los proyectos y cruzamos con clientes, y con el squad asignado (si lo tiene)
+        $proyectosRaw = \Illuminate\Support\Facades\DB::table('projects')
+            ->join('users', 'projects.client_id', '=', 'users.id')
+            ->leftJoin('clients', 'users.id', '=', 'clients.user_id')
+            // Hacemos join con los matches para saber qué equipo lo está trabajando
+            ->leftJoin('project_matches', function($join) {
+                $join->on('projects.id', '=', 'project_matches.project_id')
+                     ->where('project_matches.status', '=', 'accepted');
+            })
+            // Hacemos join con los squads para sacar el nombre del equipo
+            ->leftJoin('squads', 'project_matches.squad_id', '=', 'squads.id')
+            ->select(
+                'projects.id',
+                'projects.title',
+                'projects.budget_range',
+                'projects.status as db_status',
+                'users.name as client_name',
+                'users.last_name as client_lastname',
+                'clients.company_name',
+                'squads.squad_name'
+            )
+            ->orderBy('projects.id', 'desc')
+            ->get();
+
+        // 2. Mapeamos los datos para que el diseño no se rompa y traduzca los estados
+        $allProjects = $proyectosRaw->map(function ($proyecto) {
+            
+            // Traducimos el estado de la BDD ('open', 'in_progress'...) a las etiquetas que usa tu UI
+            $estadosUI = [
+                'open' => 'PENDIENTE',
+                'matched' => 'ASIGNADO',
+                'in_progress' => 'EN PROGRESO',
+                'completed' => 'COMPLETADO'
+            ];
+
+            // Simulamos el progreso según el estado
+            $progreso = 0;
+            if ($proyecto->db_status === 'completed') $progreso = 100;
+            if ($proyecto->db_status === 'in_progress') $progreso = rand(30, 80);
+
+            return [
+                'id' => $proyecto->id,
+                'name' => strtoupper($proyecto->title),
+                // Si no tiene nombre de empresa, ponemos el nombre personal del cliente
+                'client' => $proyecto->company_name ?? ($proyecto->client_name . ' ' . $proyecto->client_lastname),
+                'budget' => $proyecto->budget_range ?? 'N/A',
+                'status' => $estadosUI[$proyecto->db_status] ?? 'DESCONOCIDO',
+                'progress' => $progreso,
+                'team' => $proyecto->squad_name ?? 'Sin asignar',
+                'deadline' => '2026-12-31', // TODO: Conectar con la fecha de hitos
+                'members' => rand(3, 7), // Dato simulado temporal
+                // Prioridad aleatoria para darle color a la tabla
+                'priority' => fake()->randomElement(['ALTA', 'MEDIA', 'BAJA', 'CRITICA']) 
+            ];
+        });
+
+        return Inertia::render('Admin/Projects', [
+            'allProjects' => $allProjects
+        ]);
     }
 
     public function adminSupport()
@@ -203,7 +263,9 @@ class DashboardController extends Controller
 
     public function devMarketplace()
     {
-        return Inertia::render('Developer/MarketPlace');
+        // El ProjectController ya tiene el método index con paginación
+        // Redirigimos al ProjectController para que maneje la paginación
+        return app(ProjectController::class)->index(request());
     }
 
     public function devDashboard()
@@ -246,7 +308,28 @@ class DashboardController extends Controller
     }
     public function clientMarketplace()
     {
-        return Inertia::render('Client/MarketPlace');
+        // 1. Buscamos todos los squads en la BDD con su líder y contamos sus miembros
+        $squadsRaw = Squad::with(['leader'])->withCount('members')->get();
+
+        // 2. Mapeamos la data para que el Frontend la lea perfectamente
+        $squads = $squadsRaw->map(function ($squad) {
+            return [
+                'id' => $squad->id,
+                'name' => $squad->squad_name,
+                'leader' => $squad->leader ? $squad->leader->name . ' ' . $squad->leader->last_name : 'Sin Líder',
+                'specialty' => $squad->specialty,
+                'reputation' => (int) $squad->reputation_score,
+                'members' => $squad->members_count, 
+                'projectsCompleted' => rand(2, 15), // Dato temporal para diseño
+                'description' => 'Equipo especializado en ' . $squad->specialty . ' listos para tu proyecto.',
+                'image' => null
+            ];
+        });
+
+        // 3. Retornamos la vista pasándole los datos
+        return Inertia::render('Client/MarketPlace', [
+            'squads' => $squads
+        ]);
     }
 
 }

@@ -1,24 +1,19 @@
 <?php
 
 namespace App\Services;
+
 use App\Models\ProjectMatch;
 use App\Models\Project;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Models\Milestone;
 use InvalidArgumentException;
-use App\Exceptions\BusinessLogicException;
-use App\Actions\RejectOrphanMatchesAction;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\Storage;
+use Carbon\Carbon;
 
 class NegotiationService    
 {
-    protected RejectOrphanMatchesAction $rejectOrphanMatchesAction;
-
-    public function __construct(RejectOrphanMatchesAction $rejectOrphanMatchesAction)
-    {
-        $this->rejectOrphanMatchesAction = $rejectOrphanMatchesAction;
-    }
-    
     /**
      * Congela el proyecto e inicia el reloj.
      */
@@ -40,6 +35,7 @@ class NegotiationService
             Log::info("Negociación iniciada. Proyecto ID: {$match->project_id} | Squad ID: {$match->squad_id}");
         });
     }
+
     // Cambiar precio y tiempo
     public function proposeTerms(ProjectMatch $match, array $data): void
     {
@@ -56,7 +52,6 @@ class NegotiationService
         });
     }
 
-    
     /**
      * Sistema de aceptación del negocio
      */
@@ -73,7 +68,28 @@ class NegotiationService
 
         DB::transaction(function () use ($match, $role) {
             
-            // Asignación dinámica para no escribir métodos separados de aprobación
+            // Si el líder intenta aprobar, verificamos los porcentajes
+            if ($role === 'squad') {
+                $project = $match->project;
+                
+                // 1. Verificamos que se hayan creado los splits (que sumen 100)
+                $sumaSplits = ProjectSplit::where('project_id', $project->id)->sum('percentage');
+                
+                if (round($sumaSplits) != 100) {
+                    throw new \Exception("Debes asignar y distribuir el 100% del pago entre tu equipo antes de firmar el contrato.");
+                }
+
+                // 2. Verificamos que nadie tenga estado 'pending' o 'rejected'
+                $unconfirmedCount = ProjectSplit::where('project_id', $project->id)
+                                                ->where('status', '!=', 'accepted')
+                                                ->count();
+                
+                if ($unconfirmedCount > 0) {
+                    throw new \Exception("Aún hay miembros del squad que no han aceptado su porcentaje de pago.");
+                }
+            }
+
+            // Aceptación del rol (client o squad líder)
             $column = "{$role}_accepted";
             $match->$column = true;
             $match->save();
@@ -109,7 +125,10 @@ class NegotiationService
                     'status'     => 'pending' // Esperando pago en PayPal para iniciar el reloj
                 ]);
 
-                Log::info("Contrato cerrado. Proyecto ID: {$match->project_id}. Competencia rechazada.");
+                // ✨ NUEVO: Generamos el PDF del contrato híbrido automáticamente
+                $this->generateHybridContract($match);
+
+                Log::info("Contrato cerrado. Proyecto ID: {$match->project_id}. Competencia rechazada y Contrato PDF generado.");
             }
         });
     }
@@ -131,10 +150,52 @@ class NegotiationService
 
                 //Se actualiza el escuadrón con el nuevo puntaje
                 $match->squad->update(['reputation_score' => $newScore]);
-
             }
 
             Log::warning("Negociación abortada. Proyecto ID: {$match->project_id} reabierto. Squad penalizado.");
         });
+    }
+
+    /**
+     * ✨ NUEVO: Método privado para compilar y guardar el PDF
+     */
+    private function generateHybridContract(ProjectMatch $match): void
+    {
+        Carbon::setLocale('es');
+        $fechaActual = Carbon::now()->translatedFormat('d \d\e F \d\e Y');
+
+        // Mapeo de los datos del contrato híbrido usando las variables de la negociación
+        $data = [
+            'CLIENT_NAME' => $match->project->client->user->name . ' ' . $match->project->client->user->last_name,
+            'CLIENT_NATIONALITY' => $match->project->client->nationality ?? 'Venezolana',
+            'CLIENT_ADDRESS' => $match->project->client->address ?? 'Domicilio no especificado',
+            'CLIENT_ID_DOC' => $match->project->client->id_document ?? 'No especificado',
+            
+            'SQUAD_NAME' => $match->squad->name,
+            'SQUAD_LEADER_NAME' => $match->squad->leader->name . ' ' . $match->squad->leader->last_name,
+            'SQUAD_LEADER_NATIONALITY' => $match->squad->leader->nationality ?? 'Venezolana',
+            'SQUAD_LEADER_ADDRESS' => $match->squad->leader->address ?? 'Domicilio no especificado',
+            'SQUAD_LEADER_ID_DOC' => $match->squad->leader->id_document ?? 'No especificado',
+            
+            'PROJECT_TITLE' => $match->project->title,
+            'PROJECT_SCOPE_MARKDOWN' => $match->project->detailed_requirements,
+            
+            // Aquí usamos los términos reales que fueron propuestos y aceptados en tu lógica
+            'AGREED_AMOUNT' => $match->proposed_price, 
+            'AGREED_DEADLINE' => Carbon::now()->addDays($match->proposed_duration_days)->format('d/m/Y'),
+            
+            'AI_PROJECT_IP_CLAUSE' => 'Todo código fuente, diseño, arquitectura, base de datos y modelo de negocio derivados exclusivamente de la ejecución de este proyecto, pertenecerán de forma absoluta y permanente a EL CLIENTE.',
+            'CURRENT_DATE' => $fechaActual,
+        ];
+
+        // Generamos el documento utilizando la vista Blade
+        $pdf = Pdf::loadView('pdf.hybrid_contract', $data);
+
+        // Definimos la ruta y lo guardamos en el disco 'public' (storage/app/public/contratos)
+        $fileName = 'contratos/match_' . $match->id . '_contrato.pdf';
+        Storage::disk('public')->put($fileName, $pdf->output());
+
+        // Opcional: Actualizamos el match con la ruta del archivo para facilitar la descarga desde el frontend
+        // $match->update(['contract_file_path' => $fileName]);
     }
 }

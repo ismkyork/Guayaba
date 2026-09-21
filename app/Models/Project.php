@@ -19,6 +19,7 @@ class Project extends Model
         'general_objective',
         'detailed_requirements',
         'budget_range',
+        'complexity_score',
         'status', // open, matched, in_progress, completed 
     ];
 
@@ -40,5 +41,10 @@ class Project extends Model
             'id',         // Local en projects
             'squad_id'    // Foránea en project_matches
         )->where('project_matches.status', 'accepted'); 
+    }
+        // Tecnologías que requiere este proyecto
+    public function skills()
+    {
+        return $this->belongsToMany(Skill::class);
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\AiGeneratorController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\DiditController;
 use App\Http\Controllers\EscrowController;
+use App\Http\Controllers\ProjectSplitController;
 
 use App\Models\User;
 use App\Models\Project;
@@ -53,6 +54,12 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/projects/{project}/splits', [ProjectSplitController::class, 'proposeSplits']);
+    Route::post('/projects/{project}/splits/accept', [ProjectSplitController::class, 'acceptSplit']);
+});
+
 Route::post('/ai/generate-project', [AiGeneratorController::class, 'generateProjectDetails']);
 Route::post('/projects', [ProjectController::class, 'store']);
 Route::post('/didit/webhook', [DiditController::class, 'webhook']);
@@ -60,3 +67,4 @@ Route::post('/milestones/{milestone}/fund', [EscrowController::class, 'fundMiles
 Route::post('/milestones/{milestone}/pay/paypal', [EscrowController::class, 'payWithPayPal']);
 Route::get('/milestones/{milestone}/paypal/success', [EscrowController::class, 'capturePayPalPayment'])->name('paypal.success');
 Route::get('/milestones/{milestone}/paypal/cancel', [EscrowController::class, 'cancelPayPalPayment'])->name('paypal.cancel');
+Route::post('/webhooks/paypal', [WebhookController::class, 'handlePayPal']);

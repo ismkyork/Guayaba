@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Project;
+use App\Models\ProjectMatch;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,10 +16,14 @@ class Squad extends Model
     // Que columnas se pueden rellenar desde un form web -MB
     protected $fillable = [
         'leader_user_id',
+        'plan_type',
         'squad_name',
         'max_capacity',
         'specialty',
-        'reputation_score'
+        'reputation_score',
+        'paypal_subscription_id',
+        'logo_path',
+        'description'
     ];
 
     // Error update_at, cuando cree la columna, lo quitamos -MB
@@ -34,7 +40,9 @@ class Squad extends Model
 
     public function members(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)->withTimestamps();
+        return $this->belongsToMany(User::class, 'squad_user')
+                ->withPivot('accepted') 
+                ->withTimestamps();
     }
 
     /**
@@ -69,8 +77,9 @@ class Squad extends Model
     {
         // Sumamos la complejidad de los proyectos que tienen en estado de carga (in_progress, matched)
         $puntosOcupados = $this->projects()
-                            ->whereIn('projects.status', ['in_progress', 'matched'])
-                            ->sum('projects.complexity_score');
+                            // AQUÍ ESTÁ LA MAGIA: Le decimos explícitamente a MySQL que mire la tabla projects
+                            ->where('projects.status', 'in_progress')
+                            ->sum('complexity_score');
                             
         // La capacidad disponible es su máximo nivel menos lo que están trabajando hoy
         return $this->max_capacity - $puntosOcupados;
@@ -78,5 +87,27 @@ class Squad extends Model
     public function wallet()
     {
         return $this->morphOne(Wallet::class, 'walletable');
+    }
+
+    public function portfolioProjects()
+    {
+        return $this->hasMany(SquadProject::class);
+    }
+    // Un Squad domina múltiples tecnologías (Skills)
+    public function skills()
+    {
+        return $this->belongsToMany(Skill::class);
+    }
+
+    public function projects(): \Illuminate\Database\Eloquent\Relations\HasManyThrough
+    {
+        return $this->hasManyThrough(
+            Project::class, 
+            ProjectMatch::class, 
+            'squad_id', 
+            'id', 
+            'id', 
+            'project_id'
+        );
     }
 }

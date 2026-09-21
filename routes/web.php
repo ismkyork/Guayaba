@@ -64,10 +64,11 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
 });
 
 // --- RUTAS DEL PROGRAMADOR (Squad Member) ---
-Route::middleware(['auth', 'verified', 'role:squad_member'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:squad_member', 'check_invitation'])->group(function () {
     Route::get('/developer/dashboard', [DashboardController::class, 'devDashboard'])->name('dev.dashboard');
     Route::get('/developer/projects', [DashboardController::class, 'devProjects'])->name('dev.projects');
-    Route::get('/developer/marketplace', [DashboardController::class, 'devMarketplace'])->name('dev.marketplace');
+    // Esta ruta ahora apunta al ProjectController para paginación
+    Route::get('/developer/marketplace', [ProjectController::class, 'index'])->name('dev.marketplace');
 
     Route::get('/developer/support', [DashboardController::class, 'devSupport'])->name('dev.support');
     Route::get('/developer/chat', [DashboardController::class, 'devChat'])->name('dev.chat');
@@ -151,6 +152,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     //Rutas de notificaciones
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.markAllRead');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
 
     //Rutas del chat de negociación
     Route::get('/matches/{match}/chat', [ProjectMatchController::class, 'viewChat'])->name('chat.view');
