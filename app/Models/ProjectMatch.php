@@ -56,6 +56,6 @@ class ProjectMatch extends Model
    
     public function messages()
     {
-        return $this->hasMany(Message::class, 'match_id');
+        return $this->hasMany(MatchMessage::class, 'project_match_id');
     }
 }
