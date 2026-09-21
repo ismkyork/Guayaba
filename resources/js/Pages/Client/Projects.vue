@@ -8,12 +8,12 @@ import ProjectCard from '@/Components/Dashboards/ProjectCard.vue';
 
 defineOptions({ layout: DashboardLayout });
 
-const projects = ref([
-    { id: 1, name: 'E-COMMERCE PLATFORM', squad: 'SQUAD ALPHA', budget: '$12,500', progress: 65, nextMilestone: 'FRONTEND - SEMANA 2', dueDate: '2026-06-15', status: 'EN PROGRESO', priority: 'ALTA' },
-    { id: 2, name: 'MOBILE APP', squad: 'SQUAD BETA', budget: '$8,200', progress: 40, nextMilestone: 'BACKEND API', dueDate: '2026-06-30', status: 'EN PROGRESO', priority: 'MEDIA' },
-    { id: 3, name: 'DASHBOARD ANALYTICS', squad: 'SQUAD GAMMA', budget: '$15,000', progress: 20, nextMilestone: 'DISEÑO UI/UX', dueDate: '2026-07-15', status: 'EN PROGRESO', priority: 'ALTA' },
-    { id: 4, name: 'PAYMENT GATEWAY', squad: 'SQUAD ZETA', budget: '$9,800', progress: 75, nextMilestone: 'INTEGRACION API', dueDate: '2026-06-10', status: 'EN PROGRESO', priority: 'CRITICA' }
-]);
+defineProps({
+    projects: {
+        type: Array,
+        default: () => []
+    }
+});
 </script>
 
 <template>

@@ -22,6 +22,7 @@ class ProjectMatch extends Model
         'project_id',
         'squad_id',
         'status',
+        'is_liked',
         'client_accepted',
         'squad_accepted',
         'negotiation_started_at',
@@ -33,6 +34,7 @@ class ProjectMatch extends Model
     protected $casts = [
         'client_accepted' => 'boolean',
         'squad_accepted' => 'boolean',
+        'is_liked' => 'boolean',
         'negotiation_started_at' => 'datetime',
         'proposed_price' => 'decimal:2',      
         'proposed_duration_days' => 'integer'

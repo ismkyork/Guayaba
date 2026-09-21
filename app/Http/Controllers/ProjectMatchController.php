@@ -175,7 +175,7 @@ class ProjectMatchController extends Controller
     // El Líder del Squad acepta la invitación privada del Cliente
     public function acceptInvitation(ProcessInvitationRequest $request, ProjectMatch $match)
     {
-        //Validación del esyado inicial usando las constantes
+        //Validación del estado inicial usando las constantes
         if ($match->status !== ProjectMatch::STATUS_INVITED_BY_CLIENT) {
             return redirect()->back()->with('error', __('messages.match.errors.already_processed'));
         }

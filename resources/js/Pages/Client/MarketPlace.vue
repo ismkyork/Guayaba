@@ -6,11 +6,15 @@ import SquadCard from '@/Components/Dashboards/SquadCard.vue';
 
 defineOptions({ layout: DashboardLayout });
 
-// ¡Magia! Aquí recibimos la data real desde la base de datos a través de Laravel/Inertia
+// 1. Recibimos tanto los squads como los proyectos del cliente
 const props = defineProps({
     squads: {
         type: Array,
         required: true,
+        default: () => []
+    },
+    projects: {
+        type: Array,
         default: () => []
     }
 });
@@ -25,10 +29,12 @@ const props = defineProps({
     />
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!--  Le pasamos los proyectos a cada SquadCard -->
         <SquadCard 
             v-for="squad in squads" 
             :key="squad.id"
             :squad="squad"
+            :projects="clientProjects"
         />
     </div>
 
