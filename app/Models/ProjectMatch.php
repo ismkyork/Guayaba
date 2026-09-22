@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ProjectMatch extends Model
 {
-    use HasFactory;
+    use HasFactory, \Illuminate\Database\Eloquent\SoftDeletes;
     // Se usan constantes de clase 
     public const STATUS_PENDING = 'pending';
     public const STATUS_IN_NEGOTIATION = 'in_negotiation';
