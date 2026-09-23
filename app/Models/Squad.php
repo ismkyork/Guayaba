@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Squad extends Model
 {
-    use HasFactory, \Illuminate\Database\Eloquent\SoftDeletes;
+    use HasFactory;
 
     // Que columnas se pueden rellenar desde un form web -MB
     protected $fillable = [
@@ -84,6 +84,7 @@ class Squad extends Model
         // La capacidad disponible es su máximo nivel menos lo que están trabajando hoy
         return $this->max_capacity - $puntosOcupados;
     }
+
     public function wallet()
     {
         return $this->morphOne(Wallet::class, 'walletable');
@@ -93,21 +94,10 @@ class Squad extends Model
     {
         return $this->hasMany(SquadProject::class);
     }
+
     // Un Squad domina múltiples tecnologías (Skills)
     public function skills()
     {
         return $this->belongsToMany(Skill::class);
-    }
-
-    public function projects(): \Illuminate\Database\Eloquent\Relations\HasManyThrough
-    {
-        return $this->hasManyThrough(
-            Project::class, 
-            ProjectMatch::class, 
-            'squad_id', 
-            'id', 
-            'id', 
-            'project_id'
-        );
     }
 }

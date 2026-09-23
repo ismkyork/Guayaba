@@ -276,12 +276,63 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
         
-        // Buscamos si el usuario es LÍDER de algún squad
+        // 1. Liderazgo
         $managedSquad = \App\Models\Squad::where('leader_user_id', $user->id)->first();
+        $squadId = $managedSquad ? $managedSquad->id : null;
 
-        // Le pasamos el ID del squad que lidera (o null si no lidera ninguno)
+        // 2. Valores por defecto (Métricas de Molina)
+        $ganancias_disponibles = 0;
+        $ganancias_retenidas = 0;
+        $proyectos_activos = 0;
+        $ndas_pendientes = 0;
+        $proximo_hito_monto = 0;
+        $activeProjectData = null;
+
+        // Si es líder, extraemos la data real de su Squad
+        if ($managedSquad) {
+            // A. Ganancias desde la Wallet
+            $wallet = $managedSquad->wallet;
+            if ($wallet) {
+                $ganancias_disponibles = $wallet->balance_available;
+                $ganancias_retenidas = $wallet->balance_held;
+            }
+
+            // B. Proyectos Activos (in_progress)
+            $proyectos_activos = $managedSquad->projects()->where('projects.status', 'in_progress')->count();
+
+            // C. NDA Pendientes (Molina pidió alerta urgente)
+            $ndas_pendientes = $managedSquad->projects()
+                ->where('projects.status', 'matched') // Match hecho, falta firma
+                //->where('projects.nda_signed', false)
+                ->count();
+                
+            // D. Extraer los datos del proyecto más reciente para la tarjeta grande
+            $proyectoActivoDB = $managedSquad->projects()->where('projects.status', 'in_progress')->latest()->first();
+            
+            if ($proyectoActivoDB) {
+                $activeProjectData = [
+                    'id' => $proyectoActivoDB->id,
+                    'name' => $proyectoActivoDB->title,
+                    'client' => 'Cliente', // Puedes cruzarlo con el nombre del client_id si quieres
+                    'budget' => $proyectoActivoDB->budget_range,
+                    'progress' => rand(20, 80), // TODO: Calcular basado en hitos completados
+                    'description' => $proyectoActivoDB->general_objective,
+                    'team' => [], // TODO: Mapear a los miembros reales del squad
+                    'tasks' => [] // TODO: Mapear a los hitos (milestones) reales del proyecto
+                ];
+            }
+        }
+
         return Inertia::render('Developer/Dashboard', [
-            'managedSquadId' => $managedSquad ? $managedSquad->id : null
+            'managedSquadId' => $squadId,
+            'dashboardStats' => [
+                'ganancias_disponibles' => $ganancias_disponibles,
+                'ganancias_retenidas' => $ganancias_retenidas,
+                'proyectos_activos' => $proyectos_activos,
+                'ndas_pendientes' => $ndas_pendientes,
+                'proximo_hito_monto' => $proximo_hito_monto
+            ],
+            'activeProjectData' => $activeProjectData
         ]);
     }
 
