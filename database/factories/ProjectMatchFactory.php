@@ -23,7 +23,7 @@ class ProjectMatchFactory extends Factory
             //Intenta unir el match a registros en la bdd, si la tabla está vacía crea los modelos
             'project_id' => Project::inRandomOrder()->first()->id ?? Project::factory(),
             'squad_id' => Squad::inRandomOrder()->first()->id ?? Squad::factory(),
-            'is_interested' => 1,
+            'is_liked' => true,
             'status' => ProjectMatch::STATUS_PENDING,
             'client_accepted' => false,
             'squad_accepted' => false,

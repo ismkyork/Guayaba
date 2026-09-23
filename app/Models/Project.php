@@ -1,14 +1,15 @@
 <?php
 
 namespace App\Models;
-
+use App\Models\Milestone;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Project extends Model
 {
-    use HasFactory;
+    use HasFactory, \Illuminate\Database\Eloquent\SoftDeletes;
     public const STATUS_OPEN = 'open';
     public const STATUS_MATCHED = 'matched';
 
@@ -47,4 +48,11 @@ class Project extends Model
     {
         return $this->belongsToMany(Skill::class);
     }
+
+    public function milestones(): HasMany
+    {
+        return $this->hasMany(Milestone::class);
+    }
+
+   
 }

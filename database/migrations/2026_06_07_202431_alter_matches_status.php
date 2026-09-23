@@ -12,8 +12,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Alteración de columna
-        DB::statement("ALTER TABLE project_matches MODIFY status VARCHAR(50) DEFAULT 'pending'");
+        if (config('database.default') !== 'sqlite' && config('database.default') !== 'testing') {
+            DB::statement("ALTER TABLE project_matches MODIFY status VARCHAR(50) DEFAULT 'pending'");
+        } else {
+             Schema::table("project_matches", function (Blueprint $table) { $table->string("status", 50)->default("pending")->change(); });
+        }
     }
 
     /**
@@ -21,8 +24,9 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // En caso de rollback se regresa la columna anterior
-        DB::statement("ALTER TABLE project_matches MODIFY status ENUM('pending', 'accepted_by_client', 'rejected') DEFAULT 'pending'");
+        if (config('database.default') !== 'sqlite' && config('database.default') !== 'testing') {
+            DB::statement("ALTER TABLE project_matches MODIFY status ENUM('pending', 'accepted_by_client', 'rejected') DEFAULT 'pending'");
+        }
     }
     
 };

@@ -26,18 +26,19 @@ class MilestoneController extends Controller
             abort(400, __('messages.milestones.errors.no_active_contract'));
         }
 
-        //  El límite es la mitad del precio acordado (el otro 50%)
-        $maxAllowedAmount = $contract->proposed_price / 2; 
+        // Monto total acordado en el contrato
+        $totalContractPrice = (float) $contract->proposed_price;
 
-        // Calcular los fondos ya asignados 
-        $allocatedFunds = $project->milestones()
-            ->where('title', '!=', __('messages.negotiation.milestones.initial_deposit_title'))
-            ->sum('amount');
+        // Suma de todos los hitos ya registrados (incluyendo anticipo si ya existe)
+        $allocatedFunds = (float) $project->milestones()->sum('amount');
 
-        //  Evitar sobregiros
-        if (($allocatedFunds + $validated['amount']) > $maxAllowedAmount) {
+        // Fondos reales disponibles para nuevos hitos
+        $availableFunds = $totalContractPrice - $allocatedFunds;
+
+        // Evitar sobregiros (con redondeo a 2 decimales para evitar problemas de precisión flotante)
+        if (round($validated['amount'], 2) > round($availableFunds, 2)) {
             return redirect()->back()->with('error', __('messages.milestones.errors.limit_exceeded', [
-                'available' => ($maxAllowedAmount - $allocatedFunds)
+                'available' => number_format(max(0, $availableFunds), 2)
             ]));
         }
 

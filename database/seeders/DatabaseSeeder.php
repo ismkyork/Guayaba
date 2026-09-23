@@ -135,8 +135,13 @@ class DatabaseSeeder extends Seeder
                     DB::table('project_matches')->insert([
                         'squad_id' => $squadGanadorId,
                         'project_id' => $projectId,
-                        'is_interested' => true,
-                        'status' => 'accepted',
+                        'is_liked' => true,
+                        'status' => 'contract_signed',
+                        'client_accepted' => true,
+                        'squad_accepted' => true,
+                        'negotiation_started_at' => fake()->dateTimeBetween('-3 months', '-2 months'),
+                        'proposed_price' => fake()->randomFloat(2, 1000, 10000),
+                        'proposed_duration_days' => fake()->numberBetween(15, 90),
                         'created_at' => now(),
                         'updated_at' => now(),
                     ]);

@@ -14,8 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Laravel\Sanctum\HasApiTokens; //IMPORTAR SANCTUM AQUÍ
 use App\Models\Client;
-
-
+use App\Models\Project;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 // verificación de email obligatoria (MustVerifyEmail)
 class User extends Authenticatable implements MustVerifyEmail
@@ -87,8 +87,11 @@ class User extends Authenticatable implements MustVerifyEmail
         // Verifica que el usuario tenga un rol asignado y que el nombre coincida
         return $this->role !== null && $this->role->name === $roleName;
     }
-    public function developerProfile(): HasOne
+    
+    // Obtiene todos los proyect6s pertenecientes al cliente a tráves de su perfil
+    public function projects(): HasManyThrough
     {
-        return $this->hasOne(DeveloperProfile::class);
+        return $this->hasManyThrough(Project::class, Client::class);
     }
+ 
 }

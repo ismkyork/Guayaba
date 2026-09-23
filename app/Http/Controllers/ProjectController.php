@@ -4,26 +4,26 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Project;
+use \App\Models\Skill;
 use App\Http\Requests\StoreProjectRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Illuminate\Support\Facades\Auth;
+
 
 class ProjectController extends Controller
 {
     public function store(StoreProjectRequest $request): RedirectResponse
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         // Validamos que la relación exista antes de intentar sacar el ID
         if (!$user->clientProfile) {
             return back()->withErrors(['error' => 'Tu perfil de cliente está incompleto o corrupto. Contacta a soporte.']);
         }
         
-        if (!$user->clientProfile) {
-                return back()->withErrors(['error' => 'Tu perfil de cliente está incompleto o corrupto. Contacta a soporte.']);
-        }
         $validatedData = $request->validated();
 
         // Guardamos en la tabla, inyectando el client_id de forma segura desde el backend.

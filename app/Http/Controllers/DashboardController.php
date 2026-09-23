@@ -3,10 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-
+use App\Models\Project;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use App\Models\Squad;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
+
 
 class DashboardController extends Controller
 {
@@ -50,7 +54,7 @@ class DashboardController extends Controller
     public function adminProjects()
     {
         // 1. Buscamos TODOS los proyectos y cruzamos con clientes, y con el squad asignado (si lo tiene)
-        $proyectosRaw = \Illuminate\Support\Facades\DB::table('projects')
+        $proyectosRaw = DB::table('projects')
             ->join('users', 'projects.client_id', '=', 'users.id')
             ->leftJoin('clients', 'users.id', '=', 'clients.user_id')
             // Hacemos join con los matches para saber qué equipo lo está trabajando
@@ -289,7 +293,67 @@ class DashboardController extends Controller
 
     public function clientProjects()
     {
-        return Inertia::render('Client/Projects');
+        /** @var User $user */
+        $user = Auth::user();
+
+       
+        $projects = $user->projects()
+            ->with(['skills', 'Squad', 'milestones'])
+            ->latest('projects.created_at')
+            ->get()
+            ->map(function ($project) {
+                // Cálculo matemático de progreso real según hitos
+                $totalMilestones = $project->milestones->count();
+                $completedMilestones = $project->milestones->where('status', 'completed')->count();
+                
+                $progressPercentage = $totalMilestones > 0 
+                    ? (int) round(($completedMilestones / $totalMilestones) * 100) 
+                    : 0;
+
+                // Buscamos el hito que está en curso o pendiente más próximo
+                $nextMilestone = $project->milestones
+                    ->where('status', '!=', 'completed')
+                    ->sortBy('due_date')
+                    ->first();
+
+                // Obtenemos el squad asignado si existe
+                $squad = $project->Squad;
+
+                // Formato de fecha real (del próximo hito o de creación)
+                $dueDate = ($nextMilestone && $nextMilestone->due_date) 
+                    ? Carbon::parse($nextMilestone->due_date)->format('d/m/Y') 
+                    : 'POR DEFINIR';
+
+                // Título del próximo hito real
+                $milestoneText = $nextMilestone 
+                    ? mb_strtoupper($nextMilestone->title, 'utf-8') 
+                    : ($totalMilestones > 0 ? 'TODOS LOS HITOS COMPLETADOS' : 'SIN HITOS ASIGNADOS');
+
+                // Mapeo limpio de los estados oficiales del Enum de la migración
+                $statusLabels = [
+                    'open'        => 'ABIERTO',
+                    'matched'     => 'SQUAD ASIGNADO',
+                    'in_progress' => 'EN DESARROLLO',
+                    'completed'   => 'COMPLETADO',
+                ];
+
+                return [
+                    'id'            => $project->id,
+                    'name'          => mb_strtoupper($project->title, 'UTF-8'),
+                    'squad'         => $squad ? $squad->squad_name : 'SIN ASIGNAR',
+                    'budget'        => $project->budget_range ? '$' . $project->budget_range : 'A CONVENIR',
+                    'progress'      => $progressPercentage,
+                    'nextMilestone' => $milestoneText,
+                    'dueDate'       => $dueDate,
+                    'status'        => $statusLabels[$project->status] ?? mb_strtoupper($project->status, 'UTF-8'),
+                    'priority'      => ($project->complexity_score && $project->complexity_score > 7) ? 'ALTA' : 'NORMAL',
+                    'skills'        => $project->skills ?? [],
+                ];
+            });
+
+        return Inertia::render('Client/Projects', [
+            'projects' => $projects,
+        ]);
     }
 
     public function clientCreateProject()
@@ -306,12 +370,24 @@ class DashboardController extends Controller
     {
         return Inertia::render('Client/Chat');
     }
+
     public function clientMarketplace()
     {
-        // 1. Buscamos todos los squads en la BDD con su líder y contamos sus miembros
-        $squadsRaw = Squad::with(['leader'])->withCount('members')->get();
+        // cuenta proyectos completados sin disparar N+1 consultas
+        $completedProjectsQuery = DB::table('project_matches')
+            ->join('projects', 'project_matches.project_id', '=', 'projects.id')
+            ->whereColumn('project_matches.squad_id', 'squads.id') // Relaciona con el squad actual
+            ->where('project_matches.status', 'accepted')
+            ->where('projects.status', 'completed')
+            ->selectRaw('count(*)');
 
-        // 2. Mapeamos la data para que el Frontend la lea perfectamente
+        $squadsRaw = Squad::with(['leader'])
+            ->withCount('members')
+            ->select('squads.*')
+            ->selectSub($completedProjectsQuery, 'completed_projects_count')
+            ->get();
+
+        //  Mapeamos la data para que el Frontend la lea perfectamente
         $squads = $squadsRaw->map(function ($squad) {
             return [
                 'id' => $squad->id,
@@ -320,15 +396,27 @@ class DashboardController extends Controller
                 'specialty' => $squad->specialty,
                 'reputation' => (int) $squad->reputation_score,
                 'members' => $squad->members_count, 
-                'projectsCompleted' => rand(2, 15), // Dato temporal para diseño
+                'projectsCompleted' => (int) $squad->completed_projects_count,
                 'description' => 'Equipo especializado en ' . $squad->specialty . ' listos para tu proyecto.',
                 'image' => null
             ];
         });
 
-        // 3. Retornamos la vista pasándole los datos
+        // Consultamos los proyectos abiertos del cliente autenticado
+        /** @var User $user */
+        $user = Auth::user();
+
+        $clientProjects = $user->projects()
+            ->where('projects.status', 'open')
+            ->select('projects.id', 'projects.title', 'projects.budget_range', 'projects.status')
+            ->latest('projects.created_at')
+            ->get();
+
+
+        // Retornamos la vista pasándole los datos
         return Inertia::render('Client/MarketPlace', [
-            'squads' => $squads
+            'squads' => $squads,
+            'clientProjects' => $clientProjects,
         ]);
     }
 

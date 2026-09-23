@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ProjectMatch extends Model
 {
-    use HasFactory;
+    use HasFactory, \Illuminate\Database\Eloquent\SoftDeletes;
     // Se usan constantes de clase 
     public const STATUS_PENDING = 'pending';
     public const STATUS_IN_NEGOTIATION = 'in_negotiation';
@@ -22,6 +22,7 @@ class ProjectMatch extends Model
         'project_id',
         'squad_id',
         'status',
+        'is_liked',
         'client_accepted',
         'squad_accepted',
         'negotiation_started_at',
@@ -33,6 +34,7 @@ class ProjectMatch extends Model
     protected $casts = [
         'client_accepted' => 'boolean',
         'squad_accepted' => 'boolean',
+        'is_liked' => 'boolean',
         'negotiation_started_at' => 'datetime',
         'proposed_price' => 'decimal:2',      
         'proposed_duration_days' => 'integer'
@@ -54,6 +56,6 @@ class ProjectMatch extends Model
    
     public function messages()
     {
-        return $this->hasMany(Message::class, 'match_id');
+        return $this->hasMany(MatchMessage::class, 'project_match_id');
     }
 }
