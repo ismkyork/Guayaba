@@ -28,11 +28,6 @@ class SquadMemberController extends Controller
     {
         $data = $request->validated();
         $squad = Squad::findOrFail($data['squad_id']);
-        $currentMembersCount = $squad->members()->count() + 1; 
-
-        if ($currentMembersCount >= 5) {
-            return back()->withErrors(['email' => 'Operación rechazada: Tu escuadrón ya está lleno (Máximo 5 integrantes).']);
-        }
 
         // 1. Buscamos si el correo ya pertenece a un usuario de Guayaba
         $targetUser = User::where('email', $data['email'])->first();
@@ -168,15 +163,7 @@ class SquadMemberController extends Controller
             return redirect()->route('kyc.verify')
                 ->withErrors(['error' => 'Debes completar y aprobar tu verificación de identidad (KYC) antes de unirte al escuadrón.']);
         }
-        // =========================================================
-        // CANDADO AL ACEPTAR: POR SI ENVIÓ MUCHAS INVITACIONES
-        // =========================================================
-        $squad = Squad::find($invitation->squad_id);
-        $currentMembersCount = $squad->members()->count() + 1;
 
-        if ($currentMembersCount >= 5) {
-            return redirect()->route('squads.index')->withErrors(['error' => 'No puedes unirte. Este escuadrón ya alcanzó su límite máximo de 5 integrantes.']);
-        }
         // Agrega el squad al usuario
         $user->squads()->syncWithoutDetaching([$invitation->squad_id]);
 

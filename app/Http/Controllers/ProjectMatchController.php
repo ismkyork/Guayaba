@@ -129,23 +129,12 @@ class ProjectMatchController extends Controller
     }
 
     // El líder del squad aplica a un proyecto
-    // El líder del squad aplica a un proyecto
     public function apply(Request $request, Project $project){
 
         $squad = $request->user()->ledSquad;
 
         if (!$squad){
             abort(403, __('messages.match.errors.not_a_leader'));
-        }
-
-        // =========================================================
-        // CANDADO MÍNIMO: ¿Son una manada o un lobo solitario?
-        // =========================================================
-        // Contamos a los invitados en la tabla pivote + 1 (el líder)
-        $currentMembersCount = $squad->members()->count() + 1;
-
-        if ($currentMembersCount < 2) {
-            return redirect()->back()->with('error', 'Tu escuadrón debe tener al menos 2 integrantes para postularse a los proyectos del marketplace.');
         }
 
         // Comparamos los puntos disponibles del squad contra el peso del proyecto

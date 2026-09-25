@@ -84,7 +84,6 @@ class Squad extends Model
         // La capacidad disponible es su máximo nivel menos lo que están trabajando hoy
         return $this->max_capacity - $puntosOcupados;
     }
-
     public function wallet()
     {
         return $this->morphOne(Wallet::class, 'walletable');
@@ -94,7 +93,6 @@ class Squad extends Model
     {
         return $this->hasMany(SquadProject::class);
     }
-
     // Un Squad domina múltiples tecnologías (Skills)
     public function skills()
     {
