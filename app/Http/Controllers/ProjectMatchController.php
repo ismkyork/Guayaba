@@ -87,12 +87,25 @@ class ProjectMatchController extends Controller
         // Recuperamos el Squad validado por el Request
         $squad = Squad::findOrFail($request->squad_id);
 
-        // Prevenimos invitaciones duplicadas al mismo squad
-        if (ProjectMatch::where('squad_id', $squad->id)
+        // Buscamos si ya existe una relación previa entre este squad y el proyecto
+        $existingMatch = ProjectMatch::where('squad_id', $squad->id)
             ->where('project_id', $project->id)
-            ->exists()) {
-                return redirect()->back()->with('error', __('messages.match.errors.already_applied')); 
+            ->first();
+
+        if ($existingMatch) {
+            // Caso 1: El squad ya se postuló primero
+            if ($existingMatch->status === ProjectMatch::STATUS_PENDING) {
+                return redirect()->back()->with('error', 'Este escuadrón ya envió una propuesta para este proyecto. Ve a tus notificaciones para revisarla y aceptarla.');
             }
+
+            // Caso 2: Ya le habías mandado invitación antes
+            if ($existingMatch->status === ProjectMatch::STATUS_INVITED_BY_CLIENT) {
+                return redirect()->back()->with('error', 'Ya has enviado una invitación a este escuadrón para este proyecto.');
+            }
+
+            // Caso 3: Ya están trabajando o negociando
+            return redirect()->back()->with('error', 'Este escuadrón ya se encuentra vinculado a este proyecto.');
+        }
 
         // Delegamos la creación del match al servicio
         $success = $this->matchService->createMatchAndNotify(
