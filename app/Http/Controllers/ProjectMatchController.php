@@ -19,6 +19,7 @@ use App\Services\ProjectMatchService;
 use App\Services\NegotiationService;
 use App\Http\Requests\StartNegotiationRequest;
 use Illuminate\Support\Facades\Redirect;
+use App\Exceptions\BusinessLogicException;
 
 class ProjectMatchController extends Controller
 {
@@ -39,15 +40,22 @@ class ProjectMatchController extends Controller
             return redirect()->back()->with('error', __('messages.match.errors.already_processed'));
         }
 
-        // Delegamos al Servicio
-        $this->negotiationService->startNegotiation($match);
+        try {
+            // Delegamos al Servicio
+            $this->negotiationService->startNegotiation($match);
 
-        // Notificamos al Squad
-        $match->squad->leader->notify(new MatchAcceptedNotification($match->squad, $match->project));
+            // Notificamos al Squad
+            $match->squad->leader->notify(new MatchAcceptedNotification($match->squad, $match->project));
 
-        // Redirigimos al chat con el mensaje traducido
-        return redirect()->route('chat.view', $match->id)
-        ->with('success', __('messages.match.success.negotiation_started'));
+            // Redirigimos al chat con el mensaje traducido
+            return redirect()->route('chat.view', $match->id)
+            ->with('success', __('messages.match.success.negotiation_started'));
+        } catch (BusinessLogicException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
+        }
     }
 
     // El cliente rechaza la propuesta de un squad
@@ -62,17 +70,21 @@ class ProjectMatchController extends Controller
         if ($match->status !== ProjectMatch::STATUS_PENDING) 
             return redirect()->back()->with('error', __('messages.match.errors.already_processed'));
         
-        // Delegamos el rechazo al servicio
-        $success = $this->matchService->updateStatusAndNotify(
-            $match, 
-            ProjectMatch::STATUS_REJECTED, 
-            $match->squad->leader, 
-            new MatchRejectedNotification($match->project)
-        );
-        return $success 
-            ? redirect()->back()->with('success', __('messages.match.success.rejected'))
-            : redirect()->back()->with('error', __('messages.match.errors.internal_error'));
-    
+        try {
+            // Delegamos el rechazo al servicio
+            $this->matchService->updateStatusAndNotify(
+                $match,
+                ProjectMatch::STATUS_REJECTED,
+                $match->squad->leader,
+                new MatchRejectedNotification($match->project)
+            );
+            return redirect()->back()->with('success', __('messages.match.success.rejected'));
+        } catch (BusinessLogicException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
+        }
     }
 
     // El Cliente invita directamente a un Squad
@@ -80,10 +92,10 @@ class ProjectMatchController extends Controller
     {
 
         // Validación de propiedad
-        if ($project->client_id !== ($request->user()->clientProfile->id ?? null))
+        if ($project->client_id !== ($request->user()->clientProfile->id ?? null)) {
             abort(403, __('messages.match.errors.unauthorized'));
+        }
         
-
         // Recuperamos el Squad validado por el Request
         $squad = Squad::findOrFail($request->squad_id);
 
@@ -98,6 +110,7 @@ class ProjectMatchController extends Controller
                 return redirect()->back()->with('error', 'Este escuadrón ya envió una propuesta para este proyecto. Ve a tus notificaciones para revisarla y aceptarla.');
             }
 
+
             // Caso 2: Ya le habías mandado invitación antes
             if ($existingMatch->status === ProjectMatch::STATUS_INVITED_BY_CLIENT) {
                 return redirect()->back()->with('error', 'Ya has enviado una invitación a este escuadrón para este proyecto.');
@@ -108,21 +121,26 @@ class ProjectMatchController extends Controller
         }
 
         // Delegamos la creación del match al servicio
-        $success = $this->matchService->createMatchAndNotify(
-            ['squad_id' => $squad->id, 
-            'project_id' => $project->id, 
-            'is_liked' => true, 
-            'status' => ProjectMatch::STATUS_INVITED_BY_CLIENT],
-            $squad->leader,
-            function(ProjectMatch $match) use ($project) {
-                return new SquadInvitedByClientNotification($project, $match);
-            }
-        );
+        try {
+            
+            $this->matchService->createMatchAndNotify(
+                ['squad_id' => $squad->id,
+                'project_id' => $project->id,
+                'is_liked' => true,
+                'status' => ProjectMatch::STATUS_INVITED_BY_CLIENT],
+                $squad->leader,
+                function(ProjectMatch $match) use ($project) {
+                    return new SquadInvitedByClientNotification($project, $match);
+                }
+            );
 
-        return $success 
-            ? redirect()->back()->with('success', __('messages.match.success.invited'))
-            : redirect()->back()->with('error', __('messages.match.errors.internal_error'));
-
+            return redirect()->back()->with('success', __('messages.match.success.invited'));
+        } catch (BusinessLogicException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
+        }
     }
 
     // El líder del squad aplica a un proyecto
@@ -146,21 +164,26 @@ class ProjectMatchController extends Controller
             return redirect()->back()->with('error', __('messages.match.errors.already_applied'));
         }
 
-        // Centralizamos la operación en el servicio para mantener el controlador libre de lógica transaccional.
-        $success = $this->matchService->createMatchAndNotify(
-            ['squad_id' => $squad->id, 
-            'project_id' => $project->id, 
-            'is_liked' => true, 
-            'status' => ProjectMatch::STATUS_PENDING],
-            $project->client?->user,
-            function(ProjectMatch $match) use ($project, $squad) {
-                return new ProjectApplicationNotification($project, $squad, $match);
-            }
-        );
+        try {
+            // Centralizamos la operación en el servicio para mantener el controlador libre de lógica transaccional.
+            $this->matchService->createMatchAndNotify(
+                ['squad_id' => $squad->id,
+                'project_id' => $project->id,
+                'is_liked' => true,
+                'status' => ProjectMatch::STATUS_PENDING],
+                $project->client?->user,
+                function(ProjectMatch $match) use ($project, $squad) {
+                    return new ProjectApplicationNotification($project, $squad, $match);
+                }
+            );
 
-        return $success 
-            ? redirect()->back()->with('success', __('messages.match.success.applied'))
-            : redirect()->back()->with('error', __('messages.match.errors.internal_error'));
+            return redirect()->back()->with('success', __('messages.match.success.applied'));
+        } catch (BusinessLogicException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
+        }
     }
     
 
@@ -174,15 +197,22 @@ class ProjectMatchController extends Controller
 
         $match->loadMissing('project.client');
 
-        // Se activan las 24hrs de espera
-        $this->negotiationService->startNegotiation($match);
+        try {
+            // Se activan las 24hrs de espera
+            $this->negotiationService->startNegotiation($match);
 
-        // Notificamos al Cliente
-        $match->project->client?->user->notify(new MatchAcceptedBySquadNotification($match->squad, $match->project));
+            // Notificamos al Cliente
+            $match->project->client?->user->notify(new MatchAcceptedBySquadNotification($match->squad, $match->project));
 
-        // Redirigimos al chat 
-        return redirect()->route('chat.view', $match->id)
-        ->with('success', __('messages.match.success.negotiation_started'));
+            // Redirigimos al chat
+            return redirect()->route('chat.view', $match->id)
+            ->with('success', __('messages.match.success.negotiation_started'));
+        } catch (BusinessLogicException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
+        }
     }
 
     // El Líder del Squad rechaza la invitación del Cliente
@@ -194,19 +224,22 @@ class ProjectMatchController extends Controller
 
         $match->loadMissing('project.client');
 
-        // Actualiza el estado del match y notifica al cliente
-        $success = $this->matchService->updateStatusAndNotify(
-            $match, 
-            ProjectMatch::STATUS_REJECTED_BY_SQUAD, 
-            $match->project->client?->user, 
-            new MatchRejectedBySquadNotification($match->squad, $match->project)
-        );
+        try {
+            // Actualiza el estado del match y notifica al cliente
+            $this->matchService->updateStatusAndNotify(
+                $match,
+                ProjectMatch::STATUS_REJECTED_BY_SQUAD,
+                $match->project->client?->user,
+                new MatchRejectedBySquadNotification($match->squad, $match->project)
+            );
 
-        //Retorna la vista correspondiente
-        return $success 
-            ? redirect()->back()->with('success', __('messages.match.success.rejected'))
-            : redirect()->back()->with('error', __('messages.match.errors.internal_error'));
-    
+            return redirect()->back()->with('success', __('messages.match.success.rejected'));
+        } catch (BusinessLogicException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
+        }
     }
 
     //Registra la aprobación de una de las partes en el chat
@@ -221,9 +254,15 @@ class ProjectMatchController extends Controller
         //Rol que ya se valido 
         $role = $request->input('validated_role');
 
-        $this->negotiationService->approveStep($match, $role);
-        
-        return redirect()->back()->with('success', __('mmesssages.negotiation.success.step_approved'));
+        try {
+            $this->negotiationService->approveStep($match, $role);
+            return redirect()->back()->with('success', __('messages.negotiation.success.step_approved'));
+        } catch (BusinessLogicException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
+        }
     }
 
 }
