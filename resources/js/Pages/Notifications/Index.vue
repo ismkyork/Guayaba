@@ -66,6 +66,31 @@ const respondToInvitation = (url, method = 'post', notifId, actionTaken) => {
     });
 };
 
+const respondToProposal = (url, notifId, actionTaken) => {
+    if (!url) return;
+    const cleanPath = sanitizeUrl(url);
+
+    actedNotifications.value[notifId] = 'loading';
+
+    router.post(cleanPath, {notification_id: notifId}, {
+        preserveScroll: true,
+        onSuccess: (page) => {
+            if (page.props.flash?.error) {
+                delete actedNotifications.value[notifId];
+                alert(page.props.flash.error);
+                return;
+            }
+
+            actedNotifications.value[notifId] = actionTaken;
+        },
+        onError: (errores) => {
+            delete actedNotifications.value[notifId];
+            const mensajeError = errores.error || "Operación rechazada por el servidor";
+            alert("Error al procesar la propuesta: " + mensajeError);
+        }
+    });
+};
+
 const timeAgo = (dateString) => {
     if (!dateString) return '';
     const date = new Date(dateString);
@@ -178,6 +203,85 @@ const timeAgo = (dateString) => {
                                     Rechazar
                                 </button>
                             </template>
+
+                        </template>
+
+                        <template v-else-if="notification.data?.type === 'project_apply'">
+
+                            <!-- Estado: Aceptado -->
+                            <template v-if="notification.data?.outcome === 'accepted' || actedNotifications[notification.id] === 'accepted'">
+                                <span class="text-xs font-black text-[#2D6A4F] bg-emerald-50 border border-[#2D6A4F]/30 px-3 py-1.5 uppercase tracking-widest flex items-center gap-1.5">
+                                    ✓ Propuesta aceptada
+                                </span>
+
+                                <Link 
+                                    v-if="notification.data?.payload?.match_id"
+                                    :href="route('chat.view', notification.data.payload.match_id)"
+                                    class="px-3 py-1.5 bg-[#2D6A4F] hover:bg-[#1b4332] text-white font-bold text-xs uppercase tracking-widest transition-all flex items-center gap-1.5 no-underline shadow-sm cursor-pointer"
+                                >
+                                    Ir a la Negociación →
+                                </Link>
+                            </template>
+
+                            <!-- Estado: Rechazado -->
+                            <span 
+                                v-else-if="notification.data?.outcome === 'rejected' || actedNotifications[notification.id] === 'rejected'" 
+                                    class="text-xs font-bold text-slate-400 italic bg-slate-100 px-3 py-1.5"
+                                >
+                                Propuesta rechazada
+                            </span>
+
+                            <!-- Estado: Cargando -->
+                            <span 
+                                v-else-if="actedNotifications[notification.id] === 'loading'" 
+                                class="text-xs font-bold text-amber-600 bg-amber-50 px-3 py-1.5 animate-pulse"
+                            >
+                                Procesando respuesta...
+                            </span>
+
+
+                            <template v-else>
+
+                                <button 
+                                    @click.stop="respondToProposal(notification.data.actions?.accept_url, notification.id, 'accepted')"
+                                    class="px-4 py-2 bg-[#2D6A4F] hover:bg-[#1b4332] text-white font-bold text-xs uppercase tracking-widest transition-all cursor-pointer border-none shadow-sm flex items-center gap-1.5"
+                                >
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    Aceptar Propuesta
+                                </button>
+
+                                <button 
+                                    @click.stop="respondToProposal(notification.data.actions?.reject_url, notification.id, 'rejected')"
+                                    class="px-4 py-2 bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-300 hover:border-rose-200 font-bold text-xs uppercase tracking-widest transition-all cursor-pointer"
+                                >
+                                    Rechazar
+                                </button>
+
+                                <Link 
+                                    v-if="notification.data.payload?.squad_id"
+                                    :href="route('squads.show', notification.data.payload.squad_id)"
+                                    class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs uppercase tracking-widest transition-all border border-slate-300 flex items-center gap-1.5 no-underline"
+                                >
+                                    Ver Perfil →
+                                </Link>
+                            </template>
+
+                        </template>
+
+                        <template v-else-if="notification.data?.type === 'match_accepted'">
+
+                            <Link 
+                                v-if="notification.data?.payload?.match_id"
+                                :href="route('chat.view', notification.data.payload.match_id)"
+                                class="px-4 py-2 bg-[#2D6A4F] hover:bg-[#1b4332] text-white font-bold text-xs uppercase tracking-widest transition-all flex items-center gap-1.5 no-underline shadow-sm cursor-pointer"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                </svg>
+                                Entrar a la Negociación →
+                            </Link>
 
                         </template>
 
