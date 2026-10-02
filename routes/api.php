@@ -7,6 +7,7 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\DiditController;
 use App\Http\Controllers\EscrowController;
 use App\Http\Controllers\ProjectSplitController;
+use App\Http\Controllers\WebhookController;
 
 use App\Models\User;
 use App\Models\Project;

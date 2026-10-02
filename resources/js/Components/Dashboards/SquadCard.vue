@@ -55,11 +55,21 @@ const dispatchInvite = (projectId) => {
         squad_id: props.squad.id
     }, {
         preserveScroll: true,
-        onSuccess: () => {
+        onSuccess: (page) => {
             isHiring.value = false;
+
+            //  Verificamos si Laravel devolvió un mensaje de error en la sesión
+            const flashError = page.props.flash?.error || page.props.error;
+            if (flashError) {
+                alert(flashError);
+                isSelectingProject.value = false;
+                return;
+            }
+            
             isSelectingProject.value = false;
             inviteSent.value = true;
-            alert('Invitación enviada al Squad con éxito.');
+            const successMsg = page.props.flash?.success || 'Invitación enviada al Squad con éxito.';
+            alert(successMsg);
         },
         onError: (errors) => { isHiring.value = false; console.error(errors); alert('Ocurrió un error al enviar la invitación.') }
     });

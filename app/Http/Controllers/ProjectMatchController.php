@@ -18,7 +18,7 @@ use App\Notifications\MatchRejectedBySquadNotification;
 use App\Services\ProjectMatchService;
 use App\Services\NegotiationService;
 use App\Http\Requests\StartNegotiationRequest;
-use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\DB;
 use App\Exceptions\BusinessLogicException;
 
 class ProjectMatchController extends Controller
@@ -35,21 +35,19 @@ class ProjectMatchController extends Controller
     
     //El cliente acepta la propuesta del squad
     public function accept(StartNegotiationRequest $request, ProjectMatch $match){
-        // Verificamos usando la constante estricta del modelo
+
         if ($match->status !== ProjectMatch::STATUS_PENDING) {
+            $this->persistNotificationOutcome($request, $match, 'accepted');
             return redirect()->back()->with('error', __('messages.match.errors.already_processed'));
         }
 
         try {
-            // Delegamos al Servicio
             $this->negotiationService->startNegotiation($match);
+            $match->squad->leader->notify(new MatchAcceptedNotification($match->squad, $match->project, $match));
 
-            // Notificamos al Squad
-            $match->squad->leader->notify(new MatchAcceptedNotification($match->squad, $match->project));
+            $this->persistNotificationOutcome($request, $match, 'accepted');
 
-            // Redirigimos al chat con el mensaje traducido
-            return redirect()->route('chat.view', $match->id)
-            ->with('success', __('messages.match.success.negotiation_started'));
+            return redirect()->back()->with('success', __('messages.match.success.negotiation_started'));
         } catch (BusinessLogicException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         } catch (\Exception $e) {
@@ -57,27 +55,32 @@ class ProjectMatchController extends Controller
             return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
         }
     }
+        
 
     // El cliente rechaza la propuesta de un squad
     public function reject(Request $request, ProjectMatch $match){
 
         $match->loadMissing('project.client', 'squad.leader');
-        //Se valida que el que realiza la acción sea el dueño del proyecto
-        if ($match->project->client_id !== ($request->user()->clientProfile->id ?? null))
-            abort(403, __('messages.match.errors.unauthorized'));
-        
 
-        if ($match->status !== ProjectMatch::STATUS_PENDING) 
+        if ($match->project->client_id !== ($request->user()->clientProfile->id ?? null)) {
+            abort(403, __('messages.match.errors.unauthorized'));
+        }
+
+        if ($match->status !== ProjectMatch::STATUS_PENDING) {
+            $this->persistNotificationOutcome($request, $match, 'rejected');
             return redirect()->back()->with('error', __('messages.match.errors.already_processed'));
-        
+        }
+
         try {
-            // Delegamos el rechazo al servicio
             $this->matchService->updateStatusAndNotify(
                 $match,
                 ProjectMatch::STATUS_REJECTED,
                 $match->squad->leader,
                 new MatchRejectedNotification($match->project)
             );
+
+            $this->persistNotificationOutcome($request, $match, 'rejected');
+
             return redirect()->back()->with('success', __('messages.match.success.rejected'));
         } catch (BusinessLogicException $e) {
             return redirect()->back()->with('error', $e->getMessage());
@@ -87,31 +90,79 @@ class ProjectMatchController extends Controller
         }
     }
 
+    private function persistNotificationOutcome(Request $request, ProjectMatch $match, string $outcome): void
+    {
+        $user = $request->user();
+
+        // Si tenemos el ID directo enviado por Vue
+        if ($notifId = $request->input('notification_id')) {
+            $notification = $user->notifications()->where('id', $notifId)->first();
+            if ($notification) {
+                $data = $notification->data;
+                $data['outcome'] = $outcome;
+                
+                $notification->forceFill([
+                    'data' => $data,
+                    'read_at' => $notification->read_at ?? now(),
+                ])->save();
+                return;
+            }
+        }
+
+        // Respaldo en caso de que no venga el notification_id
+        foreach ($user->unreadNotifications as $notification) {
+            if (($notification->data['payload']['match_id'] ?? null) == $match->id) {
+                $data = $notification->data;
+                $data['outcome'] = $outcome;
+
+                $notification->forceFill([
+                    'data' => $data,
+                    'read_at' => now(),
+                ])->save();
+            }
+        }
+    }
+    
     // El Cliente invita directamente a un Squad
     public function inviteSquad(InviteSquadRequest $request, Project $project)
     {
 
         // Validación de propiedad
-        if ($project->client_id !== ($request->user()->clientProfile->id ?? null))
+        if ($project->client_id !== ($request->user()->clientProfile->id ?? null)) {
             abort(403, __('messages.match.errors.unauthorized'));
+        }
         
-
         // Recuperamos el Squad validado por el Request
         $squad = Squad::findOrFail($request->squad_id);
 
-        // Prevenimos invitaciones duplicadas al mismo squad
-        if (ProjectMatch::where('squad_id', $squad->id)
+        // Buscamos si ya existe una relación previa entre este squad y el proyecto
+        $existingMatch = ProjectMatch::where('squad_id', $squad->id)
             ->where('project_id', $project->id)
-            ->exists()) {
-                return redirect()->back()->with('error', __('messages.match.errors.already_applied')); 
+            ->first();
+
+        if ($existingMatch) {
+            // Caso 1: El squad ya se postuló primero
+            if ($existingMatch->status === ProjectMatch::STATUS_PENDING) {
+                return redirect()->back()->with('error', 'Este escuadrón ya envió una propuesta para este proyecto. Ve a tus notificaciones para revisarla y aceptarla.');
             }
 
+
+            // Caso 2: Ya le habías mandado invitación antes
+            if ($existingMatch->status === ProjectMatch::STATUS_INVITED_BY_CLIENT) {
+                return redirect()->back()->with('error', 'Ya has enviado una invitación a este escuadrón para este proyecto.');
+            }
+
+            // Caso 3: Ya están trabajando o negociando
+            return redirect()->back()->with('error', 'Este escuadrón ya se encuentra vinculado a este proyecto.');
+        }
+
+        // Delegamos la creación del match al servicio
         try {
-            // Delegamos la creación del match al servicio
+            
             $this->matchService->createMatchAndNotify(
                 ['squad_id' => $squad->id,
                 'project_id' => $project->id,
-                'is_interested' => 1,
+                'is_liked' => true,
                 'status' => ProjectMatch::STATUS_INVITED_BY_CLIENT],
                 $squad->leader,
                 function(ProjectMatch $match) use ($project) {
@@ -145,6 +196,11 @@ class ProjectMatchController extends Controller
         // Evitamos que un squad aplique dos veces al mismo proyecto
         if (ProjectMatch::where('squad_id', $squad->id)
             ->where('project_id', $project->id)
+            ->whereIn('status', [
+                ProjectMatch::STATUS_PENDING,
+                ProjectMatch::STATUS_INVITED_BY_CLIENT,
+                ProjectMatch::STATUS_IN_NEGOTIATION
+            ])
             ->exists()) {
             return redirect()->back()->with('error', __('messages.match.errors.already_applied'));
         }
@@ -154,7 +210,7 @@ class ProjectMatchController extends Controller
             $this->matchService->createMatchAndNotify(
                 ['squad_id' => $squad->id,
                 'project_id' => $project->id,
-                'is_interested' => 1,
+                'is_liked' => true,
                 'status' => ProjectMatch::STATUS_PENDING],
                 $project->client?->user,
                 function(ProjectMatch $match) use ($project, $squad) {
@@ -241,13 +297,27 @@ class ProjectMatchController extends Controller
 
         try {
             $this->negotiationService->approveStep($match, $role);
-            return redirect()->back()->with('success', __('mmesssages.negotiation.success.step_approved'));
+            return redirect()->back()->with('success', __('messages.negotiation.success.step_approved'));
         } catch (BusinessLogicException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         } catch (\Exception $e) {
             report($e);
             return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
         }
+    }
+
+    // Carga la interfaz visual de la Sala de Negociación
+    public function viewChat(Request $request, ProjectMatch $match)
+    {
+        // Cargamos los datos del proyecto, cliente y escuadrón
+        $match->loadMissing([
+            'project.client.user',
+            'squad.leader'
+        ]);
+
+        return inertia('Negotiation/Chat', [
+            'match' => $match
+        ]);
     }
 
 }
