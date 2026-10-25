@@ -270,19 +270,17 @@ const timeAgo = (dateString) => {
 
                         </template>
 
-                        <template v-else-if="notification.data?.type === 'match_accepted'">
-
+                        <template v-else-if="notification.data?.type === 'match_accepted' || notification.data?.type === 'new_message'">
                             <Link 
-                                v-if="notification.data?.payload?.match_id"
-                                :href="route('chat.view', notification.data.payload.match_id)"
+                                v-if="notification.data?.actions?.chat_url"
+                                :href="notification.data.actions.chat_url"
                                 class="px-4 py-2 bg-[#2D6A4F] hover:bg-[#1b4332] text-white font-bold text-xs uppercase tracking-widest transition-all flex items-center gap-1.5 no-underline shadow-sm cursor-pointer"
                             >
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                                 </svg>
-                                Entrar a la Negociación →
+                                {{ notification.data?.type === 'match_accepted' ? 'Entrar a la Negociación →' : 'Ir al Chat →' }}
                             </Link>
-
                         </template>
 
                         <span v-if="!notification.read_at" class="flex items-center gap-1 text-[10px] font-black text-[#E85D75] uppercase tracking-widest" :class="{ 'ml-auto': !notification.data?.actions?.view_url }">

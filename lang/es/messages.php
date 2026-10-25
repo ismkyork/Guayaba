@@ -42,7 +42,7 @@ return [
             'message' => 'El escuadrón :squad ha aceptado tu invitación para el proyecto.',
         ],
         'invitation_rejected' => [
-            'title' => 'Invitación Rechaza',
+            'title' => 'Invitación Rechazada',
             'message' => 'El escuadrón :squad ha declinado tu invitación para el proyecto.',
         ],
         
@@ -60,7 +60,7 @@ return [
         ],
         'match_accepted' => [
             'title' => '¡Propuesta Aceptada!',
-            'message' => 'Tu escuadrón :squad ha sido contratado por :client para el proyecto :project.',
+            'message' => 'El cliente :client ha aceptado la propuesta de :squad para el proyecto :project. ¡Entren a negociar los términos!',
         ],
         'match_rejected' => [
             'title' => 'Propuesta Rechazada',
@@ -101,5 +101,9 @@ return [
         'success' => [
             'created' => 'Objetivo creado exitosamente.',
         ],
-    ]
+    ],
+    'chat' => [
+        'new_message_in' => 'Nuevo mensaje en :context',
+        'new_message_from' => 'Nuevo mensaje de :sender',
+    ],
 ];

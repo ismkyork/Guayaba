@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ProjectMatch extends Model
 {
@@ -42,20 +44,55 @@ class ProjectMatch extends Model
     ];
 
 
-    public function project()
+    public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
     }
 
    
-    public function squad()
+    public function squad(): BelongsTo
     {
         return $this->belongsTo(Squad::class);
     }
 
    
-    public function messages()
+    public function messages(): HasMany
     {
         return $this->hasMany(MatchMessage::class, 'project_match_id');
+    }
+
+    //Verifica si el usuario es el cliente dueño del proyecto
+    public function isClient(User $user): bool
+    {
+        $this->loadMissing('project.client');
+        return $this->project?->client?->user_id === $user->id;
+    }
+
+    // Verifica si el usuario es el líder del escuadrón.
+   
+    public function isSquadLeader(User $user): bool
+    {
+        $this->loadMissing('squad');
+        return $this->squad?->leader_id === $user->id;
+    }
+
+    
+    // Verifica si el usuario está autorizado en esta negociación.
+    
+    public function isParticipant(User $user): bool
+    {
+        return $this->isClient($user) || $this->isSquadLeader($user);
+    }
+
+    
+    // Obtiene el usuario receptor (la contraparte de quien envía el mensaje).
+   
+    public function getCounterpart(User $sender): ?User
+    {
+        $this->loadMissing(['project.client.user', 'squad.leader']);
+
+        return $this->isClient($sender)
+            ? $this->squad?->leader
+            : $this->project?->client?->user;
     }
 }

@@ -8,26 +8,17 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
 });
 
 Broadcast::channel('project-match.{id}', function ($user, $id) {
-    $match = ProjectMatch::with(['project', 'squad'])->find($id);
+    $match = ProjectMatch::find($id);
 
-    if (!$match) {
-        return false;
-    }
-
-    $isClient = $match->project && $match->project->user_id === $user->id;
-    $isDeveloper = $match->squad && $match->squad->user_id === $user->id;
-
-    return $isClient || $isDeveloper;
+    return $match && $match->isParticipant($user);
 });
 
 Broadcast::channel('support-ticket.{ticketId}', function ($user, $ticketId) {
     $ticket = SupportTicket::find($ticketId);
     
-    // Si el ticket no existe, rechazar conexión
     if (!$ticket) {
         return false;
     }
 
-    // Permitir si el usuario es el dueño del ticket o si es un administrador
     return (int) $user->id === (int) $ticket->user_id || $user->hasRole('admin');
 });
