@@ -3,18 +3,15 @@
 namespace App\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Laravel\Sanctum\HasApiTokens; //IMPORTAR SANCTUM AQUÍ
-use App\Models\Client;
-use App\Models\Project;
+
+
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 // verificación de email obligatoria (MustVerifyEmail)
@@ -64,12 +61,20 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasOne(Client::class, 'user_id');
     }
 
-    // Relación: Un usuario puede ser miembro de un Squad.
+    // Relación: Un usuario puede ser miembro de muchos squads.
     public function squads(): BelongsToMany
     {
         return $this->belongsToMany(Squad::class, 'squad_user')
                 ->withPivot('accepted') 
                 ->withTimestamps();
+    }
+
+    
+    // Relación 1 a 1 con el perfil de desarrollador y su portafolio
+     
+    public function developerProfile()
+    {
+        return $this->hasOne(DeveloperProfile::class);
     }
 
     //Relación: Un usuario tiene un rol (Admin, Cliente, Programador).
@@ -85,7 +90,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function hasRole(string $roleName): bool
     {
         // Verifica que el usuario tenga un rol asignado y que el nombre coincida
-        return $this->role !== null && $this->role->name === $roleName;
+        return $this->role?->name === $roleName;
     }
     
     // Obtiene todos los proyect6s pertenecientes al cliente a tráves de su perfil
@@ -93,5 +98,47 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasManyThrough(Project::class, Client::class);
     }
+
+    // Comprueba si el usuario tiene un perfil de cliente con suscripción Pro
+    public function hasProPlan(): bool
+    {
+        $this->loadMissing('clientProfile');
+        return $this->clientProfile?->plan_type === 'pro';
+    }
+
+    /**
+     * Verifica si el usuario tiene proyectos, contratos o pagos en curso (como cliente o desarrollador).
+     */
+    public function hasActiveCommitments(): bool
+    {
+        // 1. ¿Tiene proyectos activos como cliente?
+        $hasClientProjects = $this->projects()
+            ->whereIn('projects.status', ['open', 'matched', 'in_progress'])
+            ->exists();
+
+        if ($hasClientProjects) {
+            return true;
+        }
+
+        // 2. ¿Lidera un squad con compromisos activos?
+        if ($this->ledSquad && $this->ledSquad->hasActiveCommitments()) {
+            return true;
+        }
+
+        // 3. ¿Es miembro aceptado de algún squad con compromisos activos?
+        return $this->squads()
+            ->wherePivot('accepted', true)
+            ->whereHas('matches', function ($query) {
+                $query->whereIn('status', [
+                    ProjectMatch::STATUS_IN_NEGOTIATION,
+                    ProjectMatch::STATUS_CONTRACT_SIGNED,
+                    'accepted',
+                ])->whereHas('project', function ($projectQuery) {
+                    $projectQuery->whereIn('status', ['open', 'matched', 'in_progress']);
+                });
+            })
+            ->exists();
+    }
+
  
 }

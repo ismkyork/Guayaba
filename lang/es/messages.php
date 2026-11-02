@@ -12,6 +12,20 @@ return [
         'logo_updated' => 'Logo del equipo actualizado correctamente.',
         'invitation_declined' => 'Has rechazado la invitación del squad'
     ],
+    'ai' => [
+        'errors' => [
+            'pro_plan_required' => 'Esta función es exclusiva para clientes con Plan Pro. Actualiza tu suscripción para usar el Arquitecto IA.',
+            'connection_failed' => 'Falló la conexión con el servicio de Inteligencia Artificial.',
+            'invalid_json' => 'La IA no generó un formato de respuesta válido.',
+        ],
+    ],
+    'admin' => [
+        'errors' => [
+            'cannot_delete_self' => 'No puedes eliminar tu propia cuenta.',
+            'user_has_active_commitments' => 'No se puede eliminar el usuario porque tiene proyectos, contratos o pagos en curso.',
+            'squad_has_active_commitments' => 'No se puede eliminar el escuadrón porque tiene proyectos o contratos activos en curso.',
+        ],
+    ],
     'match' => [
         'errors' => [
             'unauthorized' => 'Solo el dueño del proyecto puede aceptar esta propuesta.',

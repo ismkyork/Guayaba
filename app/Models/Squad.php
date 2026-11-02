@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Squad extends Model
 {
@@ -45,21 +46,7 @@ class Squad extends Model
                 ->withTimestamps();
     }
 
-    /**
-     * Relación: Un usuario puede ser miembro de muchos squads
-     */
-    public function squads()
-    {
-        return $this->belongsToMany(Squad::class);
-    }
-
-    /**
-     * Relación: Un usuario puede ser líder de un squad
-     */
-    public function ledSquad()
-    {
-        return $this->hasOne(Squad::class, 'leader_user_id');
-    }
+   
 
     public function projects()
     {
@@ -97,5 +84,24 @@ class Squad extends Model
     public function skills()
     {
         return $this->belongsToMany(Skill::class);
+    }
+    public function matches(): HasMany
+    {
+        return $this->hasMany(ProjectMatch::class, 'squad_id');
+    }
+
+    //Verifica si el squad tiene negociaciones, contratos activos o proyectos en curso
+    public function hasActiveCommitments(): bool
+    {
+        return $this->matches()
+            ->whereIn('status', [
+                ProjectMatch::STATUS_IN_NEGOTIATION,
+                ProjectMatch::STATUS_CONTRACT_SIGNED,
+                'accepted',
+            ])
+            ->whereHas('project', function ($query) {
+                $query->whereIn('status', ['open', 'matched', 'in_progress']);
+            })
+            ->exists();
     }
 }

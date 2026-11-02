@@ -14,12 +14,13 @@ return new class extends Migration
     Schema::create('developer_profiles', function (Blueprint $table) {
         $table->id();
         // Conectamos este perfil directamente con el usuario
-        $table->foreignId('user_id')->constrained()->cascadeOnDelete(); 
+        $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete(); 
         $table->text('bio')->nullable(); // La Biografía
         $table->string('main_role')->nullable(); // Ej: Desarrollador Backend (Laravel)
         $table->string('portfolio_url')->nullable();
         $table->string('github_url')->nullable();
         $table->string('linkedin_url')->nullable();
+        $table->json('portfolio_sections')->nullable(); // Secciones dinámicas con enlaces
         
         $table->timestamps();
     });

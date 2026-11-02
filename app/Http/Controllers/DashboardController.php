@@ -10,6 +10,7 @@ use Inertia\Inertia;
 use App\Models\Squad;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Hash;
 
 
 class DashboardController extends Controller
@@ -133,6 +134,33 @@ class DashboardController extends Controller
     }
 
     /**
+     * ADMIN Crear un nuevo usuario
+     */
+    public function storeUser(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:80',
+            'last_name' => 'required|string|max:80',
+            'email' => 'required|email|max:254|unique:users,email',
+            'role_id' => 'required|integer|in:1,2,3',
+            'kyc_status' => 'required|string|in:none,pending,verified,rejected',
+        ]);
+
+        User::create([
+            'name' => $validated['name'],
+            'last_name' => $validated['last_name'],
+            'email' => $validated['email'],
+            'password' => Hash::make('password'),
+            'role_id' => $validated['role_id'],
+            'kyc_status' => $validated['kyc_status'],
+            'kyc_verified' => $validated['kyc_status'] === 'verified',
+            'email_verified_at' => null,
+        ]);
+
+        return back();
+    }
+
+    /**
      * Actualiza los datos de un usuario desde el panel de Admin
      */
     public function updateUser(Request $request, User $user)
@@ -153,13 +181,20 @@ class DashboardController extends Controller
     }
 
     /**
-     * Elimina un usuario
+     * Elimina un usuario verificando que no tenga compromisos activos.
      */
     public function destroyUser(User $user)
     {
-        // Medida de seguridad: El admin no puede borrarse a sí mismo
-        if (auth()->id() === $user->id) {
-            return back()->withErrors(['error' => 'No puedes eliminar tu propia cuenta.']);
+        if (Auth::id() === $user->id) {
+            return back()->withErrors([
+                'error' => __('messages.admin.errors.cannot_delete_self'),
+            ]);
+        }
+
+        if ($user->hasActiveCommitments()) {
+            return back()->withErrors([
+                'error' => __('messages.admin.errors.user_has_active_commitments'),
+            ]);
         }
 
         $user->delete();
@@ -189,6 +224,8 @@ class DashboardController extends Controller
         $validated = $request->validate([
             'squad_name' => 'required|string|max:255|unique:squads',
             'specialty' => 'required|string|max:255',
+            'description' => 'nullable|string|max:1000',
+            'logo_path' => 'nullable|string|max:255',
             'reputation_score' => 'nullable|numeric|min:0|max:5',
             'leader_user_id' => 'required|exists:users,id',
             'members' => 'nullable|array',
@@ -198,6 +235,8 @@ class DashboardController extends Controller
         $squad = Squad::create([
             'squad_name' => $validated['squad_name'],
             'specialty' => $validated['specialty'],
+            'description' => $validated['description'] ?? null,
+            'logo_path' => $validated['logo_path'] ?? null,
             'reputation_score' => $validated['reputation_score'] ?? 0,
             'leader_user_id' => $validated['leader_user_id'],
         ]);
@@ -217,6 +256,8 @@ class DashboardController extends Controller
         $validated = $request->validate([
             'squad_name' => 'required|string|max:255|unique:squads,squad_name,' . $squad->id,
             'specialty' => 'required|string|max:255',
+            'description' => 'nullable|string|max:1000',
+            'logo_path' => 'nullable|string|max:255',
             'reputation_score' => 'nullable|numeric|min:0|max:5',
             'leader_user_id' => 'required|exists:users,id',
             'members' => 'nullable|array',
@@ -226,6 +267,8 @@ class DashboardController extends Controller
         $squad->update([
             'squad_name' => $validated['squad_name'],
             'specialty' => $validated['specialty'],
+            'description' => $validated['description'] ?? $squad->description,
+            'logo_path' => $validated['logo_path'] ?? $squad->logo_path,
             'reputation_score' => $validated['reputation_score'] ?? 0,
             'leader_user_id' => $validated['leader_user_id'],
         ]);
@@ -237,11 +280,16 @@ class DashboardController extends Controller
     }
 
     /**
-     * ADMIN Eliminar un squad
+     * ADMIN Eliminar un squad verificando que no tenga proyectos o pagos activos.
      */
     public function destroySquad(Squad $squad)
     {
-        // Opcional: desvincular miembros antes de eliminar
+        if ($squad->hasActiveCommitments()) {
+            return back()->withErrors([
+                'error' => __('messages.admin.errors.squad_has_active_commitments'),
+            ]);
+        }
+
         $squad->members()->detach();
         $squad->delete();
 
@@ -252,7 +300,7 @@ class DashboardController extends Controller
     public function devProjects()
     {
         // Esto le dice a Inertia que busque el archivo resources/js/Pages/Developer/Projects.vue
-        return \Inertia\Inertia::render('Developer/Projects');
+        return Inertia::render('Developer/Projects');
     }
 
     public function devSupport()
@@ -272,18 +320,12 @@ class DashboardController extends Controller
         return app(ProjectController::class)->index(request());
     }
 
-    public function devDashboard()
-    {
-        $user = auth()->user();
-        
-        // Buscamos si el usuario es LÍDER de algún squad
-        $managedSquad = \App\Models\Squad::where('leader_user_id', $user->id)->first();
-
-        // Le pasamos el ID del squad que lidera (o null si no lidera ninguno)
-        return Inertia::render('Developer/Dashboard', [
-            'managedSquadId' => $managedSquad ? $managedSquad->id : null
-        ]);
-    }
+    public function devDashboard(Request $request)
+{
+    return Inertia::render('Developer/Dashboard', [
+        'managedSquadId' => $request->user()?->ledSquad?->id,
+    ]);
+}
 
 //---------------------------------------CLIENT--------------------------------------------------------
     public function clientDashboard()
@@ -397,8 +439,8 @@ class DashboardController extends Controller
                 'reputation' => (int) $squad->reputation_score,
                 'members' => $squad->members_count, 
                 'projectsCompleted' => (int) $squad->completed_projects_count,
-                'description' => 'Equipo especializado en ' . $squad->specialty . ' listos para tu proyecto.',
-                'image' => null
+                'description' => $squad->description ?? ('Equipo especializado en ' . $squad->specialty . ' listos para tu proyecto.'),
+                'image' => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
             ];
         });
 

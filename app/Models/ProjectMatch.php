@@ -72,8 +72,8 @@ class ProjectMatch extends Model
    
     public function isSquadLeader(User $user): bool
     {
-        $this->loadMissing('squad');
-        return $this->squad?->leader_id === $user->id;
+        $this->loadMissing('squad.leader');
+        return $this->squad?->leader?->id === $user->id;
     }
 
     

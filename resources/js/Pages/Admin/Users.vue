@@ -52,7 +52,14 @@ const openModal = (user = null) => {
 };
 
 const handleSubmit = (form) => {
-    form.patch(route('admin.users.update', editingId.value), {
+    // Si editingId tiene valor, actualizamos; de lo contrario, creamos
+    const url = editingId.value 
+        ? route('admin.users.update', editingId.value) 
+        : route('admin.users.store'); 
+    
+    const method = editingId.value ? 'patch' : 'post';
+
+    form[method](url, {
         onSuccess: () => {
             isModalOpen.value = false;
             form.reset();
@@ -77,6 +84,15 @@ const deleteUser = (user) => {
         actionColor="rose"
         @action="openModal()"
     />
+    <div v-if="page.props.errors.error" class="mb-6 p-4 bg-rose-50 border-l-4 border-rose-500 text-rose-700 rounded-r-lg shadow-sm flex items-center justify-between" role="alert">
+        <div class="flex items-center gap-3">
+            <svg class="w-5 h-5 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span class="font-bold text-sm">{{ page.props.errors.error }}</span>
+        </div>
+        <button @click="page.props.errors.error = null" class="text-rose-400 hover:text-rose-600 font-bold text-lg">&times;</button>
+    </div>
 
     <DataTable 
         title="Usuarios Registrados"
