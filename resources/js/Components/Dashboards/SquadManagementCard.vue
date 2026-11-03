@@ -25,7 +25,7 @@ defineProps({
                     'text-[10px] px-2 py-1 font-bold uppercase tracking-wider border-2',
                     type === 'leader' 
                         ? 'border-green-500 text-green-500 bg-rose-50' 
-                        : 'border-slate-300 text-slate-500 bg-slate-50'
+                        : 'border-violet-500 text-violet-600 bg-violet-50'
                 ]">
                     {{ type === 'leader' ? 'LÍDER' : 'MIEMBRO' }}
                 </span>
@@ -55,8 +55,8 @@ defineProps({
                     <span class="font-bold text-slate-800">{{ squad.leader_name || 'Sin líder' }}</span>
                 </div>
                 <div class="flex justify-between border-b border-slate-100 pb-2">
-                    <span class="font-bold uppercase tracking-wider">Tu rol</span>
-                    <span class="font-bold text-slate-800">{{ squad.role || 'Miembro' }}</span>
+                    <span class="font-bold uppercase tracking-wider">Miembros</span>
+                    <span class="font-bold text-slate-800">{{ squad.members_count || 0 }} / {{ squad.max_members || 5 }}</span>
                 </div>
                 <div class="flex justify-between pt-1">
                     <span class="font-bold uppercase tracking-wider">Tareas pendientes</span>

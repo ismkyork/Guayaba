@@ -5,14 +5,16 @@ import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
 import StatusBadge from '@/Components/Dashboards/StatusBadge.vue';
 import SquadMemberItem from '@/Components/Dashboards/SquadMemberItem.vue';
-import ActionButton from '@/Components/ActionButton.vue'; 
+import ActionButton from '@/Components/ActionButton.vue';
 
 defineOptions({ layout: DashboardLayout });
 
 const props = defineProps({
     squad: Object,
-    members: Array,
-    pendingInvitations: Array,
+    leader: { type: Object, default: null },
+    members: { type: Array, default: () => [] },
+    isLeader: { type: Boolean, default: false },
+    pendingInvitations: { type: Array, default: () => [] },
     logo_url: String,
     portfolio: { type: Array, default: () => [] }
 });
@@ -20,10 +22,15 @@ const props = defineProps({
 const page = usePage();
 const currentUser = page.props.auth.user;
 
+// Lista unificada solo para el contador y los avatares de arriba
 const allSquadUsers = computed(() => {
-    const leader = { ...currentUser, is_leader: true };
-    return [leader, ...props.members];
+    const list = [];
+    if (props.leader) list.push({ ...props.leader, is_leader: true });
+    list.push(...props.members.map(m => ({ ...m, is_leader: false })));
+    return list;
 });
+
+const totalMembers = computed(() => allSquadUsers.value.length);
 
 // Logo upload
 const logoFileInput = ref(null);
@@ -84,21 +91,21 @@ const removeMember = (userId) => {
             </svg>
             Volver a mis squads
         </Link>
-        <SectionTitle 
-            title="Administrar Squad" 
+        <SectionTitle
+            title="Administrar Squad"
             :subtitle="`${squad.squad_name} • ${squad.specialty}`"
         >
             <template #actions>
                 <div class="flex items-center gap-3">
                     <div class="flex -space-x-2 overflow-hidden">
-                        <div 
-                            v-for="u in allSquadUsers.slice(0, 5)" 
+                        <div
+                            v-for="u in allSquadUsers.slice(0, 5)"
                             :key="u.id"
                             class="inline-flex h-8 w-8 rounded-full ring-2 ring-white text-white font-black text-xs items-center justify-center shadow-sm"
                             :class="u.is_leader ? 'bg-[#E85D75]' : 'bg-[#2D6A4F]'"
                             :title="u.name + (u.is_leader ? ' (Líder)' : '')"
                         >
-                            {{ u.name?.charAt(0) || 'U' }}
+                            {{ u.avatar || u.name?.charAt(0) || 'U' }}
                         </div>
                         <div v-if="allSquadUsers.length > 5" class="inline-flex h-8 w-8 rounded-full ring-2 ring-white bg-slate-300 text-slate-600 font-black text-xs items-center justify-center">
                             +{{ allSquadUsers.length - 5 }}
@@ -112,7 +119,7 @@ const removeMember = (userId) => {
     <div class="bg-white border-2 border-slate-300 shadow-lg rounded-lg p-6 lg:p-8">
         <!-- Cabecera del Squad -->
         <div class="flex items-center gap-6 mb-8 pb-6 border-b-2 border-slate-200">
-            <div 
+            <div
                 @click="triggerLogoSelect"
                 class="w-24 h-24 sm:w-32 sm:h-32 bg-slate-100 border-2 border-slate-200 flex items-center justify-center overflow-hidden shadow-sm flex-shrink-0 cursor-pointer group relative"
                 title="Haz clic para subir un nuevo logo"
@@ -133,7 +140,7 @@ const removeMember = (userId) => {
                             Especialistas en {{ squad.specialty }} • Creado en {{ new Date(squad.created_at).getFullYear() }}
                         </p>
                     </div>
-                    <ActionButton 
+                    <ActionButton
                         label="Subir Imagen"
                         color="green"
                         size="sm"
@@ -151,7 +158,7 @@ const removeMember = (userId) => {
                 <div class="bg-white border-2 border-slate-200 rounded-lg p-6">
                     <div class="flex justify-between items-center mb-4">
                         <h3 class="text-lg font-black text-slate-900 tracking-tight">Sobre el Squad</h3>
-                        <button 
+                        <button
                             @click="isEditingAbout = !isEditingAbout"
                             class="text-xs font-bold uppercase tracking-wider transition-colors border-none bg-transparent cursor-pointer"
                             :class="isEditingAbout ? 'text-amber-600 hover:text-amber-700' : 'text-slate-400 hover:text-[#2D6A4F]'"
@@ -167,14 +174,14 @@ const removeMember = (userId) => {
                     </div>
 
                     <form v-else @submit.prevent="saveAboutSection" class="space-y-3 mb-4">
-                        <textarea 
+                        <textarea
                             v-model="aboutForm.description"
-                            rows="4" 
+                            rows="4"
                             placeholder="Redacta la biografía de tu escuadrón..."
                             class="w-full p-3 bg-slate-50 border-2 border-slate-200 rounded-lg text-sm text-slate-800 font-medium focus:outline-none focus:border-[#2D6A4F]"
                         ></textarea>
                         <div class="flex justify-end">
-                            <ActionButton 
+                            <ActionButton
                                 type="submit"
                                 label="Guardar texto"
                                 color="green"
@@ -199,7 +206,7 @@ const removeMember = (userId) => {
                             <h3 class="text-lg font-black text-slate-900 tracking-tight">Portafolio</h3>
                             <p class="text-xs text-slate-500 font-medium">Proyectos terminados y enlaces en vivo</p>
                         </div>
-                        <ActionButton 
+                        <ActionButton
                             label="+ Proyecto"
                             color="rose"
                             size="sm"
@@ -210,7 +217,7 @@ const removeMember = (userId) => {
                     <div v-if="portfolio.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <!-- Aquí irían los items del portafolio -->
                     </div>
-                    
+
                     <div v-else class="p-8 text-center bg-slate-50 border-2 border-dashed border-slate-200 rounded-lg">
                         <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Sin proyectos cargados</p>
                         <p class="text-xs text-slate-400 mt-1 font-medium">Sube capturas de tus mejores desarrollos para ganar reputación.</p>
@@ -220,8 +227,8 @@ const removeMember = (userId) => {
                 <!-- Miembros -->
                 <div class="bg-white border-2 border-slate-200 rounded-lg p-6">
                     <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-black text-slate-900 tracking-tight">Miembros ({{ members.length + 1 }})</h3>
-                        <ActionButton 
+                        <h3 class="text-lg font-black text-slate-900 tracking-tight">Miembros ({{ totalMembers }})</h3>
+                        <ActionButton
                             label="Invitar"
                             color="rose"
                             size="sm"
@@ -232,21 +239,27 @@ const removeMember = (userId) => {
 
                     <div class="space-y-3">
                         <!-- Líder -->
-                        <SquadMemberItem 
-                            :member="currentUser" 
-                            :is-leader="true" 
+                        <SquadMemberItem
+                            v-if="leader"
+                            :member="leader"
+                            :is-leader="true"
                             :show-remove="false"
                         />
 
                         <!-- Miembros -->
-                        <SquadMemberItem 
-                            v-for="member in members" 
+                        <SquadMemberItem
+                            v-for="member in members"
                             :key="member.id"
                             :member="member"
                             :is-leader="false"
                             :show-remove="true"
                             @remove="removeMember(member.id)"
                         />
+
+                        <div v-if="!leader && members.length === 0"
+                             class="p-6 text-center border-2 border-dashed border-slate-200 rounded-lg">
+                            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Sin miembros registrados</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -300,16 +313,16 @@ const removeMember = (userId) => {
                     </svg>
                 </button>
             </div>
-            
+
             <form @submit.prevent="sendInvitation" class="p-6 space-y-4">
                 <p class="text-slate-600 text-sm leading-relaxed">
                     Ingresa el correo electrónico del desarrollador. Recibirá un enlace para unirse a tu squad.
                 </p>
                 <div>
                     <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Correo Electrónico</label>
-                    <input 
-                        v-model="inviteForm.email" 
-                        type="email" 
+                    <input
+                        v-model="inviteForm.email"
+                        type="email"
                         placeholder="dev@ejemplo.com"
                         class="w-full bg-white border-2 border-slate-200 text-slate-900 px-3 py-2 focus:outline-none focus:border-[#E85D75] text-sm"
                         required

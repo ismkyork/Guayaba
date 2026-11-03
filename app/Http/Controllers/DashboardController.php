@@ -251,8 +251,7 @@ class DashboardController extends Controller
 //---------------------------------------------DEV--------------------------------------------------
     public function devProjects()
     {
-        // Esto le dice a Inertia que busque el archivo resources/js/Pages/Developer/Projects.vue
-        return \Inertia\Inertia::render('Developer/Projects');
+        return app(ProjectController::class)->devProjects(request());
     }
 
     public function devSupport()
@@ -275,13 +274,85 @@ class DashboardController extends Controller
     public function devDashboard()
     {
         $user = auth()->user();
-        
-        // Buscamos si el usuario es LÍDER de algún squad
-        $managedSquad = \App\Models\Squad::where('leader_user_id', $user->id)->first();
 
-        // Le pasamos el ID del squad que lidera (o null si no lidera ninguno)
+        $managedSquad = \App\Models\Squad::where('leader_user_id', $user->id)->first();
+        $currentSquad = $managedSquad ?? $user->squads()->first();
+
+        $squadMembers = [];
+        $isLeader = false;
+
+        if ($currentSquad) {
+            $isLeader = $currentSquad->leader_user_id === $user->id;
+
+            $leader = $currentSquad->leader()->select('id', 'name', 'last_name')->first();
+            $members = $currentSquad->members()
+                ->select('users.id', 'users.name', 'users.last_name')
+                ->get();
+
+            $formatMember = function ($m, $roleLabel) {
+                $fullName = trim(($m->name ?? '') . ' ' . ($m->last_name ?? ''));
+                return [
+                    'id'     => $m->id,
+                    'name'   => $fullName ?: 'Sin nombre',
+                    'role'   => $roleLabel,
+                    'avatar' => mb_strtoupper(mb_substr($m->name ?? 'U', 0, 1, 'UTF-8'), 'UTF-8'),
+                ];
+            };
+
+            if ($leader) {
+                $squadMembers[] = $formatMember($leader, 'LÍDER TÉCNICO');
+            }
+            foreach ($members as $m) {
+                if ($m->id === ($leader->id ?? null)) continue;
+                $squadMembers[] = $formatMember($m, 'MIEMBRO');
+            }
+        }
+
+        // Proyecto activo real del squad actual (el más reciente en progreso o asignado)
+        $activeProject = null;
+
+        if ($currentSquad) {
+            $project = \App\Models\Project::query()
+                ->whereHas('matches', function ($q) use ($currentSquad) {
+                    $q->where('squad_id', $currentSquad->id)
+                    ->where('status', 'accepted');
+                })
+                ->whereIn('status', ['matched', 'in_progress'])
+                ->with(['client', 'milestones'])
+                ->latest('id')
+                ->first();
+
+            if ($project) {
+                // El progreso se deja como mock hasta definir el sistema de milestones
+                $clientName = $project->client
+                    ? ($project->client->company_name ?: optional($project->client->user)->name)
+                    : 'Cliente no asignado';
+
+                // Progreso real derivado de hitos completados (mismo criterio que en devProjects)
+                $totalMilestones = $project->milestones->count();
+                $completedMilestones = $project->milestones->where('status', 'completed')->count();
+                $progress = $totalMilestones > 0
+                    ? (int) round(($completedMilestones / $totalMilestones) * 100)
+                    : 0;
+
+                $activeProject = [
+                    'id'          => $project->id,
+                    'name'        => mb_strtoupper($project->title ?? 'PROYECTO SIN TÍTULO', 'UTF-8'),
+                    'client'      => mb_strtoupper($clientName ?? 'DESCONOCIDO', 'UTF-8'),
+                    'budget'      => $project->budget_range ? '$' . $project->budget_range : 'A CONVENIR',
+                    'description' => $project->general_objective
+                                        ? mb_strtoupper($project->general_objective, 'UTF-8')
+                                        : 'SIN DESCRIPCIÓN REGISTRADA.',
+                    'progress'    => $progress,
+                ];
+            }
+        }
+
         return Inertia::render('Developer/Dashboard', [
-            'managedSquadId' => $managedSquad ? $managedSquad->id : null
+            'managedSquadId' => $managedSquad ? $managedSquad->id : null,
+            'squadMembers'   => $squadMembers,
+            'isSquadLeader'  => $isLeader,
+            'activeProject'  => $activeProject,
         ]);
     }
 

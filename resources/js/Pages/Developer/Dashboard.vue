@@ -16,33 +16,40 @@ const props = defineProps({
     managedSquadId: {
         type: Number,
         default: null
+    },
+    squadMembers: {
+        type: Array,
+        default: () => []
+    },
+    isSquadLeader: {
+        type: Boolean,
+        default: false
+    },
+    activeProject: {
+        type: Object,
+        default: null
     }
 });
 
 const isLeader = computed(() => props.managedSquadId !== null);
 
-const activeProject = ref({
-    id: 1,
-    name: 'E-COMMERCE PLATFORM',
-    client: 'TECHCORP',
-    budget: '$12,500',
-    progress: 65,
-    description: 'PLATAFORMA DE COMERCIO ELECTRONICO CON CARRITO DE COMPRAS, PASARELA DE PAGOS Y PANEL DE ADMINISTRACION.',
-    team: [
-        { name: 'MAYKEL', role: 'LIDER TECNICO', avatar: 'M' },
-        { name: 'BEYKER', role: 'BACKEND', avatar: 'B' },
-        { name: 'LUNA', role: 'BACKEND', avatar: 'L' },
-        { name: 'FERNANDO', role: 'FRONTEND', avatar: 'F' },
-        { name: 'JESUS', role: 'FRONTEND', avatar: 'J' }
-    ],
-    tasks: [
-        { id: 1, name: 'DISENAR COMPONENTES PRINCIPALES', completed: true, dueDate: '2026-05-20' },
-        { id: 2, name: 'IMPLEMENTAR AUTENTICACION', completed: true, dueDate: '2026-05-22' },
-        { id: 3, name: 'CREAR API DE PRODUCTOS', completed: false, dueDate: '2026-05-28' },
-        { id: 4, name: 'INTEGRAR PASARELA DE PAGOS', completed: false, dueDate: '2026-06-02' },
-        { id: 5, name: 'PRUEBAS DE RENDIMIENTO', completed: false, dueDate: '2026-06-08' }
-    ]
+// Fallback para no romper la tarjeta si el usuario aún no tiene proyecto asignado.
+const projectData = computed(() => props.activeProject ?? {
+    name: 'SIN PROYECTO ACTIVO',
+    client: 'SIN ASIGNAR',
+    budget: 'A CONVENIR',
+    description: 'AÚN NO TIENES UN PROYECTO ASIGNADO A TU ESCUADRÓN.',
+    progress: 0,
 });
+
+// Las tareas siguen mockeadas hasta conectar milestones.
+const tasks = ref([
+    { id: 1, name: 'DISENAR COMPONENTES PRINCIPALES', completed: true, dueDate: '2026-05-20' },
+    { id: 2, name: 'IMPLEMENTAR AUTENTICACION', completed: true, dueDate: '2026-05-22' },
+    { id: 3, name: 'CREAR API DE PRODUCTOS', completed: false, dueDate: '2026-05-28' },
+    { id: 4, name: 'INTEGRAR PASARELA DE PAGOS', completed: false, dueDate: '2026-06-02' },
+    { id: 5, name: 'PRUEBAS DE RENDIMIENTO', completed: false, dueDate: '2026-06-08' }
+]);
 
 const stats = ref([
     { label: 'GANANCIAS', value: '342,5k $', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', color: 'green' },
@@ -52,12 +59,12 @@ const stats = ref([
 ]);
 
 const markTask = (taskId) => {
-    const task = activeProject.value.tasks.find(t => t.id === taskId);
+    const task = tasks.value.find(t => t.id === taskId);
     if (task) task.completed = true;
 };
 
 onMounted(() => {
-    gsap.fromTo('.stat-card', 
+    gsap.fromTo('.stat-card',
         { opacity: 0, y: 30 },
         { opacity: 1, y: 0, duration: 0.5, stagger: 0.1, ease: 'power2.out' }
     );
@@ -67,15 +74,14 @@ onMounted(() => {
 <template>
     <Head title="Mi Trabajo | Developer" />
 
-    <SectionTitle 
-        title="Mi Trabajo" 
+    <SectionTitle
+        title="Mi Trabajo"
         subtitle="Resumen de tu actividad y progreso"
     />
 
-    <!-- Stats Cards -->
     <div class="grid grid-cols-1 md:grid-cols-4 gap-5 mb-8">
-        <StatsCard 
-            v-for="stat in stats" 
+        <StatsCard
+            v-for="stat in stats"
             :key="stat.label"
             :label="stat.label"
             :value="stat.value"
@@ -85,23 +91,21 @@ onMounted(() => {
         />
     </div>
 
-    <!-- Proyecto Activo y Mi Squad -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        <ActiveProjectCard 
-            :project="activeProject" 
+        <ActiveProjectCard
+            :project="projectData"
             :show-badge="false"
         />
-        <SquadMembersList 
-            :members="activeProject.team" 
+        <SquadMembersList
+            :members="squadMembers"
             :squad-id="managedSquadId"
             :is-leader="isLeader"
         />
     </div>
 
-    <!-- Mis Tareas con ListCard (cabecera oscura consistente) -->
     <ListCard title="Mis Tareas" color="green" empty-message="No tienes tareas pendientes">
-        <TaskItem 
-            v-for="task in activeProject.tasks" 
+        <TaskItem
+            v-for="task in tasks"
             :key="task.id"
             :task="task"
             @markTask="markTask"

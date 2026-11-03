@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Carbon;
 
 
 class ProjectController extends Controller
@@ -50,10 +51,10 @@ class ProjectController extends Controller
         return redirect()->route('dashboard')
             ->with('success', '¡Proyecto y tecnologías guardadas exitosamente en la base de datos!');
     }
-    public function index(Request $request): Response{
+    public function index(Request $request): Response
+    {
         $query = Project::query()
             ->with(['client.user:id,name,last_name', 'client'])
-            // Solo proyectos disponibles
             ->where('status', 'open');
 
         // Filtro de búsqueda por título u objetivo
@@ -61,11 +62,11 @@ class ProjectController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('general_objective', 'like', "%{$search}%");
+                ->orWhere('general_objective', 'like', "%{$search}%");
             });
         }
 
-        // Filtro por complejidad (rango)
+        // Filtro por complejidad
         if ($request->filled('complexity_score')) {
             $complexity = $request->complexity_score;
             if (str_contains($complexity, '-')) {
@@ -76,36 +77,32 @@ class ProjectController extends Controller
             }
         }
 
-        // Filtro por presupuesto (ahora usando LIKE para mayor flexibilidad)
+        // Filtro por presupuesto (rangos semiabiertos [min, max) para evitar solapamientos)
         if ($request->filled('budget_range')) {
-            $budget = $request->budget_range;
-            // Eliminamos el signo $ y espacios para comparar mejor
-            $budgetClean = str_replace(['$', ' '], '', $budget);
-            // Si es "Menos de $5,000" → "%Menos de 5,000%"
-            // Si es "$5,000 - $10,000" → "%5,000 - 10,000%"
-            $query->where('budget_range', 'LIKE', "%{$budgetClean}%");
-            // O mejor: comparar exacto después de limpiar
-            // Pero para mantener compatibilidad, usamos LIKE
+            [$filterMin, $filterMax] = array_map('intval', explode('-', $request->budget_range));
+
+            $projectMin = "CAST(REGEXP_SUBSTR(budget_range, '[0-9]+', 1, 1) AS UNSIGNED)";
+            $projectMax = "NULLIF(CAST(REGEXP_SUBSTR(budget_range, '[0-9]+', 1, 2) AS UNSIGNED), 0)";
+
+            $query->whereRaw("
+                {$projectMin} < ?
+                AND (
+                    {$projectMax} IS NULL
+                    OR {$projectMax} > ?
+                )
+            ", [$filterMax, $filterMin]);
         }
 
-        // Paginación
         $projects = $query->latest()->paginate(6)->withQueryString();
 
-        // Formatear datos para el frontend
-        // Formatear datos actuando como Adaptador Universal para el Frontend
         $formattedProjects = $projects->getCollection()->map(function ($project) {
             return [
                 'id'                    => $project->id,
                 'title'                 => $project->title,
-                
-                // MANDAMOS AMBOS NOMBRES PARA EL OBJETIVO:
                 'general_objective'     => $project->general_objective,
                 'objective'             => $project->general_objective ?? 'Sin objetivo definido',
-                
-                // MANDAMOS AMBOS NOMBRES PARA LA DESCRIPCIÓN:
                 'detailed_requirements' => $project->detailed_requirements ?? 'Sin requisitos detallados',
                 'description'           => $project->detailed_requirements ?? 'Sin requisitos detallados',
-
                 'budget'                => $project->budget_range ?? 'A convenir',
                 'budget_range'          => $project->budget_range ?? 'A convenir',
                 'company'               => $project->client?->company_name ?? $project->client?->user?->name ?? 'Cliente independiente',
@@ -120,8 +117,119 @@ class ProjectController extends Controller
         $projects->setCollection($formattedProjects);
 
         return Inertia::render('Developer/MarketPlace', [
-            'projects' => $projects, // Paginador con datos formateados
+            'projects' => $projects,
             'filters' => $request->only(['search', 'complexity_score', 'budget_range']),
+        ]);
+    }
+        public function devProjects(Request $request): Response
+    {
+        $user = Auth::user();
+
+        // Squad del usuario logueado (líder o miembro) para el fallback del equipo
+        $userSquad = \App\Models\Squad::where('leader_user_id', $user->id)->first()
+            ?? $user->squads()->first();
+
+        // Proyecto activo asignado al squad del usuario
+        $project = null;
+
+        if ($userSquad) {
+            $project = Project::query()
+                ->whereHas('matches', function ($q) use ($userSquad) {
+                    $q->where('squad_id', $userSquad->id)
+                      ->where('status', 'accepted');
+                })
+                ->whereIn('status', ['matched', 'in_progress'])
+                ->with(['client.user', 'milestones'])
+                ->latest('id')
+                ->first();
+        }
+
+        if (!$project) {
+            return Inertia::render('Developer/Projects', [
+                'activeProject' => null,
+            ]);
+        }
+
+        // Squad asignado al proyecto (fuente de verdad para el equipo)
+        $projectSquad = \App\Models\Squad::query()
+            ->whereHas('projects', function ($q) use ($project) {
+                $q->where('projects.id', $project->id);
+            })
+            ->first()
+            ?? $userSquad;
+
+        $team = [];
+        if ($projectSquad) {
+            $leader = $projectSquad->leader()->select('id', 'name', 'last_name')->first();
+            $members = $projectSquad->members()
+                ->select('users.id', 'users.name', 'users.last_name')
+                ->get();
+
+            $formatMember = function ($m, $roleLabel) {
+                $fullName = trim(($m->name ?? '') . ' ' . ($m->last_name ?? ''));
+                return [
+                    'id'     => $m->id,
+                    'name'   => $fullName ?: 'Sin nombre',
+                    'role'   => $roleLabel,
+                    'avatar' => mb_strtoupper(mb_substr($m->name ?? 'U', 0, 1, 'UTF-8'), 'UTF-8'),
+                ];
+            };
+
+            if ($leader) {
+                $team[] = $formatMember($leader, 'LÍDER TÉCNICO');
+            }
+            foreach ($members as $m) {
+                if ($m->id === ($leader->id ?? null)) continue;
+                $team[] = $formatMember($m, 'MIEMBRO');
+            }
+        }
+
+        // Hitos mapeados a la forma que consume ProjectMilestone.vue
+        $milestones = $project->milestones
+            ->sortBy(function ($m) {
+                return $m->due_date ? Carbon::parse($m->due_date)->timestamp : PHP_INT_MAX;
+            })
+            ->values()
+            ->map(function ($m) {
+                return [
+                    'id'          => $m->id,
+                    'name'        => mb_strtoupper($m->title ?? 'HITO SIN TÍTULO', 'UTF-8'),
+                    'description' => $m->description
+                                        ? mb_strtoupper($m->description, 'UTF-8')
+                                        : 'SIN DESCRIPCIÓN REGISTRADA.',
+                    'completed'   => $m->status === 'completed',
+                    'date'        => $m->due_date
+                                        ? Carbon::parse($m->due_date)->format('d/m/Y')
+                                        : 'POR DEFINIR',
+                ];
+            });
+
+        // Progreso derivado de hitos (mismo criterio que ya usas en clientProjects)
+        $totalMilestones = $project->milestones->count();
+        $completedMilestones = $project->milestones->where('status', 'completed')->count();
+        $progress = $totalMilestones > 0
+            ? (int) round(($completedMilestones / $totalMilestones) * 100)
+            : 0;
+
+        $clientName = $project->client
+            ? ($project->client->company_name ?: optional($project->client->user)->name)
+            : 'Cliente no asignado';
+
+        $activeProject = [
+            'id'          => $project->id,
+            'name'        => mb_strtoupper($project->title ?? 'PROYECTO SIN TÍTULO', 'UTF-8'),
+            'client'      => mb_strtoupper($clientName ?? 'DESCONOCIDO', 'UTF-8'),
+            'budget'      => $project->budget_range ? '$' . $project->budget_range : 'A CONVENIR',
+            'description' => $project->general_objective
+                                ? mb_strtoupper($project->general_objective, 'UTF-8')
+                                : 'SIN DESCRIPCIÓN REGISTRADA.',
+            'progress'    => $progress,
+            'milestones'  => $milestones,
+            'team'        => $team,
+        ];
+
+        return Inertia::render('Developer/Projects', [
+            'activeProject' => $activeProject,
         ]);
     }
 }

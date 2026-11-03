@@ -37,11 +37,12 @@ defineProps({
                 </div>
             </div>
             <div class="flex gap-3">
-                <ActionButton 
+                <ActionButton
                     label="Ver Proyecto"
                     color="green"
                     size="sm"
                     class="flex-1"
+                    :route="'dev.projects'"
                 />
                 <button class="px-3 py-2 border-2 border-slate-300 text-slate-600 font-bold hover:border-[#2D6A4F] hover:text-[#2D6A4F] transition-all duration-300 text-sm uppercase tracking-wider">
                     Reportar Avance
