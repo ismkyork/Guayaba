@@ -12,6 +12,20 @@ return [
         'logo_updated' => 'Logo del equipo actualizado correctamente.',
         'invitation_declined' => 'Has rechazado la invitación del squad'
     ],
+    'ai' => [
+        'errors' => [
+            'pro_plan_required' => 'Esta función es exclusiva para clientes con Plan Pro. Actualiza tu suscripción para usar el Arquitecto IA.',
+            'connection_failed' => 'Falló la conexión con el servicio de Inteligencia Artificial.',
+            'invalid_json' => 'La IA no generó un formato de respuesta válido.',
+        ],
+    ],
+    'admin' => [
+        'errors' => [
+            'cannot_delete_self' => 'No puedes eliminar tu propia cuenta.',
+            'user_has_active_commitments' => 'No se puede eliminar el usuario porque tiene proyectos, contratos o pagos en curso.',
+            'squad_has_active_commitments' => 'No se puede eliminar el escuadrón porque tiene proyectos o contratos activos en curso.',
+        ],
+    ],
     'match' => [
         'errors' => [
             'unauthorized' => 'Solo el dueño del proyecto puede aceptar esta propuesta.',
@@ -42,7 +56,7 @@ return [
             'message' => 'El escuadrón :squad ha aceptado tu invitación para el proyecto.',
         ],
         'invitation_rejected' => [
-            'title' => 'Invitación Rechaza',
+            'title' => 'Invitación Rechazada',
             'message' => 'El escuadrón :squad ha declinado tu invitación para el proyecto.',
         ],
         
@@ -60,7 +74,7 @@ return [
         ],
         'match_accepted' => [
             'title' => '¡Propuesta Aceptada!',
-            'message' => 'Tu escuadrón :squad ha sido contratado por :client para el proyecto :project.',
+            'message' => 'El cliente :client ha aceptado la propuesta de :squad para el proyecto :project. ¡Entren a negociar los términos!',
         ],
         'match_rejected' => [
             'title' => 'Propuesta Rechazada',
@@ -101,5 +115,9 @@ return [
         'success' => [
             'created' => 'Objetivo creado exitosamente.',
         ],
-    ]
+    ],
+    'chat' => [
+        'new_message_in' => 'Nuevo mensaje en :context',
+        'new_message_from' => 'Nuevo mensaje de :sender',
+    ],
 ];

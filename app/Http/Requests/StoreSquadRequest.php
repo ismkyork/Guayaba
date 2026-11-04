@@ -23,6 +23,9 @@ class StoreSquadRequest extends FormRequest
         return [
             'squad_name' => ['required', 'string', 'max:255', 'unique:squads,squad_name'],
             'specialty'  => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'logo' => ['nullable', 'image', 'max:2048'],
+            'logo_path' => ['nullable', 'string', 'max:255'],
         ];
     }
 

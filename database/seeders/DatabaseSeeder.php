@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Hash;
 use App\Models\User;
 use App\Models\Client;
 
+
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
@@ -17,8 +18,20 @@ class DatabaseSeeder extends Seeder
         $roleClient = DB::table('roles')->insertGetId(['name' => 'client']);
         $roleSquad = DB::table('roles')->insertGetId(['name' => 'squad_member']);
 
+        //Crear admin
+        User::create([
+            'name' => 'Admin',
+            'last_name' => 'Root',
+            'email' => 'admin@admin.com',
+            'email_verified_at' => now(),
+            'password' => Hash::make('password'),
+            'kyc_verified' => true,
+            'kyc_status' => 'verified',
+            'role_id' => $roleAdmin, 
+        ]);
+
         // 2. Crear Clientes (Usuarios y Perfil Client)
-        $clientesIds = [];
+        $clientes = [];
         for ($i = 0; $i < 10; $i++) {
             $user = User::create([
                 'name' => fake()->firstName(),
@@ -31,7 +44,7 @@ class DatabaseSeeder extends Seeder
                 'kyc_status' => 'verified',
             ]);
 
-            Client::create([
+            $client = Client::create([
                 'user_id' => $user->id,
                 'client_type' => fake()->randomElement(['individual', 'company']),
                 'company_name' => fake()->company(),
@@ -39,7 +52,10 @@ class DatabaseSeeder extends Seeder
                 'description' => fake()->paragraph(),
             ]);
 
-            $clientesIds[] = $user->id;
+            $clientes[] = [
+                'client_id' => $client->id,
+                'user_id' => $user->id,
+            ];
         }
 
         // 3. Crear Desarrolladores
@@ -111,13 +127,13 @@ class DatabaseSeeder extends Seeder
         }
 
         // 5. Crear Proyectos, Matches y Hitos
-        foreach ($clientesIds as $clienteId) {
+        foreach ($clientes as $clienteData) {
             // De 2 a 4 proyectos por cliente
             for ($p = 0; $p < rand(2, 4); $p++) {
                 $status = fake()->randomElement(['open', 'matched', 'in_progress', 'completed']);
 
                 $projectId = DB::table('projects')->insertGetId([
-                    'client_id' => $clienteId,
+                    'client_id' => $clienteData['client_id'],
                     'title' => 'Sistema de ' . fake()->catchPhrase(),
                     'general_objective' => fake()->paragraph(),
                     'detailed_requirements' => fake()->text(600),
@@ -167,7 +183,7 @@ class DatabaseSeeder extends Seeder
                         
                         DB::table('review')->insert([
                             'project_id' => $projectId,
-                            'reviewer_id' => $clienteId,
+                            'reviewer_id' => $clienteData['user_id'],
                             'reviewed_id' => $liderDelSquad,
                             'rating' => fake()->numberBetween(4, 5),
                             'comment' => fake()->paragraph(),

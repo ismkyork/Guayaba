@@ -9,8 +9,9 @@ use App\Http\Requests\StoreSquadRequest;
 use App\Http\Requests\UpdateSquadLogoRequest;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Response;
+
 
 class SquadController extends Controller
 {
@@ -23,15 +24,16 @@ class SquadController extends Controller
         $managedSquads = Squad::where('leader_user_id', $user->id)
             ->withCount('members') // Usa la relación members() del modelo Squad
             ->get()
-            ->map(function ($squad) {
+            ->map(function (Squad $squad) {
                
-                $pendingRequests = \App\Models\SquadInvitation::where('squad_id', $squad->id)
-                                    ->where('status', 'pending')
-                                    ->count();
+                $pendingRequests = SquadInvitation::where('squad_id', $squad->id)
+                    ->where('status', 'pending')
+                    ->count();
 
                 return [
                     'id'               => $squad->id,
                     'squad_name'       => $squad->squad_name,
+                    'description'      => $squad->description,
                     'status'           => 'Activo',
                     'members_count'    => $squad->members_count + 1, // +1 para incluir al líder
                     'max_members'      => 5,
@@ -46,6 +48,7 @@ class SquadController extends Controller
             return [
                 'id'            => $squad->id,
                 'squad_name'    => $squad->squad_name,
+                'description'   => $squad->description,
                 'leader_name'   => $squad->leader ? $squad->leader->name : 'Desconocido',
                 'role'          => 'Miembro',
                 'pending_tasks' => 0, // Dato mockeado para el frontend
@@ -61,9 +64,9 @@ class SquadController extends Controller
     }
 
     // 2. Muestra el formulario de creación
-    public function create()
+    public function create(Request $request): Response|RedirectResponse
         {
-            $user = auth()->user();
+            $user = $request->user();
 
             // CANDADO 1 (Identidad): ¿Está verificado por Didit?
             if (!$user->kyc_verified) {
@@ -71,9 +74,9 @@ class SquadController extends Controller
             }
 
             // CANDADO 2 (Regla de negocio): ¿Ya lidera un equipo?
-            if (\App\Models\Squad::where('leader_user_id', $user->id)->exists()) {
+            if ($user->ledSquad()->exists()) {
                 return redirect()->route('squads.index')
-                                ->withErrors(['error' => 'Ya eres líder de un equipo. No puedes crear otro.']);
+                    ->withErrors(['error' => 'Ya eres líder de un equipo. No puedes crear otro.']);
             }
 
             return Inertia::render('Developer/Squads/Create');
@@ -81,7 +84,7 @@ class SquadController extends Controller
 
 
     // 3. Guarda el equipo
-    public function store(StoreSquadRequest $request)
+    public function store(StoreSquadRequest $request): RedirectResponse
     {
         $user = $request->user();
 
@@ -91,42 +94,81 @@ class SquadController extends Controller
         }
 
         // CANDADO 2: Verificación de liderazgo
-        if (\App\Models\Squad::where('leader_user_id', $user->id)->exists()) {
+        if ($user->ledSquad()->exists()) {
             return redirect()->route('squads.index')
-                             ->withErrors(['error' => 'Operación no permitida. Ya eres líder de un escuadrón.']);
+                ->withErrors(['error' => 'Operación no permitida. Ya eres líder de un escuadrón.']);
         }
+        
+        // Obtenemos todos los campos validados del StoreSquadRequest
+        $validated = $request->validated();
+
+        // Si envían un archivo de imagen en 'logo', lo guardamos en el disco 'squads'
+        $logoPath = $request->hasFile('logo')
+            ? $request->file('logo')->store('/', 'squads')
+            : ($validated['logo_path'] ?? null);
 
         // Creamos el equipo usando Eloquent...
         $squad = Squad::create([
             'leader_user_id' => $user->id,
             'squad_name'     => $request->squad_name,
             'specialty'      => $request->specialty,
+            'description'    => $validated['description'] ?? null,
+            'logo_path'      => $logoPath,
         ]);
 
         return redirect()->route('squads.edit', $squad->id)
                          ->with('success', 'Squad creado exitosamente.');
     }
     
-public function show(Squad $squad)
+    public function show(Squad $squad): Response
+        {
+            // 1. Pedimos a los miembros (INCLUYENDO el 'users.email' para la tarjeta)
+            $members = $squad->members()
+                ->select('users.id', 'users.name', 'users.last_name', 'users.email', 'squad_user.created_at')
+                ->get();
+
+            // 2. Buscamos las invitaciones pendientes de este escuadrón
+            $pendingInvitations = SquadInvitation::where('squad_id', $squad->id)
+                 ->where('status', 'pending')
+                 ->get();
+
+            // 3. Renderizamos tu super-vista privada
+            return Inertia::render('Developer/Squads/Show', [
+                'squad'              => $squad, // Pasamos el objeto completo para poder editar su descripción
+                'members'            => $members,
+                'pendingInvitations' => $pendingInvitations,
+                'logo_url'           => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
+                'portfolio'          => [] // Cascarón listo para mañana
+            ]);
+        }
+
+    public function update(Request $request, Squad $squad): RedirectResponse
     {
-        // 1. Pedimos a los miembros (INCLUYENDO el 'users.email' para la tarjeta)
-        $members = $squad->members()
-                         ->select('users.id', 'users.name', 'users.last_name', 'users.email', 'squad_user.created_at')
-                         ->get();
+        abort_if($squad->leader_user_id !== $request->user()->id, 403, 'Acceso denegado. Solo el líder puede editar este equipo.');
 
-        // 2. Buscamos las invitaciones pendientes de este escuadrón
-        $pendingInvitations = \App\Models\SquadInvitation::where('squad_id', $squad->id)
-                                                         ->where('status', 'pending')
-                                                         ->get();
-
-        // 3. Renderizamos tu super-vista privada
-        return Inertia::render('Developer/Squads/Show', [
-            'squad'              => $squad, // Pasamos el objeto completo para poder editar su descripción
-            'members'            => $members,
-            'pendingInvitations' => $pendingInvitations,
-            'logo_url'           => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
-            'portfolio'          => [] // Cascarón listo para mañana
+        $validated = $request->validate([
+            'squad_name'  => ['sometimes', 'required', 'string', 'max:255', 'unique:squads,squad_name,' . $squad->id],
+            'specialty'   => ['sometimes', 'required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'logo'        => ['nullable', 'image', 'max:2048'],
+            'logo_path'   => ['nullable', 'string', 'max:255'],
         ]);
+
+        if ($request->hasFile('logo')) {
+            if ($squad->logo_path) {
+                Storage::disk('squads')->delete($squad->logo_path);
+            }
+            $validated['logo_path'] = $request->file('logo')->store('/', 'squads');
+        }
+
+        $squad->update([
+            'squad_name'  => $validated['squad_name'] ?? $squad->squad_name,
+            'specialty'   => $validated['specialty'] ?? $squad->specialty,
+            'description' => array_key_exists('description', $validated) ? $validated['description'] : $squad->description,
+            'logo_path'   => $validated['logo_path'] ?? $squad->logo_path,
+        ]);
+
+        return back()->with('success', 'Información del escuadrón actualizada exitosamente.');
     }
 
     // Actualiza el logo del equipo
@@ -144,7 +186,7 @@ public function show(Squad $squad)
         return back()->with('success', __('messages.squads.logo_updated'));
     }
     //Muestra el Panel de Administración Privado (Solo para el Líder)
-    public function edit(Request $request, Squad $squad)
+    public function edit(Request $request, Squad $squad): Response 
     {
         $user = $request->user();
 

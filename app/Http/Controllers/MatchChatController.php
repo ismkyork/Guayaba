@@ -1,50 +1,50 @@
 <?php
-
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
-use App\Models\ProjectMatch;
-use App\Models\MatchMessage;
 use App\Events\MatchMessageSent;
 use App\Http\Requests\StoreMatchMessageRequest;
+use App\Models\ProjectMatch;
+use App\Notifications\NewMessageNotification;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class MatchChatController extends Controller
 {
-    public function show(ProjectMatch $match): JsonResponse
+    public function show(Request $request, ProjectMatch $match): JsonResponse
     {
-        // Authorization check to ensure only the client or developer can view messages
-        $user = auth()->user();
-        $match->loadMissing(['project', 'squad']);
+        abort_unless($match->isParticipant($request->user()), 403, __('messages.match.errors.unauthorized'));
 
-        $isClient = $match->project && $match->project->user_id === $user->id;
-        $isDeveloper = $match->squad && $match->squad->user_id === $user->id;
-
-        if (!$isClient && !$isDeveloper) {
-            abort(403, 'Unauthorized action.');
-        }
-
-        $messages = $match->messages()->with('sender')->orderBy('created_at', 'asc')->get();
+        $messages = $match->messages()
+            ->with('sender')
+            ->oldest()
+            ->get();
 
         return response()->json($messages);
     }
 
     public function store(StoreMatchMessageRequest $request, ProjectMatch $match): JsonResponse
     {
-        $user = auth()->user();
-        $match->loadMissing(['project', 'squad']);
-
-        $senderType = ($match->project && $match->project->user_id === $user->id) ? 'client' : 'developer';
+        $user = $request->user();
 
         $message = $match->messages()->create([
             'sender_id' => $user->id,
-            'sender_type' => $senderType,
+            'sender_type' => $match->isClient($user) ? 'client' : 'developer',
             'text' => $request->validated('text'),
         ]);
 
         broadcast(new MatchMessageSent($message))->toOthers();
 
+        if ($recipient = $match->getCounterpart($user)) {
+            $recipient->notify(new NewMessageNotification(
+                sender: $user,
+                content: $message->text,
+                chatUrl: route('chat.view', $match->id),
+                contextName: $match->project?->title
+            ));
+        }
+
         return response()->json($message->load('sender'), 201);
     }
+
+
 }
