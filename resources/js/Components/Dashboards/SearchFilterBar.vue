@@ -69,11 +69,11 @@ const complexityOptions = [
 
 // Opciones de presupuesto (deben coincidir con los valores guardados en BDD)
 const budgetOptions = [
-    { value: '', label: 'Todos los presupuestos' },
-    { value: 'Menos de $5,000', label: 'Menos de $5,000' },
-    { value: '$5,000 - $10,000', label: '$5,000 - $10,000' },
-    { value: '$10,000 - $20,000', label: '$10,000 - $20,000' },
-    { value: 'Más de $20,000', label: 'Más de $20,000' }
+    { value: '',                  label: 'Todos los presupuestos' },
+    { value: '0-5000',            label: 'Menos de $5,000' },
+    { value: '5000-10000',        label: '$5,000 - $10000' },
+    { value: '10000-20000',       label: '$10,000 - $20000' },
+    { value: '20000-999999999',   label: '$20,000 o más' }
 ];
 
 const hasActiveFilters = computed(() => {

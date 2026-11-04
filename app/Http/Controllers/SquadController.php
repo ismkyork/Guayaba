@@ -15,27 +15,31 @@ use Inertia\Response;
 
 class SquadController extends Controller
 {
-  public function index(Request $request)
+    public function index(Request $request)
     {
         $user = $request->user();
 
         // 1. Equipos que el usuario administra
-        // Usamos Eloquent. 
+        // withCount con closure: cuenta SOLO miembros reales, excluyendo al líder
+        // aunque el líder esté registrado en la tabla pivot squad_user.
         $managedSquads = Squad::where('leader_user_id', $user->id)
-            ->withCount('members') // Usa la relación members() del modelo Squad
+            ->withCount(['members' => function ($q) use ($user) {
+                $q->where('users.id', '!=', $user->id);
+            }])
             ->get()
-            ->map(function (Squad $squad) {
-               
-                $pendingRequests = SquadInvitation::where('squad_id', $squad->id)
-                    ->where('status', 'pending')
-                    ->count();
+            ->map(function ($squad) {
+                $pendingRequests = \App\Models\SquadInvitation::where('squad_id', $squad->id)
+                                    ->where('status', 'pending')
+                                    ->count();
 
                 return [
                     'id'               => $squad->id,
                     'squad_name'       => $squad->squad_name,
                     'description'      => $squad->description,
                     'status'           => 'Activo',
-                    'members_count'    => $squad->members_count + 1, // +1 para incluir al líder
+                    // members_count ya excluye al líder (gracias al closure),
+                    // así que +1 lo vuelve a incluir correctamente en el total.
+                    'members_count'    => $squad->members_count + 1,
                     'max_members'      => 5,
                     'pending_funds'    => '0.00',
                     'pending_requests' => $pendingRequests,
@@ -43,45 +47,54 @@ class SquadController extends Controller
                 ];
             })->toArray();
 
-        // 2. Equipos a los que pertenece
-        $memberSquads = $user->squads()->with('leader')->get()->map(function ($squad) {
-            return [
-                'id'            => $squad->id,
-                'squad_name'    => $squad->squad_name,
-                'description'   => $squad->description,
-                'leader_name'   => $squad->leader ? $squad->leader->name : 'Desconocido',
-                'role'          => 'Miembro',
-                'pending_tasks' => 0, // Dato mockeado para el frontend
-                'logo_url'      => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
-            ];
-        })->toArray();
+        // 2. Equipos a los que pertenece (excluyendo los que lidera,
+        // para evitar que un squad aparezca duplicado si el líder está en squad_user)
+        $memberSquads = $user->squads()
+            ->where('leader_user_id', '!=', $user->id)
+            ->with('leader')
+            ->withCount(['members' => function ($q) use ($user) {
+                $q->where('users.id', '!=', $user->id);   // excluye al líder del conteo
+            }])
+            ->get()
+            ->map(function ($squad) use ($user) {
+                return [
+                    'id'            => $squad->id,
+                    'squad_name'    => $squad->squad_name,
+                    'leader_name'   => $squad->leader ? $squad->leader->name : 'Desconocido',
+                    'role'          => 'Miembro',
+                    'pending_tasks' => 0, // Dato mockeado para el frontend
+                    'logo_url'      => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
+                    // Nuevos campos para mostrar el conteo de miembros
+                    'members_count' => $squad->members_count + 1, // +1 incluye al líder
+                    'max_members'   => 5,
+                ];
+            })->toArray();
 
         // Enviamos los datos a Vue
-       return Inertia::render('Developer/Squads/Index', [
+        return Inertia::render('Developer/Squads/Index', [
             'managedSquads' => $managedSquads,
-            'memberSquads'  => $memberSquads
+            'memberSquads'  => $memberSquads,
         ]);
     }
 
     // 2. Muestra el formulario de creación
-    public function create(Request $request): Response|RedirectResponse
-        {
-            $user = $request->user();
+    public function create()
+    {
+        $user = auth()->user();
 
-            // CANDADO 1 (Identidad): ¿Está verificado por Didit?
-            if (!$user->kyc_verified) {
-                abort(403, 'Acceso denegado: Debes ser un Programador y tener tu identidad (KYC) verificada para poder crear un equipo.');
-            }
-
-            // CANDADO 2 (Regla de negocio): ¿Ya lidera un equipo?
-            if ($user->ledSquad()->exists()) {
-                return redirect()->route('squads.index')
-                    ->withErrors(['error' => 'Ya eres líder de un equipo. No puedes crear otro.']);
-            }
-
-            return Inertia::render('Developer/Squads/Create');
+        // CANDADO 1 (Identidad): ¿Está verificado por Didit?
+        if (!$user->kyc_verified) {
+            abort(403, 'Acceso denegado: Debes ser un Programador y tener tu identidad (KYC) verificada para poder crear un equipo.');
         }
 
+        // CANDADO 2 (Regla de negocio): ¿Ya lidera un equipo?
+        if (\App\Models\Squad::where('leader_user_id', $user->id)->exists()) {
+            return redirect()->route('squads.index')
+                            ->withErrors(['error' => 'Ya eres líder de un equipo. No puedes crear otro.']);
+        }
+
+        return Inertia::render('Developer/Squads/Create');
+    }
 
     // 3. Guarda el equipo
     public function store(StoreSquadRequest $request): RedirectResponse
@@ -119,96 +132,66 @@ class SquadController extends Controller
         return redirect()->route('squads.edit', $squad->id)
                          ->with('success', 'Squad creado exitosamente.');
     }
-    
-    public function show(Squad $squad): Response
-        {
-            // 1. Pedimos a los miembros (INCLUYENDO el 'users.email' para la tarjeta)
-            $members = $squad->members()
-                ->select('users.id', 'users.name', 'users.last_name', 'users.email', 'squad_user.created_at')
-                ->get();
-
-            // 2. Buscamos las invitaciones pendientes de este escuadrón
-            $pendingInvitations = SquadInvitation::where('squad_id', $squad->id)
-                 ->where('status', 'pending')
-                 ->get();
-
-            // 3. Renderizamos tu super-vista privada
-            return Inertia::render('Developer/Squads/Show', [
-                'squad'              => $squad, // Pasamos el objeto completo para poder editar su descripción
-                'members'            => $members,
-                'pendingInvitations' => $pendingInvitations,
-                'logo_url'           => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
-                'portfolio'          => [] // Cascarón listo para mañana
-            ]);
-        }
-
-    public function update(Request $request, Squad $squad): RedirectResponse
-    {
-        abort_if($squad->leader_user_id !== $request->user()->id, 403, 'Acceso denegado. Solo el líder puede editar este equipo.');
-
-        $validated = $request->validate([
-            'squad_name'  => ['sometimes', 'required', 'string', 'max:255', 'unique:squads,squad_name,' . $squad->id],
-            'specialty'   => ['sometimes', 'required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:1000'],
-            'logo'        => ['nullable', 'image', 'max:2048'],
-            'logo_path'   => ['nullable', 'string', 'max:255'],
-        ]);
-
-        if ($request->hasFile('logo')) {
-            if ($squad->logo_path) {
-                Storage::disk('squads')->delete($squad->logo_path);
-            }
-            $validated['logo_path'] = $request->file('logo')->store('/', 'squads');
-        }
-
-        $squad->update([
-            'squad_name'  => $validated['squad_name'] ?? $squad->squad_name,
-            'specialty'   => $validated['specialty'] ?? $squad->specialty,
-            'description' => array_key_exists('description', $validated) ? $validated['description'] : $squad->description,
-            'logo_path'   => $validated['logo_path'] ?? $squad->logo_path,
-        ]);
-
-        return back()->with('success', 'Información del escuadrón actualizada exitosamente.');
-    }
 
     // Actualiza el logo del equipo
-    public function updateLogo (UpdateSquadLogoRequest $request, Squad $squad){
-        //Elimina el logo viejo
+    public function updateLogo(UpdateSquadLogoRequest $request, Squad $squad)
+    {
+        // Elimina el logo viejo
         if ($squad->logo_path) {
             Storage::disk('squads')->delete($squad->logo_path);
         }
-        //Almacenamiento en disco
+        // Almacenamiento en disco
         $ruta = $request->file('logo')->store('/', 'squads');
-        
-        //Sincroniza con la bdd
+
+        // Sincroniza con la bdd
         $squad->update(['logo_path' => $ruta]);
-        
+
         return back()->with('success', __('messages.squads.logo_updated'));
     }
-    //Muestra el Panel de Administración Privado (Solo para el Líder)
-    public function edit(Request $request, Squad $squad): Response 
+
+    private function buildSquadViewData(Squad $squad, bool $isLeader): array
     {
-        $user = $request->user();
+        $leader = $squad->leader()
+            ->select('users.id', 'users.name', 'users.last_name', 'users.email')
+            ->first();
 
-        // Verificar que solo el líder pueda acceder a la configuración de su equipo
-        abort_if($squad->leader_user_id !== $user->id, 403, 'Acceso denegado. Solo el líder puede administrar este equipo.');
+        if ($leader) {
+            $leader->avatar = mb_strtoupper(mb_substr($leader->name ?? 'U', 0, 1, 'UTF-8'), 'UTF-8');
+        }
 
-        // Obtener miembros activos 
         $members = $squad->members()
-                         ->select('users.id', 'users.name', 'users.last_name', 'users.email', 'squad_user.created_at')
-                         ->get();
+            ->where('users.id', '!=', $squad->leader_user_id)
+            ->select('users.id', 'users.name', 'users.last_name', 'users.email', 'squad_user.created_at')
+            ->get()
+            ->map(function ($m) {
+                $m->avatar = mb_strtoupper(mb_substr($m->name ?? 'U', 0, 1, 'UTF-8'), 'UTF-8');
+                return $m;
+            });
 
-        // Obtener invitaciones pendientes
         $pendingInvitations = SquadInvitation::where('squad_id', $squad->id)
-                                ->where('status', 'pending')
-                                ->get();
+            ->where('status', 'pending')
+            ->get();
 
-        // Retornamos a tu vista Vue original donde el líder gestiona todo
-        return Inertia::render('Developer/Squads/Show', [ 
+        return [
             'squad'              => $squad,
+            'leader'             => $leader,
             'members'            => $members,
+            'isLeader'           => $isLeader,
             'pendingInvitations' => $pendingInvitations,
             'logo_url'           => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
-        ]);
+            'portfolio'          => [],
+        ];
+    }
+
+    public function show(Squad $squad)
+    {
+        $isLeader = $squad->leader_user_id === auth()->id();
+        return Inertia::render('Developer/Squads/Show', $this->buildSquadViewData($squad, $isLeader));
+    }
+
+    public function edit(Request $request, Squad $squad)
+    {
+        abort_if($squad->leader_user_id !== $request->user()->id, 403, 'Acceso denegado. Solo el líder puede administrar este equipo.');
+        return Inertia::render('Developer/Squads/Show', $this->buildSquadViewData($squad, true));
     }
 }

@@ -17,25 +17,32 @@ defineProps({
 });
 
 const emit = defineEmits(['remove']);
+
+// El backend ya calcula 'avatar' con la inicial correcta (UTF-8 safe). Fallback por si no viene.
+const getInitial = (member) => {
+    if (member.avatar) return member.avatar;
+    if (member.name) return member.name.charAt(0).toUpperCase();
+    return 'U';
+};
 </script>
 
 <template>
     <div class="flex items-center gap-4 p-3 rounded-lg transition-all duration-300"
          :class="[
-             isLeader 
-                 ? 'border-2 border-[#E85D75]/20 bg-rose-50/50' 
+             isLeader
+                 ? 'border-2 border-[#E85D75]/20 bg-rose-50/50'
                  : 'border-2 border-slate-100 hover:border-[#2D6A4F] group'
          ]">
         <div class="w-10 h-10 rounded-full flex items-center justify-center font-black text-sm text-white"
              :class="[isLeader ? 'bg-[#E85D75]' : 'bg-[#2D6A4F]']">
-            {{ member.name?.charAt(0) || 'U' }}
+            {{ getInitial(member) }}
         </div>
         <div class="flex-1 min-w-0">
             <p class="text-sm font-bold text-slate-900 truncate">{{ member.name }}</p>
             <p class="text-xs text-slate-500 truncate">{{ member.email }}</p>
         </div>
         <StatusBadge v-if="isLeader" status="Líder" />
-        <button 
+        <button
             v-if="showRemove && !isLeader"
             @click="emit('remove')"
             title="Expulsar miembro"
