@@ -9,8 +9,9 @@ use App\Http\Requests\StoreSquadRequest;
 use App\Http\Requests\UpdateSquadLogoRequest;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Response;
+
 
 class SquadController extends Controller
 {
@@ -34,6 +35,7 @@ class SquadController extends Controller
                 return [
                     'id'               => $squad->id,
                     'squad_name'       => $squad->squad_name,
+                    'description'      => $squad->description,
                     'status'           => 'Activo',
                     // members_count ya excluye al líder (gracias al closure),
                     // así que +1 lo vuelve a incluir correctamente en el total.
@@ -95,7 +97,7 @@ class SquadController extends Controller
     }
 
     // 3. Guarda el equipo
-    public function store(StoreSquadRequest $request)
+    public function store(StoreSquadRequest $request): RedirectResponse
     {
         $user = $request->user();
 
@@ -105,16 +107,26 @@ class SquadController extends Controller
         }
 
         // CANDADO 2: Verificación de liderazgo
-        if (\App\Models\Squad::where('leader_user_id', $user->id)->exists()) {
+        if ($user->ledSquad()->exists()) {
             return redirect()->route('squads.index')
-                             ->withErrors(['error' => 'Operación no permitida. Ya eres líder de un escuadrón.']);
+                ->withErrors(['error' => 'Operación no permitida. Ya eres líder de un escuadrón.']);
         }
+        
+        // Obtenemos todos los campos validados del StoreSquadRequest
+        $validated = $request->validated();
+
+        // Si envían un archivo de imagen en 'logo', lo guardamos en el disco 'squads'
+        $logoPath = $request->hasFile('logo')
+            ? $request->file('logo')->store('/', 'squads')
+            : ($validated['logo_path'] ?? null);
 
         // Creamos el equipo usando Eloquent...
         $squad = Squad::create([
             'leader_user_id' => $user->id,
             'squad_name'     => $request->squad_name,
             'specialty'      => $request->specialty,
+            'description'    => $validated['description'] ?? null,
+            'logo_path'      => $logoPath,
         ]);
 
         return redirect()->route('squads.edit', $squad->id)

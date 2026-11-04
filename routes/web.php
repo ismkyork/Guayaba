@@ -16,6 +16,8 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\MilestoneController;
 use App\Http\Controllers\MatchChatController;
+use App\Http\Controllers\ChatbotController;
+use App\Http\Controllers\SupportTicketController;
 
 Route::get('/', function () {
     return Inertia::render('Landing/Landing', [
@@ -48,7 +50,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::get('/admin/support', [DashboardController::class, 'adminSupport'])->name('admin.support');
     Route::get('/admin/users', [DashboardController::class, 'adminUsers'])->name('admin.users');
     Route::get('/admin/squads', [DashboardController::class, 'adminSquads'])->name('admin.squads');
-
+    Route::post('/admin/users', [DashboardController::class, 'storeUser'])->name('admin.users.store');
     Route::patch('/admin/users/{user}', [DashboardController::class, 'updateUser'])->name('admin.users.update');
     Route::delete('/admin/users/{user}', [DashboardController::class, 'destroyUser'])->name('admin.users.destroy');
     
@@ -59,8 +61,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::delete('/admin/squads/{squad}', [DashboardController::class, 'destroySquad'])->name('admin.squads.destroy');
 
     // Support Tickets API for Admin
-    Route::get('/api/support-tickets', [App\Http\Controllers\SupportTicketController::class, 'index'])->name('admin.tickets.index');
-    Route::post('/support-tickets/{ticket}/close', [App\Http\Controllers\SupportTicketController::class, 'closeTicket']);
+    Route::get('/api/support-tickets', [SupportTicketController::class, 'index'])->name('admin.tickets.index');
+    Route::post('/support-tickets/{ticket}/close', [SupportTicketController::class, 'closeTicket']);
 });
 
 // --- RUTAS DEL PROGRAMADOR (Squad Member) ---
@@ -88,6 +90,8 @@ Route::middleware(['auth', 'verified', 'role:squad_member', 'check_invitation'])
     // --- GESTIÓN DEL ESCUADRON  ---
     // 1. Leer: Vista de configuración del equipo y lista de miembros
     Route::get('/squads/{squad}/edit', [SquadController::class, 'edit'])->name('squads.edit');
+    // Actualizar datos generales del escuadrón (nombre, especialidad, descripción, logo)
+    Route::match(['put', 'patch'], '/squads/{squad}', [SquadController::class, 'update'])->name('squads.update');
     // 2. Actualizar: Cambiar el rol de un miembro 
     Route::patch('/squads/{squad}/members/{user}', [SquadMemberController::class, 'update'])->name('squads.members.update');
     // 3. Eliminar: Expulsar a un miembro del equipo
@@ -127,12 +131,12 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
 
 // GRUPO DE RUTAS GENERALES 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::post('/chatbot/message', [App\Http\Controllers\ChatbotController::class, 'sendMessage'])->name('chatbot.message');
+    Route::post('/chatbot/message', [ChatbotController::class, 'sendMessage'])->name('chatbot.message');
 
     // Support Tickets
-    Route::post('/support-tickets', [App\Http\Controllers\SupportTicketController::class, 'store'])->name('support.tickets.store');
-    Route::post('/support-tickets/{ticket}/messages', [App\Http\Controllers\SupportTicketController::class, 'storeMessage'])->name('support.tickets.messages.store');
-    Route::get('/support-tickets/{ticket}', [App\Http\Controllers\SupportTicketController::class, 'show'])->name('support.tickets.show');
+    Route::post('/support-tickets', [SupportTicketController::class, 'store'])->name('support.tickets.store');
+    Route::post('/support-tickets/{ticket}/messages', [SupportTicketController::class, 'storeMessage'])->name('support.tickets.messages.store');
+    Route::get('/support-tickets/{ticket}', [SupportTicketController::class, 'show'])->name('support.tickets.show');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
