@@ -117,7 +117,21 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     Route::get('/client/projects/create', [DashboardController::class, 'clientCreateProject'])->name('client.projects.create');
     Route::get('/client/marketplace', [DashboardController::class, 'clientMarketplace'])->name('client.marketplace');
 
+    // Vista de Membresías / Upsell (Plan Pro)
+    Route::get('/client/pricing', function () {
+        return Inertia::render('Client/Pricing');
+    })->name('client.pricing');
 
+    // Vista de Checkout de Pago de Hitos
+    Route::get('/milestones/{milestone}/checkout', function (\App\Models\Milestone $milestone) {
+        // Cargamos el proyecto asociado al hito para mostrarlo en la factura
+        $milestone->load('project');
+        return Inertia::render('Client/Checkout', [
+            'milestone' => $milestone,
+            'project' => $milestone->project
+        ]);
+    })->name('milestones.checkout');
+    
     // Gestión de su Perfil de Cliente
     Route::get('/client/profile', [ClientController::class, 'edit'])->name('client.profile.edit');
     Route::post('/client/profile', [ClientController::class, 'store'])->name('client.profile.store');
@@ -126,6 +140,8 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     Route::post('/matches/{match}/accept', [ProjectMatchController::class, 'accept'])->name('matches.accept');
     Route::post('/matches/{match}/reject', [ProjectMatchController::class, 'reject'])->name('matches.reject');
     Route::post('/projects/{project}/invite', [ProjectMatchController::class, 'inviteSquad'])->name('matches.invite');
+
+    
 });
 
 
