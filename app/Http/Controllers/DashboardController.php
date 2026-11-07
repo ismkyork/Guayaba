@@ -319,11 +319,11 @@ class DashboardController extends Controller
         return app(ProjectController::class)->index(request());
     }
 
-    public function devDashboard()
-    {
-        $user = auth()->user();
+    public function devDashboard(Request $request) 
+    {   
+        $user = $request->user();
 
-        $managedSquad = \App\Models\Squad::where('leader_user_id', $user->id)->first();
+        $managedSquad = Squad::where('leader_user_id', $user->id)->first();
         $currentSquad = $managedSquad ?? $user->squads()->first();
 
         $squadMembers = [];
@@ -351,7 +351,9 @@ class DashboardController extends Controller
                 $squadMembers[] = $formatMember($leader, 'LÍDER TÉCNICO');
             }
             foreach ($members as $m) {
-                if ($m->id === ($leader->id ?? null)) continue;
+                if ($m->id === ($leader->id ?? null)){
+                    continue;
+                }
                 $squadMembers[] = $formatMember($m, 'MIEMBRO');
             }
         }
@@ -360,7 +362,7 @@ class DashboardController extends Controller
         $activeProject = null;
 
         if ($currentSquad) {
-            $project = \App\Models\Project::query()
+            $project = Project::query()
                 ->whereHas('matches', function ($q) use ($currentSquad) {
                     $q->where('squad_id', $currentSquad->id)
                     ->where('status', 'accepted');
@@ -401,6 +403,13 @@ class DashboardController extends Controller
             'squadMembers'   => $squadMembers,
             'isSquadLeader'  => $isLeader,
             'activeProject'  => $activeProject,
+            // Regla Freemium: Enviamos las capacidades del plan del equipo (ej. show_ads: true/false)
+            'planCapabilities' => $currentSquad ? $currentSquad->getPlanCapabilities() : [
+                'plan_type' => Squad::PLAN_ESENCIAL,
+                'is_pro' => false,
+                'show_ads' => true,
+                'featured_visibility' => false,
+            ],
         ]);
     }
 
@@ -490,6 +499,9 @@ class DashboardController extends Controller
         return Inertia::render('Client/Chat');
     }
 
+    /**
+     * Muestra el catálogo de escuadrones para el cliente posicionando primero a los Squads con Plan Pro.
+     */
     public function clientMarketplace()
     {
         // cuenta proyectos completados sin disparar N+1 consultas
@@ -500,10 +512,12 @@ class DashboardController extends Controller
             ->where('projects.status', 'completed')
             ->selectRaw('count(*)');
 
+        // Regla Freemium: Aplicamos prioritizePro() para dar visibilidad destacada a los Squads Pro
         $squadsRaw = Squad::with(['leader'])
             ->withCount('members')
             ->select('squads.*')
             ->selectSub($completedProjectsQuery, 'completed_projects_count')
+            ->prioritizePro()
             ->get();
 
         //  Mapeamos la data para que el Frontend la lea perfectamente
@@ -511,13 +525,15 @@ class DashboardController extends Controller
             return [
                 'id' => $squad->id,
                 'name' => $squad->squad_name,
-                'leader' => $squad->leader ? $squad->leader->name . ' ' . $squad->leader->last_name : 'Sin Líder',
-                'specialty' => $squad->specialty,
-                'reputation' => (int) $squad->reputation_score,
-                'members' => $squad->members_count, 
+                'plan_type' => $squad->plan_type ?? Squad::PLAN_ESENCIAL,
+                'isPro' => $squad->isPro(),
+                'leader'  => $squad->leader ? $squad->leader->name . ' ' . $squad->leader->last_name : 'Sin Líder',
+                'specialty'  => $squad->specialty,
+                'reputation'  => (int) $squad->reputation_score,
+                'members' => $squad->members_count,
                 'projectsCompleted' => (int) $squad->completed_projects_count,
                 'description' => $squad->description ?? ('Equipo especializado en ' . $squad->specialty . ' listos para tu proyecto.'),
-                'image' => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
+                'image'  => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
             ];
         });
 
@@ -536,6 +552,7 @@ class DashboardController extends Controller
         return Inertia::render('Client/MarketPlace', [
             'squads' => $squads,
             'clientProjects' => $clientProjects,
+            'planCapabilities' => $user->clientProfile ? $user->clientProfile->getPlanCapabilities() : [],
         ]);
     }
 

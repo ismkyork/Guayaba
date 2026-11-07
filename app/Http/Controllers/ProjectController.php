@@ -2,55 +2,71 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
-use App\Models\Project;
-use \App\Models\Skill;
 use App\Http\Requests\StoreProjectRequest;
+use App\Models\Project;
+use App\Models\Skill;
+use App\Models\Squad;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Carbon;
 
 
 class ProjectController extends Controller
 {
+    /**
+     * Registra un nuevo proyecto aplicando las restricciones del modelo Freemium según el plan del cliente.
+     */
     public function store(StoreProjectRequest $request): RedirectResponse
     {
         $user = Auth::user();
+        $clientProfile = $user->clientProfile;
 
-        // Validamos que la relación exista antes de intentar sacar el ID
-        if (!$user->clientProfile) {
-            return back()->withErrors(['error' => 'Tu perfil de cliente está incompleto o corrupto. Contacta a soporte.']);
+        // Validamos que la relación exista antes de asociar el proyecto
+        if (!$clientProfile) {
+            return back()->withErrors([
+                'error' => __('messages.project.errors.corrupt_client_profile'),
+            ]);
         }
         
         $validatedData = $request->validated();
 
-        // Guardamos en la tabla, inyectando el client_id de forma segura desde el backend.
-        $project = Project::create([
-            'client_id' => $user->clientProfile->id,
-            'title' => $validatedData['title'],
-            'general_objective' => $validatedData['general_objective'],
-            'detailed_requirements' => $validatedData['detailed_requirements'] ?? null,
-            'complexity_score' => $validatedData['complexity_score'] ?? null,
-            'budget_range' => $validatedData['budget_range'] ?? 'No especificado',
-            'status' => $validatedData['status'] ?? 'open',
-        ]);
+        // REGLA FREEMIUM: Si el cliente está en el plan 'esencial', la publicación es genérica
+        // Solo los clientes 'pro' pueden desplegar los requisitos técnicos detallados bajo NDA
+        $detailedRequirements = $clientProfile->isPro()
+            ? ($validatedData['detailed_requirements'] ?? null)
+            : null;
 
-        //  NUEVO: Conectamos las Skills generadas por la IA a la tabla pivote 'project_skill'
-        if (!empty($validatedData['suggested_skills'])) {
-            // Buscamos los IDs en la base de datos basándonos en los nombres que trajo la IA
-            $skillIds = \App\Models\Skill::whereIn('name', $validatedData['suggested_skills'])->pluck('id');
-            
-            // Sincronizamos las relaciones en la tabla pivote
-            $project->skills()->sync($skillIds);
-        }
+        // Ejecutamos la creación del proyecto y el enlace de tecnologías dentro de una transacción
+        DB::transaction(function () use ($clientProfile, $validatedData, $detailedRequirements) {
+            $project = Project::create([
+                'client_id' => $clientProfile->id,
+                'title' => $validatedData['title'],
+                'general_objective' => $validatedData['general_objective'],
+                'detailed_requirements' => $detailedRequirements,
+                'complexity_score' => $validatedData['complexity_score'] ?? null,
+                'budget_range' => $validatedData['budget_range'] ?? 'No especificado',
+                'status' => $validatedData['status'] ?? 'open',
+            ]);
+
+            //  NUEVO: Conectamos las Skills a la tabla pivote 'project_skill'
+            if (!empty($validatedData['suggested_skills'])) {
+                    $skillIds = Skill::whereIn('name', $validatedData['suggested_skills'])->pluck('id');
+                    $project->skills()->sync($skillIds);
+                }
+        });
 
         // Redirigimos al frontend al estilo Inertia
         return redirect()->route('dashboard')
-            ->with('success', '¡Proyecto y tecnologías guardadas exitosamente en la base de datos!');
+            ->with('success', __('messages.project.success.created'));
     }
+
+    /**
+     * Muestra el listado paginado de proyectos abiertos en el Marketplace con filtros de búsqueda.
+     */
     public function index(Request $request): Response
     {
         $query = Project::query()
@@ -95,6 +111,7 @@ class ProjectController extends Controller
 
         $projects = $query->latest()->paginate(6)->withQueryString();
 
+        // Transformamos la colección al formato esperado por la vista del Marketplace
         $formattedProjects = $projects->getCollection()->map(function ($project) {
             return [
                 'id'                    => $project->id,
@@ -120,13 +137,18 @@ class ProjectController extends Controller
             'projects' => $projects,
             'filters' => $request->only(['search', 'complexity_score', 'budget_range']),
         ]);
+
+    /**
+     * Muestra el panel del proyecto activo y el avance de hitos para el desarrollador autenticado.
+     */
     }
         public function devProjects(Request $request): Response
-    {
+    {   
+        /** @var \App\Models\User $user */
         $user = Auth::user();
 
         // Squad del usuario logueado (líder o miembro) para el fallback del equipo
-        $userSquad = \App\Models\Squad::where('leader_user_id', $user->id)->first()
+        $userSquad = Squad::where('leader_user_id', $user->id)->first()
             ?? $user->squads()->first();
 
         // Proyecto activo asignado al squad del usuario
@@ -151,7 +173,7 @@ class ProjectController extends Controller
         }
 
         // Squad asignado al proyecto (fuente de verdad para el equipo)
-        $projectSquad = \App\Models\Squad::query()
+        $projectSquad = Squad::query()
             ->whereHas('projects', function ($q) use ($project) {
                 $q->where('projects.id', $project->id);
             })
@@ -179,12 +201,14 @@ class ProjectController extends Controller
                 $team[] = $formatMember($leader, 'LÍDER TÉCNICO');
             }
             foreach ($members as $m) {
-                if ($m->id === ($leader->id ?? null)) continue;
+                if ($m->id === ($leader->id ?? null)) {
+                    continue;
+                }
                 $team[] = $formatMember($m, 'MIEMBRO');
             }
         }
 
-        // Hitos mapeados a la forma que consume ProjectMilestone.vue
+        // Ordenamos y formateamos los hitos por fecha de entrega
         $milestones = $project->milestones
             ->sortBy(function ($m) {
                 return $m->due_date ? Carbon::parse($m->due_date)->timestamp : PHP_INT_MAX;

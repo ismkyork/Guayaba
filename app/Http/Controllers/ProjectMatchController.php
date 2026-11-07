@@ -20,6 +20,7 @@ use App\Services\NegotiationService;
 use App\Http\Requests\StartNegotiationRequest;
 use Illuminate\Support\Facades\DB;
 use App\Exceptions\BusinessLogicException;
+use Inertia\Inertia;
 
 class ProjectMatchController extends Controller
 {
@@ -143,17 +144,16 @@ class ProjectMatchController extends Controller
         if ($existingMatch) {
             // Caso 1: El squad ya se postuló primero
             if ($existingMatch->status === ProjectMatch::STATUS_PENDING) {
-                return redirect()->back()->with('error', 'Este escuadrón ya envió una propuesta para este proyecto. Ve a tus notificaciones para revisarla y aceptarla.');
+                return redirect()->back()->with('error', __('messages.match.errors.proposal_already_sent_by_squad'));
             }
-
 
             // Caso 2: Ya le habías mandado invitación antes
             if ($existingMatch->status === ProjectMatch::STATUS_INVITED_BY_CLIENT) {
-                return redirect()->back()->with('error', 'Ya has enviado una invitación a este escuadrón para este proyecto.');
+                return redirect()->back()->with('error', __('messages.match.errors.invitation_already_sent'));
             }
 
             // Caso 3: Ya están trabajando o negociando
-            return redirect()->back()->with('error', 'Este escuadrón ya se encuentra vinculado a este proyecto.');
+            return redirect()->back()->with('error', __('messages.match.errors.already_linked'));
         }
 
         // Delegamos la creación del match al servicio
@@ -190,7 +190,10 @@ class ProjectMatchController extends Controller
 
         // Comparamos los puntos disponibles del squad contra el peso del proyecto
         if ($squad->available_capacity < $project->complexity_score) {
-            return redirect()->back()->with('error', "Capacidad insuficiente. Este proyecto requiere {$project->complexity_score} puntos y tu squad solo tiene {$squad->available_capacity} disponibles.");
+            return redirect()->back()->with('error', __('messages.match.errors.insufficient_capacity', [
+                'required' => $project->complexity_score,
+                'available' => $squad->available_capacity,
+            ]));
         }
 
         // Evitamos que un squad aplique dos veces al mismo proyecto
@@ -226,7 +229,7 @@ class ProjectMatchController extends Controller
             return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
         }
     }
-    
+
 
     // El Líder del Squad acepta la invitación privada del Cliente
     public function acceptInvitation(ProcessInvitationRequest $request, ProjectMatch $match)
@@ -314,9 +317,18 @@ class ProjectMatchController extends Controller
             'project.client.user',
             'squad.leader'
         ]);
+        $client = $match->project->client;
+        $isClientPro = $client && $client->isPro();
 
-        return inertia('Negotiation/Chat', [
-            'match' => $match
+        return Inertia::render('Negotiation/Chat', [
+            'match' => $match,
+            // Reglas de negocio Freemium para el frontend de la sala de negociación:
+            'membershipCapabilities' => [
+                'is_client_pro' => $isClientPro,
+                'can_use_realtime_chat' => $isClientPro, // Bloquea el input de chat si el cliente es esencial
+                'contract_access' => $isClientPro ? 'full' : 'preamble_only', // Solo encabezado vs contrato completo IA
+                'can_use_escrow' => $isClientPro, // Habilita o bloquea el paso a pasarela Escrow
+            ],
         ]);
     }
 

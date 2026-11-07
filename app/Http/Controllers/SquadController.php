@@ -11,6 +11,8 @@ use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Response;
+use Illuminate\Support\Facades\Auth;
+use App\Models\User;
 
 
 class SquadController extends Controller
@@ -80,7 +82,7 @@ class SquadController extends Controller
     // 2. Muestra el formulario de creación
     public function create()
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         // CANDADO 1 (Identidad): ¿Está verificado por Didit?
         if (!$user->kyc_verified) {
@@ -88,7 +90,7 @@ class SquadController extends Controller
         }
 
         // CANDADO 2 (Regla de negocio): ¿Ya lidera un equipo?
-        if (\App\Models\Squad::where('leader_user_id', $user->id)->exists()) {
+        if (Squad::where('leader_user_id', $user->id)->exists()) {
             return redirect()->route('squads.index')
                             ->withErrors(['error' => 'Ya eres líder de un equipo. No puedes crear otro.']);
         }
@@ -149,7 +151,8 @@ class SquadController extends Controller
         return back()->with('success', __('messages.squads.logo_updated'));
     }
 
-    private function buildSquadViewData(Squad $squad, bool $isLeader): array
+    // Construye los datos del perfil del escuadrón aplicando restricciones Freemium al portafolio.
+    private function buildSquadViewData(Squad $squad, bool $isLeader, ?User $viewer = null): array
     {
         $leader = $squad->leader()
             ->select('users.id', 'users.name', 'users.last_name', 'users.email')
@@ -172,6 +175,20 @@ class SquadController extends Controller
             ->where('status', 'pending')
             ->get();
 
+        // Regla Freemium: Si quien consulta es un Cliente con plan 'esencial',
+        // restringimos la consulta del portafolio a únicamente 1 proyecto destacado.
+        $isRestrictedClient = $viewer
+            && $viewer->role?->name === 'client'
+            && !($viewer->clientProfile && $viewer->clientProfile->isPro());
+
+        $portfolioQuery = $squad->portfolioProjects()->latest('id');
+
+        if ($isRestrictedClient) {
+            $portfolioQuery->take(1);
+        }
+
+        $portfolio = $portfolioQuery->get();
+
         return [
             'squad'              => $squad,
             'leader'             => $leader,
@@ -179,19 +196,27 @@ class SquadController extends Controller
             'isLeader'           => $isLeader,
             'pendingInvitations' => $pendingInvitations,
             'logo_url'           => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
-            'portfolio'          => [],
+            'portfolio'             => $portfolio,
+            'isPortfolioRestricted' => $isRestrictedClient,
         ];
     }
 
-    public function show(Squad $squad)
+    // Muestra el perfil público del escuadrón
+    public function show(Request $request, Squad $squad)
     {
-        $isLeader = $squad->leader_user_id === auth()->id();
+        /** @var User $user */
+        $user = $request->user();
+        $isLeader = $squad->leader_user_id === Auth::id();
+
         return Inertia::render('Developer/Squads/Show', $this->buildSquadViewData($squad, $isLeader));
     }
-
+    
+    // Muestra la vista de administración del escuadrón exclusivamente para su líder.
     public function edit(Request $request, Squad $squad)
     {
-        abort_if($squad->leader_user_id !== $request->user()->id, 403, 'Acceso denegado. Solo el líder puede administrar este equipo.');
+        /** @var User $user */
+        $user = $request->user();
+        abort_if($squad->leader_user_id !== $user->id, 403, 'Acceso denegado. Solo el líder puede administrar este equipo.');
         return Inertia::render('Developer/Squads/Show', $this->buildSquadViewData($squad, true));
     }
 }

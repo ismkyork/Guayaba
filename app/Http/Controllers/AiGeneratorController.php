@@ -10,8 +10,13 @@ class AiGeneratorController extends Controller
 {
     public function generateProjectDetails(Request $request): JsonResponse
     {
+        $user = $request->user();
+        $clientProfile = $user?->clientProfile;
+
+        
+
         // 1. Verificación de suscripción: Exclusivo para clientes con Plan Pro 
-        if (!$request->user()?->hasProPlan()) {
+        if (!$clientProfile || !$clientProfile->isPro()) {
             return response()->json([
                 'success' => false,
                 'error' => __('messages.ai.errors.pro_plan_required'),

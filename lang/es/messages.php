@@ -33,6 +33,10 @@ return [
             'internal_error' => 'Hubo un error interno al procesar el match. Intenta de nuevo.',
             'not_a_leader' => 'Solo el líder puede postular al equipo.',
             'already_applied' => 'El squad ya está postulado a este proyecto.',
+            'proposal_already_sent_by_squad' => 'Este escuadrón ya envió una propuesta para este proyecto. Ve a tus notificaciones para revisarla y aceptarla.',
+            'invitation_already_sent' => 'Ya has enviado una invitación a este escuadrón para este proyecto.',
+            'already_linked' => 'Este escuadrón ya se encuentra vinculado a este proyecto.',
+            'insufficient_capacity' => 'Capacidad insuficiente. Este proyecto requiere :required puntos y tu squad solo tiene :available disponibles.',
         ],
         'success' => [
             'accepted' => '¡Match exitoso!',
@@ -42,6 +46,50 @@ return [
             'negotiation_started' => 'Negociación iniciada. Tiene 24 hrs para aceptar.',
         ],
     ],
+    'membership' => [
+        'success' => [
+            'client_upgraded' => '¡Felicidades! Tu cuenta ha sido actualizada al Plan Pro. Ahora tienes acceso a proyectos con NDA, portafolios completos, chat directo y Escrow.',
+            'squad_upgraded' => '¡Tu Squad ahora es PRO! Disfruta de posicionamiento prioritario en el catálogo y navegación 100% libre de anuncios.',
+            'client_downgraded' => 'Tu suscripción ha vuelto al Plan Esencial.',
+            'squad_downgraded' => 'La membresía del escuadrón ha regresado al Plan Esencial.',
+        ],
+        'errors' => [
+            'incomplete_client_profile' => 'Debes completar los datos de tu perfil de cliente antes de activar el Plan Pro.',
+            'client_already_pro' => 'Tu cuenta de cliente ya cuenta con el Plan Pro activo.',
+            'client_already_essential' => 'Actualmente ya te encuentras en el Plan Esencial.',
+            'only_leader_can_upgrade' => 'Solo el líder del escuadrón puede gestionar o mejorar la membresía del equipo.',
+            'only_leader_can_downgrade' => 'Solo el líder del escuadrón puede cancelar la membresía del equipo.',
+            'squad_already_pro' => 'Tu escuadrón ya cuenta con el Plan Pro activo.',
+            'squad_already_essential' => 'Tu escuadrón ya se encuentra en el Plan Esencial.',
+            'role_not_supported' => 'Tu rol de usuario no admite planes de membresía.',
+            'chat_requires_pro' => 'La comunicación directa en tiempo real es un beneficio exclusivo del Plan Pro.',
+            'escrow_requires_pro' => 'El sistema de pagos protegidos (Escrow) requiere tener activo el Plan Pro.',
+        ],
+        'escrow' => [
+            'success' => [
+                'milestone_funded' => 'Hito financiado con éxito. Fondos asegurados en Escrow.',
+                'paypal_completed' => '¡Pago de $:amount completado! Los fondos están seguros en Escrow.',
+            ],
+            'errors' => [
+                'insufficient_funds' => 'Fondos insuficientes en la billetera.',
+                'processing_error' => 'Error al procesar el pago seguro.',
+                'order_creation_failed' => 'No se pudo generar la orden de pago con PayPal.',
+                'internal_error_after_payment' => 'El pago se procesó, pero hubo un error interno al actualizar el hito. Contacte a soporte.',
+                'payment_not_completed' => 'El pago no pudo ser procesado por PayPal.',
+                'payment_cancelled' => 'Has cancelado el proceso de pago seguro.',
+                'wallet_not_found' => 'No se encontró una billetera configurada para procesar la operación.',
+            ],
+        ],
+    ],
+    'project' => [
+        'success' => [
+            'created' => '¡Proyecto y tecnologías guardadas exitosamente en la base de datos!',
+        ],
+        'errors' => [
+            'corrupt_client_profile' => 'Tu perfil de cliente está incompleto o corrupto. Contacta a soporte.',
+        ],
+    ],
+
     'notifications' => [
         'squad_invitation' => [
             'title' => 'Invitación a Squad',

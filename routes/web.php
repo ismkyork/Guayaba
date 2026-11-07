@@ -18,6 +18,7 @@ use App\Http\Controllers\MilestoneController;
 use App\Http\Controllers\MatchChatController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\SupportTicketController;
+use App\Http\Controllers\MembershipController;
 
 Route::get('/', function () {
     return Inertia::render('Landing/Landing', [
@@ -110,7 +111,8 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     // Su dashboard principal
     Route::get('/client/dashboard', [DashboardController::class, 'clientDashboard'])->name('client.dashboard');
     Route::resource('projects', ProjectController::class)->except(['show']);
-    
+    Route::post('/api/ai/generate-project', [AiGeneratorController::class, 'generateProjectDetails'])
+        ->name('ai.generate-project');
     Route::get('/client/projects', [DashboardController::class, 'clientProjects'])->name('client.projects');
     Route::get('/client/support', [DashboardController::class, 'clientSupport'])->name('client.support');
     Route::get('/client/chat', [DashboardController::class, 'clientChat'])->name('client.chat');
@@ -132,6 +134,9 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
 // GRUPO DE RUTAS GENERALES 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/chatbot/message', [ChatbotController::class, 'sendMessage'])->name('chatbot.message');
+    Route::get('/membership', [MembershipController::class, 'index'])->name('membership.index');
+    Route::post('/membership/upgrade', [MembershipController::class, 'upgrade'])->name('membership.upgrade');
+    Route::post('/membership/downgrade', [MembershipController::class, 'downgrade'])->name('membership.downgrade');
 
     // Support Tickets
     Route::post('/support-tickets', [SupportTicketController::class, 'store'])->name('support.tickets.store');
