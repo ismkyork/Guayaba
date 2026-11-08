@@ -2,58 +2,119 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
-use Srmklive\PayPal\Services\PayPal as PayPalClient;
 use App\Models\Milestone;
-use App\Models\Wallet;
-use \Illuminate\Support\Facades\Log;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Srmklive\PayPal\Services\PayPal as PayPalClient;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class EscrowController extends Controller
 {
-    public function fundMilestone(Request $request, Milestone $milestone)
+   /**
+     * Muestra el resumen de facturación de un hito validando propiedad y Plan Pro.
+     */
+    public function checkout(Request $request, Milestone $milestone): Response|RedirectResponse
     {
-        // Asegúrate de que las relaciones de Eloquent ($user->client->wallet) estén creadas en los modelos
-        $clientWallet = auth()->user()->client->wallet;
+        /** @var User $user */
+        $user = $request->user();
+        $clientProfile = $user?->clientProfile;
 
-        // 1. Validar que el cliente tenga fondos suficientes
+        // Cargamos el proyecto asociado al hito para mostrarlo en la factura
+        $milestone->load('project');
+
+        // 1. Verificar que el proyecto pertenezca al cliente autenticado
+        abort_if($milestone->project?->client_id !== ($clientProfile->id ?? null), 403);
+
+        // 2. Regla Freemium: Si no es Pro, lo redirigimos a la vista de precios para mejorar su plan
+        if (!$clientProfile || !$clientProfile->isPro()) {
+            return redirect()->route('client.pricing')
+                ->with('error', __('messages.membership.errors.escrow_requires_pro'));
+        }
+
+        return Inertia::render('Client/Checkout', [
+            'milestone' => $milestone,
+            'project'   => $milestone->project,
+        ]);
+    }
+    public function fundMilestone(Request $request, Milestone $milestone): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $clientProfile = $user->clientProfile;
+
+        // Regla Freemium: Validar que el cliente tenga activo el Plan Pro para usar Escrow
+        if (!$clientProfile || !$clientProfile->isPro()) {
+            return response()->json([
+                'error' => __('messages.membership.errors.escrow_requires_pro'),
+            ], 403);
+        }
+
+        $clientWallet = $clientProfile->wallet ?? null;
+        $squadWallet = $milestone->project?->squad?->wallet ?? null;
+
+        if (!$clientWallet || !$squadWallet) {
+            return response()->json([
+                'error' => __('messages.escrow.errors.wallet_not_found'),
+            ], 422);
+        }
+
+        //  Validar que el cliente tenga fondos suficientes
         if ($clientWallet->balance_available < $milestone->amount) {
-            return response()->json(['error' => 'Fondos insuficientes en la billetera.'], 422);
+            return response()->json([
+                'error' => __('messages.escrow.errors.insufficient_funds'),
+            ], 422);
         }
 
         // 2. Transacción de Base de Datos (Si algo falla, se revierte todo)
-        DB::beginTransaction();
         try {
-            // A. Descontamos del balance disponible del cliente
-            $clientWallet->decrement('balance_available', $milestone->amount);
+            DB::transaction(function () use ($clientWallet, $squadWallet, $milestone) {
+                // A. Descontamos del balance disponible del cliente
+                $clientWallet->decrement('balance_available', $milestone->amount);
 
-            // B. Sumamos ese dinero al balance retenido (Escrow) del Squad
-            $squadWallet = $milestone->project->squad->wallet;
-            $squadWallet->increment('balance_held', $milestone->amount);
+                // B. Incrementamos el balance retenido (Escrow) en la billetera del Squad
+                $squadWallet->increment('balance_held', $milestone->amount);
 
-            // C. Marcamos el hito como financiado
-            $milestone->update(['status' => 'funded']);
-
-            DB::commit();
+                // C. Actualizamos el estado del hito a financiado
+                $milestone->update(['status' => 'funded']);
+            });
 
             return response()->json([
                 'success' => true,
-                'message' => 'Hito financiado con éxito. Fondos en Escrow.'
+                'message' => __('messages.escrow.success.milestone_funded'),
             ]);
 
         } catch (\Exception $e) {
-            DB::rollBack();
+            Log::error("Error en fundMilestone para el hito {$milestone->id}: {$e->getMessage()}");
+
             return response()->json([
                 'success' => false,
-                'error' => 'Error al procesar el pago seguro.',
-                'detalle' => $e->getMessage() // Útil para debugear en local
+                'error'   => __('messages.escrow.errors.processing_error'),
             ], 500);
         }
     }
+/**
+     * Genera una orden de cobro en PayPal para financiar un hito en Escrow (Exclusivo para Clientes Pro).
+     */
+    public function payWithPayPal(Request $request, Milestone $milestone): JsonResponse
+    {   
 
-    public function payWithPayPal(Request $request, Milestone $milestone)
-    {
+        /** @var User $user */
+        $user = $request->user();
+        $clientProfile = $user->clientProfile;
+
+        // Regla Freemium: Solo los clientes con Plan Pro pueden acceder a la pasarela segura Escrow
+        if (!$clientProfile || !$clientProfile->isPro()) {
+            return response()->json([
+                'error' => __('messages.membership.errors.escrow_requires_pro'),
+            ], 403);
+        }
+
+        // Inicializamos y autenticamos el cliente oficial de PayPal
         $provider = new PayPalClient;
         $provider->setApiCredentials(config('paypal'));
         $provider->getAccessToken(); // Autenticación silenciosa con PayPal
@@ -67,32 +128,33 @@ class EscrowController extends Controller
                 "cancel_url" => route('paypal.cancel', ['milestone' => $milestone->id]),
                 "user_action" => "PAY_NOW" // Muestra el botón "Pagar Ahora" directo
             ],
-            "purchase_units" => [
+            'purchase_units' => [
                 0 => [
-                    "reference_id" => "MILESTONE_" . $milestone->id,
-                    "amount" => [
-                        "currency_code" => "USD",
-                        "value" => number_format($milestone->amount, 2, '.', '')
+                    'reference_id' => 'MILESTONE_' . $milestone->id,
+                    'amount' => [
+                        'currency_code' => 'USD',
+                        'value'         => number_format((float) $milestone->amount, 2, '.', ''),
                     ],
-                    "description" => "Anticipo 50% - " . $milestone->project->title
-                ]
-            ]
+                    'description' => 'Anticipo Escrow - ' . ($milestone->project?->title ?? 'Proyecto'),
+                ],
+            ],
         ]);
 
         // Si PayPal aprueba la creación, buscamos el link de pago
-        if (isset($response['id']) && $response['id'] != null) {
-            foreach ($response['links'] as $links) {
-                if ($links['rel'] == 'approve') {
-                    // Devolvemos esta URL a Vue para que redirija al cliente
+        if (!empty($response['id']) && !empty($response['links'])) {
+            foreach ($response['links'] as $link) {
+                if ($link['rel'] === 'approve') {
                     return response()->json([
-                        'success' => true,
-                        'checkout_url' => $links['href']
+                        'success'      => true,
+                        'checkout_url' => $link['href'],
                     ]);
                 }
             }
         }
 
-        return response()->json(['error' => 'No se pudo generar la orden de pago.'], 500);
+        return response()->json([
+            'error' => __('messages.escrow.errors.order_creation_failed'),
+        ], 500);
     }
 
 // 1. EL MÉTODO DE CAPTURA (Cuando el cliente regresa feliz de PayPal)
@@ -103,7 +165,7 @@ class EscrowController extends Controller
         $provider->getAccessToken();
 
         // PayPal nos envía este token por la URL cuando el cliente regresa
-        $token = $request->get('token'); 
+        $token = $request->query('token');
 
         // ¡Le ordenamos a PayPal que capture el dinero real!
         $response = $provider->capturePaymentOrder($token);
@@ -114,57 +176,48 @@ class EscrowController extends Controller
             // Extraemos el ID de transacción real de PayPal para auditoría
             $paypalTransactionId = $response['purchase_units'][0]['payments']['captures'][0]['id'] ?? 'PAYPAL_REF_UNKNOWN';
             
-            // Iniciamos la transacción segura en nuestra BD
-            DB::beginTransaction();
             try {
-                // A. Cambiamos el estado del hito a "financiado"
-                $milestone->update(['status' => 'funded', 'transaction_id' => $paypalTransactionId]);
+                DB::transaction(function () use ($milestone, $paypalTransactionId) {
+                    // A. Marcamos el hito como financiado y registramos la referencia de auditoría
+                    $milestone->update([
+                        'status'         => 'funded',
+                        'transaction_id' => $paypalTransactionId,
+                    ]);
 
-                // B. Guardamos el dinero en el Escrow (retenido) de la billetera del Squad
-                $squadWallet = $milestone->project->squad->wallet; 
-                
-                if ($squadWallet) {
-                    $squadWallet->increment('balance_held', $milestone->amount);
-                }
+                    // B. Acreditamos los fondos en el saldo retenido (Escrow) de la billetera del Squad
+                    $squadWallet = $milestone->project?->squad?->wallet;
+                    if ($squadWallet) {
+                        $squadWallet->increment('balance_held', $milestone->amount);
+                    }
 
-                // C. Si el pago es exitoso, el proyecto arranca automáticamente.
-                if (in_array($milestone->project->status, ['matched', 'contract_signed'])) {
-                    $milestone->project->update(['status' => 'in_progress']);
-                }
-
-                DB::commit();
+                    // C. Si el proyecto estaba en espera del primer depósito, pasa automáticamente a 'in_progress'
+                    if ($milestone->project && in_array($milestone->project->status, ['matched', 'contract_signed'])) {
+                        $milestone->project->update(['status' => 'in_progress']);
+                    }
+                });
 
                 // Redirigimos al cliente a la vista de su proyecto en el Frontend (Vue)
-                // Asegúrate de que el nombre de esta ruta coincida con el que tienes en web.php
                 return redirect()->route('projects.show', $milestone->project_id)
-                    ->with('success', '¡Pago de $'. number_format($milestone->amount, 2) .' completado! Los fondos están seguros en Escrow.');
-
-                
-
+                    ->with('success', __('messages.escrow.success.paypal_completed', [
+                        'amount' => number_format((float) $milestone->amount, 2),
+                    ]));
             } catch (\Exception $e) {
-                DB::rollBack();
-                // Si la BD falla, el dinero está en PayPal pero no en Guayaba. 
-                // Aquí en el futuro puedes agregar logs para auditoría.
-                Log::critical("Fallo BD tras cobro de PayPal. Milestone: {$milestone->id}. Error: {$e->getMessage()}");
+                Log::critical("Fallo en BD tras cobro de PayPal. Milestone: {$milestone->id}. Error: {$e->getMessage()}");
 
                 return redirect()->route('projects.show', $milestone->project_id)
-                    ->with('error', 'El pago se procesó, pero hubo un error interno. Contacte a soporte.');
-                
+                    ->with('error', __('messages.escrow.errors.internal_error_after_payment'));
             }
-            
         }
-
         
         // Si el status no fue COMPLETED
-        return redirect()->route('projects.show', $milestone->project_id)
-            ->with('error', 'El pago no pudo ser procesado por PayPal.');
-       
+       return redirect()->route('client.projects')
+            ->with('error', __('messages.escrow.errors.payment_not_completed'));
     }
 
-    // 2. EL MÉTODO DE CANCELACIÓN (Si el cliente se arrepiente y cierra la ventana de PayPal)
-    public function cancelPayPalPayment(Request $request, Milestone $milestone)
+    //  EL MÉTODO DE CANCELACIÓN (Si el cliente se arrepiente y cierra la ventana de PayPal)
+    public function cancelPayPalPayment(Request $request, Milestone $milestone): RedirectResponse
     {
-        return redirect()->route('projects.show', $milestone->project_id)
-            ->with('error', 'Has cancelado el proceso de pago seguro.');
+        return redirect()->route('client.projects')
+            ->with('error', __('messages.escrow.errors.payment_cancelled'));
     }
 }

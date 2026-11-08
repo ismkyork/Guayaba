@@ -18,6 +18,7 @@ use App\Http\Controllers\MilestoneController;
 use App\Http\Controllers\MatchChatController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\SupportTicketController;
+use App\Http\Controllers\MembershipController;
 
 Route::get('/', function () {
     return Inertia::render('Landing/Landing', [
@@ -110,27 +111,18 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     // Su dashboard principal
     Route::get('/client/dashboard', [DashboardController::class, 'clientDashboard'])->name('client.dashboard');
     Route::resource('projects', ProjectController::class)->except(['show']);
-    
+    Route::post('/api/ai/generate-project', [AiGeneratorController::class, 'generateProjectDetails'])
+        ->name('ai.generate-project');
     Route::get('/client/projects', [DashboardController::class, 'clientProjects'])->name('client.projects');
     Route::get('/client/support', [DashboardController::class, 'clientSupport'])->name('client.support');
     Route::get('/client/chat', [DashboardController::class, 'clientChat'])->name('client.chat');
     Route::get('/client/projects/create', [DashboardController::class, 'clientCreateProject'])->name('client.projects.create');
     Route::get('/client/marketplace', [DashboardController::class, 'clientMarketplace'])->name('client.marketplace');
 
-    // Vista de Membresías / Upsell (Plan Pro)
-    Route::get('/client/pricing', function () {
-        return Inertia::render('Client/Pricing');
-    })->name('client.pricing');
+    
 
     // Vista de Checkout de Pago de Hitos
-    Route::get('/milestones/{milestone}/checkout', function (\App\Models\Milestone $milestone) {
-        // Cargamos el proyecto asociado al hito para mostrarlo en la factura
-        $milestone->load('project');
-        return Inertia::render('Client/Checkout', [
-            'milestone' => $milestone,
-            'project' => $milestone->project
-        ]);
-    })->name('milestones.checkout');
+    Route::get('/milestones/{milestone}/checkout', [EscrowController::class, 'checkout'])->name('milestones.checkout');
     
     // Gestión de su Perfil de Cliente
     Route::get('/client/profile', [ClientController::class, 'edit'])->name('client.profile.edit');
@@ -148,6 +140,14 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
 // GRUPO DE RUTAS GENERALES 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/chatbot/message', [ChatbotController::class, 'sendMessage'])->name('chatbot.message');
+    Route::get('/membership', [MembershipController::class, 'index'])->name('membership.index');
+    Route::post('/membership/upgrade', [MembershipController::class, 'upgrade'])->name('membership.upgrade');
+    Route::post('/membership/downgrade', [MembershipController::class, 'downgrade'])->name('membership.downgrade');
+    // Vista de Membresías / Upsell (Plan Pro)
+    Route::get('/client/pricing', [MembershipController::class, 'pricing'])->name('client.pricing');
+    Route::post('/subscription/create', [MembershipController::class, 'createPayPalSubscription'])->name('subscription.create');
+    Route::get('/subscription/paypal-success', [MembershipController::class, 'capturePayPalSubscription'])->name('subscription.paypal.success');
+    Route::get('/subscription/paypal-cancel', [MembershipController::class, 'cancelPayPalSubscription'])->name('subscription.paypal.cancel');
 
     // Support Tickets
     Route::post('/support-tickets', [SupportTicketController::class, 'store'])->name('support.tickets.store');

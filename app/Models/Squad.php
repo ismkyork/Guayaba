@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Builder;
 
 class Squad extends Model
 {
@@ -18,11 +19,12 @@ class Squad extends Model
     protected $fillable = [
         'leader_user_id',
         'plan_type',
+        'stripe_customer_id',
+        'paypal_subscription_id',
         'squad_name',
         'max_capacity',
         'specialty',
         'reputation_score',
-        'paypal_subscription_id',
         'logo_path',
         'description'
     ];
@@ -103,5 +105,35 @@ class Squad extends Model
                 $query->whereIn('status', ['open', 'matched', 'in_progress']);
             })
             ->exists();
+    }
+
+    public const PLAN_ESENCIAL = 'esencial';
+    public const PLAN_PRO = 'pro';
+
+    // Verifica si el escuadrón cuenta con el Plan Pro activo.
+    
+    public function isPro(): bool
+    {
+        return $this->plan_type === self::PLAN_PRO;
+    }
+    // Scope de consulta para posicionar primero a los Squads Pro en el catálogo
+    public function scopePrioritizePro(Builder $query): Builder
+    {
+        return $query->orderByRaw("CASE WHEN plan_type = ? THEN 0 ELSE 1 END", [self::PLAN_PRO])
+                     ->orderByDesc('reputation_score');
+    }
+
+    // Devuelve las capacidades y experiencia de navegación del Squad según su plan.
+     
+    public function getPlanCapabilities(): array
+    {
+        $isPro = $this->isPro();
+
+        return [
+            'plan_type' => $this->plan_type ?? self::PLAN_ESENCIAL,
+            'is_pro' => $isPro,
+            'show_ads' => !$isPro, // true en esencial (con anuncios), false en pro (100% libre de anuncios)
+            'featured_visibility' => $isPro, // Posicionamiento prioritario en marketplace
+        ];
     }
 }
