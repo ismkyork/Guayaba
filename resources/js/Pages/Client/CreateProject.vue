@@ -1,5 +1,5 @@
 <script setup>
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 import axios from 'axios';
 
@@ -7,6 +7,8 @@ import axios from 'axios';
 const clientIdea = ref('');
 const isGenerating = ref(false);
 const aiError = ref(null);
+const aiTier = ref(null);
+const upgradeNotice = ref(null);
 
 // 2. Formulario de Inertia
 const form = useForm({
@@ -20,7 +22,7 @@ const form = useForm({
 });
 
 // Propiedad computada para mostrar el formulario solo si hay datos
-const isPopulated = computed(() => form.detailed_requirements.length > 0);
+const isPopulated = computed(() => form.detailed_requirements.length > 0 || form.general_objective.length > 0);
 
 // 3. Función para solicitar los datos a Gemini
 const generateWithAI = async () => {
@@ -31,6 +33,7 @@ const generateWithAI = async () => {
 
     isGenerating.value = true;
     aiError.value = null;
+    upgradeNotice.value = null;
 
     try {
         // ✨ CORRECCIÓN: Cambiamos 'client_idea' por 'idea' para que coincida con el backend
@@ -39,6 +42,8 @@ const generateWithAI = async () => {
         });
 
         if (response.data.success) {
+            aiTier.value = response.data.ai_tier;
+            upgradeNotice.value = response.data.upgrade_notice || null;
             // ✨ CORRECCIÓN: Mapeamos exactamente las claves del JSON que devuelve el backend
             form.title = response.data.title;
             form.detailed_requirements = response.data.markdown;
@@ -46,7 +51,7 @@ const generateWithAI = async () => {
             form.budget_range = response.data.budget_range;
             form.suggested_skills = response.data.suggested_skills;
             // El objetivo general es exactamente lo que el cliente redactó
-            form.general_objective = clientIdea.value;
+            form.general_objective = response.data.general_objective || clientIdea.value;
         }
     } catch (error) {
         aiError.value = error.response?.data?.error || 'Ocurrió un error al conectar con la IA.';
@@ -110,6 +115,19 @@ const submitProject = (status = 'open') => {
 
                 <form @submit.prevent="submitProject('open')" v-if="isPopulated && !isGenerating" class="pt-6 border-t-2 border-slate-100 space-y-6">
                     
+                    <div 
+                        v-if="upgradeNotice" 
+                        class="bg-gradient-to-r from-amber-50 to-indigo-50 border-l-4 border-indigo-600 p-4 rounded-r-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                    >
+                        <div class="text-xs text-slate-700 leading-relaxed">
+                            <span class="font-black text-indigo-700 uppercase block mb-0.5">✨ IA Básica (Modo Confidencial)</span>
+                            {{ upgradeNotice }}
+                        </div>
+                        <Link :href="route('client.pricing')" class="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider px-4 py-2 rounded transition-colors">
+                            Mejorar a Pro
+                        </Link>
+                    </div>
+
                     <div class="w-full">
                         <label class="guayaba-label flex justify-between">
                             Título del Proyecto
@@ -140,7 +158,12 @@ const submitProject = (status = 'open') => {
                     <div class="w-full">
                         <label class="guayaba-label flex justify-between">
                             Requerimientos (Markdown)
-                            <span class="text-[10px] text-indigo-500 font-bold bg-indigo-50 px-2 py-0.5">✨ Generado por IA</span>
+                            <span 
+                                class="text-[10px] font-bold px-2 py-0.5"
+                                :class="aiTier === 'advanced' ? 'text-emerald-600 bg-emerald-50' : 'text-indigo-500 bg-indigo-50'"
+                            >
+                                {{ aiTier === 'advanced' ? '✨ IA Avanzada (Plan Pro)' : '✨ IA Básica (Plan Esencial)' }}
+                            </span>
                         </label>
                         <textarea v-model="form.detailed_requirements" class="guayaba-input min-h-[300px] font-mono text-sm leading-relaxed"></textarea>
                         <span v-if="form.errors.detailed_requirements" class="text-red-500 text-xs">{{ form.errors.detailed_requirements }}</span>
@@ -152,6 +175,7 @@ const submitProject = (status = 'open') => {
                             <option value="draft">Borrador</option>
                             <option value="open">Abierto (Listo para desarrollo)</option>
                         </select>
+                        <span v-if="form.errors.status" class="text-red-500 text-xs">{{ form.errors.status }}</span>
                     </div>
 
                     <div class="pt-8 flex flex-col sm:flex-row gap-4">

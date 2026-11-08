@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Illuminate\Database\Eloquent\Builder;
 
 
 class ProjectController extends Controller
@@ -109,7 +110,7 @@ class ProjectController extends Controller
             ", [$filterMax, $filterMin]);
         }
 
-        $projects = $query->latest()->paginate(6)->withQueryString();
+        $projects = $query->prioritizeProClients()->latest()->paginate(6)->withQueryString();
 
         // Transformamos la colección al formato esperado por la vista del Marketplace
         $formattedProjects = $projects->getCollection()->map(function ($project) {
@@ -137,6 +138,7 @@ class ProjectController extends Controller
             'projects' => $projects,
             'filters' => $request->only(['search', 'complexity_score', 'budget_range']),
         ]);
+
 
     /**
      * Muestra el panel del proyecto activo y el avance de hitos para el desarrollador autenticado.
@@ -254,6 +256,37 @@ class ProjectController extends Controller
 
         return Inertia::render('Developer/Projects', [
             'activeProject' => $activeProject,
+        ]);
+    }
+    /**
+     * Muestra el detalle de un proyecto específico o redirige al listado según el rol del usuario.
+     */
+    public function show(Request $request, Project$project): Response|RedirectResponse
+    {
+        $user =$request->user();
+
+        // Si quien entra es el cliente dueño del proyecto, lo llevamos a su panel de proyectos
+        if ($user->role?->name === 'client') {
+            return redirect()->route('client.projects');
+        }
+
+        $project->load(['client.user', 'skills', 'milestones']);$isClientPro = $project->client &&$project->client->isPro();
+
+        return Inertia::render('Developer/ProjectDetail', [
+            'project' => [
+                'id'                    => $project->id,
+                'title'                 => $project->title,
+                'general_objective'     => $project->general_objective,
+                // Regla Freemium: Solo mostramos el despliegue técnico completo si el cliente es Pro
+                'detailed_requirements' => $isClientPro
+                    ? $project->detailed_requirements
+                    : 'Detalle técnico protegido. El cliente se encuentra en el Plan Esencial.',
+                'budget_range'          => $project->budget_range,
+                'complexity_score'      => $project->complexity_score,
+                'status'                => $project->status,
+                'skills'                => $project->skills,
+                'milestones'            => $project->milestones,
+            ],
         ]);
     }
 }

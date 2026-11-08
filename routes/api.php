@@ -61,11 +61,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/projects/{project}/splits/accept', [ProjectSplitController::class, 'acceptSplit']);
 });
 
-Route::post('/ai/generate-project', [AiGeneratorController::class, 'generateProjectDetails']);
-Route::post('/projects', [ProjectController::class, 'store']);
+// En routes/api.php:
 Route::post('/didit/webhook', [DiditController::class, 'webhook']);
-Route::post('/milestones/{milestone}/fund', [EscrowController::class, 'fundMilestone']);
-Route::post('/milestones/{milestone}/pay/paypal', [EscrowController::class, 'payWithPayPal']);
-Route::get('/milestones/{milestone}/paypal/success', [EscrowController::class, 'capturePayPalPayment'])->name('paypal.success');
-Route::get('/milestones/{milestone}/paypal/cancel', [EscrowController::class, 'cancelPayPalPayment'])->name('paypal.cancel');
 Route::post('/webhooks/paypal', [WebhookController::class, 'handlePayPal']);
+
+// Comentadas porque ya están protegidas con sesión web en routes/web.php:
+// Route::post('/ai/generate-project', [AiGeneratorController::class, 'generateProjectDetails']);
+// Route::post('/projects', [ProjectController::class, 'store']);
+// Route::post('/milestones/{milestone}/fund', [EscrowController::class, 'fundMilestone']);
+// Route::post('/milestones/{milestone}/pay/paypal', [EscrowController::class, 'payWithPayPal']);
+// Route::get('/milestones/{milestone}/paypal/success', [EscrowController::class, 'capturePayPalPayment'])->name('paypal.success');
+// Route::get('/milestones/{milestone}/paypal/cancel', [EscrowController::class, 'cancelPayPalPayment'])->name('paypal.cancel');

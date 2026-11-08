@@ -18,6 +18,9 @@ return [
             'connection_failed' => 'Falló la conexión con el servicio de Inteligencia Artificial.',
             'invalid_json' => 'La IA no generó un formato de respuesta válido.',
         ],
+        'notices' => [
+            'basic_tier_limit' => 'Estás usando el Asistente IA Básico. Mejora al Plan Pro para desbloquear el desglose de Características Core, Stack Tecnológico y publicación técnica completa.',
+        ],
     ],
     'admin' => [
         'errors' => [

@@ -19,7 +19,7 @@ class StoreProjectRequest extends FormRequest
             'detailed_requirements' => 'nullable|string', 
             'complexity_score' => 'nullable|integer|min:1|max:100',
             'budget_range' => 'nullable|string|max:100',
-            'status' => 'nullable|in:open,matched,in_progress,completed',
+            'status' => 'nullable|in:draft,open,matched,in_progress,completed',
             'suggested_skills' => 'nullable|array',
             'suggested_skills.*' => 'string'
         ];

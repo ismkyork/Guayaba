@@ -13,15 +13,16 @@ class AiGeneratorController extends Controller
         $user = $request->user();
         $clientProfile = $user?->clientProfile;
 
-        
-
-        // 1. Verificación de suscripción: Exclusivo para clientes con Plan Pro 
-        if (!$clientProfile || !$clientProfile->isPro()) {
+        // 1. Verificamos que el usuario autenticado tenga un perfil de cliente válido
+        if (!$clientProfile) {
             return response()->json([
                 'success' => false,
-                'error' => __('messages.ai.errors.pro_plan_required'),
+                'error'   => __('messages.project.errors.corrupt_client_profile'),
             ], 403);
         }
+
+        // Determinamos si el cliente tiene acceso a la IA Avanzada (Plan Pro) o IA Básica (Plan Esencial)
+        $isPro =$clientProfile->isPro();
 
         // 2. Validación estricta: exigimos que envíen la idea y que tenga al menos 10 caracteres
         $validated =$request->validate([
@@ -32,26 +33,25 @@ class AiGeneratorController extends Controller
         $geminiKey = config('services.gemini.key', env('GEMINI_API_KEY')); // Configuración segura
 
 
-        // 3. Petición a Google Gemini usando un método privado para el prompt
+        // 3. Petición a Google Gemini construyendo el prompt según el nivel del plan (Básico o Pro)
         $response = Http::withoutVerifying()
             ->withHeaders([
                 'x-goog-api-key' => $geminiKey,
-                'Content-Type' => 'application/json'
+                'Content-Type'   => 'application/json',
             ])
             ->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', [
                 'contents' => [
-                    ['parts' => [['text' => $this->buildArchitectPrompt($idea)]]]
+                    ['parts' => [['text' => $this->buildArchitectPrompt($idea,$isPro)]]],
                 ],
-                // Configuración nativa de Gemini para forzar JSON puro
                 'generationConfig' => [
-                    'responseMimeType' => 'application/json'
-                ]
+                    'responseMimeType' => 'application/json',
+                ],
             ]);
 
         if ($response->failed()) {
             return response()->json([
-                'error' => __('messages.ai.errors.connection_failed'),
-                'detalle' => $response->json()
+                'error'   => __('messages.ai.errors.connection_failed'),
+                'detalle' => $response->json(),
             ], 500);
         }
 
@@ -72,31 +72,62 @@ class AiGeneratorController extends Controller
         // 7. Se lo enviamos separadito y limpio lau vista 
         return response()->json([
             'success' => true,
+            'ai_tier' => $isPro ? 'advanced' : 'basic',
             'title' => $aiData['title'] ?? 'Proyecto sin título',
+            'general_objective' => $aiData['general_objective'] ?? $idea,
             'complexity' => $aiData['complexity'] ?? 0,
             'budget_range' => $aiData['budget_range'] ?? 'No definido',
             'suggested_skills' => $aiData['suggested_skills'] ?? [], 
-            'markdown' => $aiData['markdown'] ?? ''
+            'markdown' => $aiData['markdown'] ?? '',
+            'upgrade_notice'   => $isPro ? null : __('messages.ai.notices.basic_tier_limit'),
         ]);
     }
     /**
-     * Centraliza el prompt del Arquitecto para mantener el controlador limpio.
+     * Construye el prompt del Arquitecto de Software ajustando la profundidad técnica según el plan (Esencial vs Pro).
      */
-    private function buildArchitectPrompt(string $idea): string
+    private function buildArchitectPrompt(string $idea, bool$isPro): string
     {
+        // Si es Plan Pro, genera el documento arquitectónico completo.
+        // Si es Plan Esencial (Básico), redacta únicamente el resumen general protegiendo la confidencialidad.
+        $markdownInstructions =$isPro
+            ? <<<MD_PRO
+        Debes redactar la propuesta técnica detallada (IA Avanzada - Plan Pro) utilizando EXACTAMENTE este formato (usa \\n para los saltos de línea dentro del JSON):
+
+        ## Resumen del Proyecto
+        (Un párrafo profesional y persuasivo que describa la visión y el valor del producto)
+
+        ## Características Core
+        (Lista 4-5 funcionalidades principales en viñetas)
+
+        ## Estimación de Presupuesto
+        (Una breve justificación explicando el 'budget_range' sugerido)
+
+        ## Stack Tecnológico Estratégico
+        * **Frontend:** (Sugerencia y por qué brevemente)
+        * **Backend:** (Sugerencia y por qué brevemente)
+        * **Base de Datos:** (Sugerencia y por qué brevemente)
+        MD_PRO
+            : <<<MD_BASIC
+        El cliente se encuentra en el Plan Básico (Publicación genérica confidencial). Debes redactar únicamente una descripción general profesional lista para ser publicada, utilizando EXACTAMENTE este formato (usa \\n para los saltos de línea dentro del JSON):
+
+        ## Resumen General del Proyecto
+        (Dos párrafos profesionales y claros que estructuren y mejoren la redacción de la idea del cliente de forma atractiva para los equipos de desarrollo, manteniendo protegidos los detalles críticos de arquitectura interna)
+        MD_BASIC;
+
         return <<<PROMPT
         Actúa como un Arquitecto de Software Senior y Evaluador de Proyectos. 
         Analiza la siguiente idea de proyecto.
 
-        REGLA ESTRICTA: NO saludes, NO te despidas, NO incluyas introducciones. 
+        REGLA ESTRICTA: NO saludes, NO te despidas, NO incluyas introducciones ni notas comerciales. 
         Devuelve ÚNICAMENTE un objeto JSON válido con la siguiente estructura exacta (no agregues texto fuera del JSON, ni siquiera bloques de código markdown como ```json):
 
         {
             "title": "Un título corto, profesional y atractivo (máximo 6 palabras)",
+            "general_objective": "Un resumen ejecutivo profesional en 1 o 2 oraciones (máximo 250 caracteres) que mejore la idea del cliente",
             "complexity": [número entero calculado],
             "budget_range": "[Monto o rango sugerido en USD]",
             "suggested_skills": ["Tecnologia1", "Tecnologia2", "Tecnologia3"],
-            "markdown": "[Aquí irá el reporte técnico en formato Markdown]"
+            "markdown": "[Aquí irá el reporte en formato Markdown]"
         }
 
         REGLAS PARA EL CAMPO 'suggested_skills':
@@ -114,21 +145,7 @@ class AiGeneratorController extends Controller
         - Devuelve únicamente el número como string (ej: "3500") o un rango ajustado (ej: "3000-4000"). No uses símbolos de dólar.
 
         REGLAS PARA EL CAMPO 'markdown':
-        Debes redactar la propuesta técnica detallada utilizando EXACTAMENTE este formato (recuerda usar \n para los saltos de línea dentro del valor del JSON):
-
-        ## Resumen del Proyecto
-        (Un párrafo profesional y persuasivo que describa la visión y el valor del producto)
-
-        ## Características Core
-        (Lista 4-5 funcionalidades principales en viñetas)
-
-        ## Estimación de Presupuesto
-        (Una breve justificación explicando el 'budget_range' sugerido)
-
-        ## Stack Tecnológico Estratégico
-        * **Frontend:** (Sugerencia y por qué brevemente)
-        * **Backend:** (Sugerencia y por qué brevemente)
-        * **Base de Datos:** (Sugerencia y por qué brevemente)
+        {$markdownInstructions}
 
         Idea del cliente: {$idea}
         PROMPT;

@@ -5,6 +5,7 @@ use App\Models\Milestone;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Project extends Model
@@ -54,5 +55,14 @@ class Project extends Model
         return $this->hasMany(Milestone::class);
     }
 
-   
+    // Regla Freemium: Destacamos primero en el Marketplace los proyectos publicados por Clientes Pro
+    public function scopePrioritizeProClients(Builder $query): Builder
+    {
+        return $query->orderByDesc(
+            Client::select('plan_type')
+                ->whereColumn('clients.id', 'projects.client_id')
+                ->limit(1)
+        );
+    }
+
 }

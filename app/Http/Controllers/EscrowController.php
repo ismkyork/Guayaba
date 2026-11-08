@@ -10,9 +10,37 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Srmklive\PayPal\Services\PayPal as PayPalClient;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class EscrowController extends Controller
 {
+   /**
+     * Muestra el resumen de facturación de un hito validando propiedad y Plan Pro.
+     */
+    public function checkout(Request $request, Milestone $milestone): Response|RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $clientProfile = $user?->clientProfile;
+
+        // Cargamos el proyecto asociado al hito para mostrarlo en la factura
+        $milestone->load('project');
+
+        // 1. Verificar que el proyecto pertenezca al cliente autenticado
+        abort_if($milestone->project?->client_id !== ($clientProfile->id ?? null), 403);
+
+        // 2. Regla Freemium: Si no es Pro, lo redirigimos a la vista de precios para mejorar su plan
+        if (!$clientProfile || !$clientProfile->isPro()) {
+            return redirect()->route('client.pricing')
+                ->with('error', __('messages.membership.errors.escrow_requires_pro'));
+        }
+
+        return Inertia::render('Client/Checkout', [
+            'milestone' => $milestone,
+            'project'   => $milestone->project,
+        ]);
+    }
     public function fundMilestone(Request $request, Milestone $milestone): JsonResponse
     {
         /** @var User $user */
@@ -182,14 +210,14 @@ class EscrowController extends Controller
         }
         
         // Si el status no fue COMPLETED
-       return redirect()->route('projects.show', $milestone->project_id)
+       return redirect()->route('client.projects')
             ->with('error', __('messages.escrow.errors.payment_not_completed'));
     }
 
     //  EL MÉTODO DE CANCELACIÓN (Si el cliente se arrepiente y cierra la ventana de PayPal)
     public function cancelPayPalPayment(Request $request, Milestone $milestone): RedirectResponse
     {
-        return redirect()->route('projects.show', $milestone->project_id)
+        return redirect()->route('client.projects')
             ->with('error', __('messages.escrow.errors.payment_cancelled'));
     }
 }
