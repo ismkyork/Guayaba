@@ -14,7 +14,8 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Srmklive\PayPal\Services\PayPal as PayPalClient;
-
+use Illuminate\Support\Facades\Notification;
+use App\Notifications\AdminProSubscriptionNotification;
 
 class MembershipController extends Controller
 {
@@ -146,7 +147,7 @@ class MembershipController extends Controller
     /**
      * Captura el pago de PayPal de la membresía y actualiza el registro a 'pro' en la base de datos.
      */
-    public function capturePayPalSubscription(Request $request): RedirectResponse
+    public function capturePaypalSubscription(Request $request): RedirectResponse
     {
         $provider = new PayPalClient;
         $provider->setApiCredentials(config('paypal'));
@@ -172,6 +173,12 @@ class MembershipController extends Controller
                         ]);
                     });
 
+                    // Notificamos a los administradores sobre la nueva suscripción Pro del cliente
+                    Notification::send(
+                        User::admins()->get(),
+                        new AdminProSubscriptionNotification($user->name . ' ' . $user->last_name, 'client', $paypalReference, $user->id)
+                    );
+
                     return redirect()->route('client.dashboard')
                         ->with('success', __('messages.membership.success.client_upgraded'));
                 }
@@ -185,6 +192,12 @@ class MembershipController extends Controller
                                 'paypal_subscription_id' => $paypalReference,
                             ]);
                         });
+
+                        // Notificamos a los administradores sobre la nueva suscripción Pro del escuadrón
+                        Notification::send(
+                            User::admins()->get(),
+                            new AdminProSubscriptionNotification($squad->squad_name, 'squad', $paypalReference, $squad->id)
+                        );
 
                         return redirect()->route('dev.dashboard')
                             ->with('success', __('messages.membership.success.squad_upgraded'));
@@ -282,6 +295,12 @@ class MembershipController extends Controller
             ]);
         });
 
+        // Notificamos a los administradores sobre la nueva suscripción Pro del cliente
+        Notification::send(
+            User::admins()->get(),
+            new AdminProSubscriptionNotification($user->name . ' ' . $user->last_name, 'client', $reference, $user->id)
+        );
+
         return back()->with('success', __('messages.membership.success.client_upgraded'));
     }
     /**
@@ -309,6 +328,11 @@ class MembershipController extends Controller
                 'stripe_customer_id' => $provider === 'stripe' ? $reference : $squad->stripe_customer_id,
             ]);
         });
+        // Notificamos a los administradores sobre la nueva suscripción Pro del escuadrón
+        Notification::send(
+            User::admins()->get(),
+            new AdminProSubscriptionNotification($squad->squad_name, 'squad', $reference, $squad->id)
+        );
 
         return back()->with('success', __('messages.membership.success.squad_upgraded'));
     }

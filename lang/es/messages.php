@@ -68,20 +68,20 @@ return [
             'chat_requires_pro' => 'La comunicación directa en tiempo real es un beneficio exclusivo del Plan Pro.',
             'escrow_requires_pro' => 'El sistema de pagos protegidos (Escrow) requiere tener activo el Plan Pro.',
         ],
-        'escrow' => [
-            'success' => [
-                'milestone_funded' => 'Hito financiado con éxito. Fondos asegurados en Escrow.',
-                'paypal_completed' => '¡Pago de $:amount completado! Los fondos están seguros en Escrow.',
-            ],
-            'errors' => [
-                'insufficient_funds' => 'Fondos insuficientes en la billetera.',
-                'processing_error' => 'Error al procesar el pago seguro.',
-                'order_creation_failed' => 'No se pudo generar la orden de pago con PayPal.',
-                'internal_error_after_payment' => 'El pago se procesó, pero hubo un error interno al actualizar el hito. Contacte a soporte.',
-                'payment_not_completed' => 'El pago no pudo ser procesado por PayPal.',
-                'payment_cancelled' => 'Has cancelado el proceso de pago seguro.',
-                'wallet_not_found' => 'No se encontró una billetera configurada para procesar la operación.',
-            ],
+    ],
+    'escrow' => [
+        'success' => [
+            'milestone_funded' => 'El hito ha sido financiado en custodia exitosamente.',
+            'paypal_completed' => '¡Pago procesado con éxito! Se han depositado $:amount USD en garantía para tu hito.',
+        ],
+        'errors' => [
+            'wallet_not_found' => 'No se encontraron las billeteras asociadas para procesar la transacción.',
+            'insufficient_funds'=> 'Fondos insuficientes en tu billetera disponible.',
+            'processing_error' => 'Ocurrió un error al procesar los fondos en garantía.',
+            'order_creation_failed' => 'No se pudo generar la orden de pago con PayPal.',
+            'internal_error_after_payment' => 'El pago fue recibido, pero ocurrió un error al actualizar el registro. Contacta a soporte.',
+            'payment_not_completed' => 'El pago en PayPal no pudo ser completado.',
+            'payment_cancelled' => 'Has cancelado el proceso de pago en PayPal.',
         ],
     ],
     'project' => [
@@ -94,6 +94,23 @@ return [
     ],
 
     'notifications' => [
+        'admin_pro_subscription' => [
+            'title'   => 'Nueva Suscripción Plan Pro',
+            'message' => ':entity ha actualizado su membresía al Plan Pro (Ref: :reference).',
+        ],
+        'admin_milestone_funded' => [
+            'title'   => 'Fondos Depositados en Proyecto: :project',
+            'message' => 'Se han retenido $:amount USD en garantía para el hito ":milestone" del proyecto ":project".',
+        ],
+        'admin_support_ticket' => [
+            'title'   => 'Nuevo Ticket de Soporte',
+            'message' => 'Se ha registrado el ticket #:ticket_id con el asunto ":subject".',
+        ],
+        'admin_support_ticket_pro' => [
+            'title'   => 'Ticket Prioritario (Plan Pro)',
+            'message' => 'Atención prioritaria 24/7 requerida en el ticket #:ticket_id: ":subject".',
+        ],
+        'all_read' => 'Todas las notificaciones han sido marcadas como leídas.',
         'squad_invitation' => [
             'title' => 'Invitación a Squad',
             'message' => ':inviter te ha invitado a unirte al squad ":squad".',

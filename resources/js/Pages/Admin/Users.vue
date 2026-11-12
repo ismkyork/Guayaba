@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { Head, useForm, router, usePage } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
@@ -10,9 +10,25 @@ import UserModal from '@/Components/Dashboards/UserModal.vue';
 
 defineOptions({ layout: DashboardLayout });
 
+// Capturamos el ID que viene en ?highlight=ID desde la notificación
+const highlightedId = ref(null);
 const page = usePage();
 const currentUser = page.props.auth.user;
 const props = defineProps({ users: Array });
+
+onMounted(() => {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('highlight');
+    if (id) {
+        highlightedId.value = Number(id);
+        setTimeout(() => {
+            const row = document.getElementById(`row-${id}`);
+            if (row) {
+                row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }, 200);
+    }
+});
 
 // Helpers
 const roleMap = {
@@ -101,7 +117,11 @@ const deleteUser = (user) => {
         empty-message="No hay usuarios registrados"
     >
         <template #row="{ row: user }">
-            <tr class="border-b-2 border-slate-200 hover:bg-rose-50/30 transition-all duration-300 hover:shadow-[0_2px_8px_-4px_rgba(232,93,117,0.2)]">
+            <tr
+                :id="`row-${user.id}`"
+                :class="highlightedId === user.id 
+                    ? 'bg-amber-100/80 ring-2 ring-amber-400 transition-all duration-1000' 
+                    : 'border-b-2 border-slate-200 hover:bg-rose-50/30 transition-all duration-300 hover:shadow-[0_2px_8px_-4px_rgba(232,93,117,0.2)]'">
                 <td class="py-4 px-5 text-slate-500 font-mono text-sm">#{{ user.id }}</td>
                 <td class="py-4 px-5 text-slate-900 font-black">{{ user.name }} {{ user.last_name }}</td>
                 <td class="py-4 px-5 text-slate-600">{{ user.email }}</td>

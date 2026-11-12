@@ -120,7 +120,7 @@ const submitProject = (status = 'open') => {
                         class="bg-gradient-to-r from-amber-50 to-indigo-50 border-l-4 border-indigo-600 p-4 rounded-r-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
                     >
                         <div class="text-xs text-slate-700 leading-relaxed">
-                            <span class="font-black text-indigo-700 uppercase block mb-0.5">✨ IA Básica (Modo Confidencial)</span>
+                            <span class="font-black text-indigo-700 uppercase block mb-0.5">✨ IA Básica </span>
                             {{ upgradeNotice }}
                         </div>
                         <Link :href="route('client.pricing')" class="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider px-4 py-2 rounded transition-colors">

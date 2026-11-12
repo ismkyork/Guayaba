@@ -15,7 +15,8 @@ class Milestone extends Model
         'title', 
         'description', 
         'amount', 
-        'status', 
+        'status',
+        'transaction_id', 
         'due_date'
     ];
 

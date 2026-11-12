@@ -2,14 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Inertia\Response;
 
 
 class NotificationController extends Controller
 {
     // Muestra la lista real de notificaciones desde la DB
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $user = $request->user();
 
@@ -24,16 +26,16 @@ class NotificationController extends Controller
     }
 
     // Marca todas las notificaciones como leídas en la BDD
-    public function markAllRead(Request $request)
+    public function markAllRead(Request $request): RedirectResponse
     {
         $request->user()->unreadNotifications->markAsRead();
         
         return back()->with('success', __('messages.notifications.all_read'));
     }
 
-    public function markAsRead($id)
+    public function markAsRead(Request $request, string $id): RedirectResponse
     {
-        $notification = auth()->user()->notifications()->findOrFail($id);
+        $notification = $request->user()->notifications()->findOrFail($id);
         $notification->markAsRead();
 
         return back();
