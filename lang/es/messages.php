@@ -55,6 +55,8 @@ return [
             'squad_upgraded' => '¡Tu Squad ahora es PRO! Disfruta de posicionamiento prioritario en el catálogo y navegación 100% libre de anuncios.',
             'client_downgraded' => 'Tu suscripción ha vuelto al Plan Esencial.',
             'squad_downgraded' => 'La membresía del escuadrón ha regresado al Plan Esencial.',
+            'client_restored'   => '¡Tu Plan Pro ha sido reactivado sin costo adicional! Tienes cobertura vigente hasta el :date.',
+            'squad_restored'    => '¡El Plan Pro de tu escuadrón ha sido reactivado sin costo hasta el :date!',
         ],
         'errors' => [
             'incomplete_client_profile' => 'Debes completar los datos de tu perfil de cliente antes de activar el Plan Pro.',

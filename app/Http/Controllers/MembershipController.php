@@ -65,10 +65,14 @@ class MembershipController extends Controller
         // Determinamos el plan actual según si quien consulta es cliente, squad o visitante público
         $currentPlan = $client?->plan_type ?? $squad?->plan_type ?? Client::PLAN_ESENCIAL;
         $isPro = ($client && $client->isPro()) || ($squad && $squad->isPro());
+        $proEndsAt = $client?->pro_ends_at ?? $squad?->pro_ends_at;
+        $canRestoreFree = ($client && $client->hasActiveBillingCycle()) || ($squad && $squad->hasActiveBillingCycle());
 
         return Inertia::render('Client/Pricing', [
             'currentPlan'  => $currentPlan,
             'isPro'        => $isPro,
+            'canRestoreFree' => $canRestoreFree,
+            'proEndsAt'      => $proEndsAt ? $proEndsAt->format('d/m/Y') : null,
             'capabilities' => $client ? $client->getPlanCapabilities() : ($squad ? $squad->getPlanCapabilities() : []),
         ]);
     }
@@ -91,6 +95,20 @@ class MembershipController extends Controller
             if ($client->isPro()) {
                 return response()->json(['error' => __('messages.membership.errors.client_already_pro')], 422);
             }
+
+            // REGLA FINANCIERA: Si ya pagó este mes y aún no vence su fecha de corte, reactivamos sin cobrar doble
+            if ($client->hasActiveBillingCycle()) {
+                $client->update(['plan_type' => Client::PLAN_PRO]);
+                session()->flash('success', __('messages.membership.success.client_restored', [
+                    'date' => $client->pro_ends_at->format('d/m/Y'),
+                ]));
+
+                return response()->json([
+                    'success'      => true,
+                    'restored'     => true,
+                    'checkout_url' => route('client.dashboard'),
+                ]);
+            }
         } elseif ($roleName === 'squad_member') {
             $squad = Squad::where('leader_user_id', $user->id)->first();
             if (!$squad) {
@@ -98,6 +116,20 @@ class MembershipController extends Controller
             }
             if ($squad->isPro()) {
                 return response()->json(['error' => __('messages.membership.errors.squad_already_pro')], 422);
+            }
+
+            // REGLA FINANCIERA: Si el Squad ya pagó este mes y sigue vigente, reactivamos sin cobrar doble
+            if ($squad->hasActiveBillingCycle()) {
+                $squad->update(['plan_type' => Squad::PLAN_PRO]);
+                session()->flash('success', __('messages.membership.success.squad_restored', [
+                    'date' => $squad->pro_ends_at->format('d/m/Y'),
+                ]));
+
+                return response()->json([
+                    'success'      => true,
+                    'restored'     => true,
+                    'checkout_url' => route('dev.dashboard'),
+                ]);
             }
         } else {
             return response()->json(['error' => __('messages.membership.errors.role_not_supported')], 403);
@@ -132,6 +164,7 @@ class MembershipController extends Controller
                 if ($link['rel'] === 'approve') {
                     return response()->json([
                         'success'      => true,
+                        'restored'     => false,
                         'checkout_url' => $link['href'],
                     ]);
                 }
@@ -170,6 +203,7 @@ class MembershipController extends Controller
                         $user->clientProfile->update([
                             'plan_type'              => Client::PLAN_PRO,
                             'paypal_subscription_id' => $paypalReference,
+                            'pro_ends_at'            => now()->addMonth(),
                         ]);
                     });
 
@@ -190,6 +224,7 @@ class MembershipController extends Controller
                             $squad->update([
                                 'plan_type'              => Squad::PLAN_PRO,
                                 'paypal_subscription_id' => $paypalReference,
+                                'pro_ends_at'            => now()->addMonth(),
                             ]);
                         });
 
@@ -292,6 +327,7 @@ class MembershipController extends Controller
                 'plan_type' => Client::PLAN_PRO,
                 'paypal_subscription_id' => $provider === 'paypal' ? $reference : $client->paypal_subscription_id,
                 'stripe_customer_id' => $provider === 'stripe' ? $reference : $client->stripe_customer_id,
+                'pro_ends_at' => $client->hasActiveBillingCycle() ? $client->pro_ends_at : now()->addMonth(),
             ]);
         });
 
@@ -326,6 +362,7 @@ class MembershipController extends Controller
                 'plan_type' => Squad::PLAN_PRO,
                 'paypal_subscription_id' => $provider === 'paypal' ? $reference : $squad->paypal_subscription_id,
                 'stripe_customer_id' => $provider === 'stripe' ? $reference : $squad->stripe_customer_id,
+                'pro_ends_at'=> $squad->hasActiveBillingCycle() ? $squad->pro_ends_at : now()->addMonth(),
             ]);
         });
         // Notificamos a los administradores sobre la nueva suscripción Pro del escuadrón
@@ -350,8 +387,6 @@ class MembershipController extends Controller
         DB::transaction(function () use ($client) {
             $client->update([
                 'plan_type' => Client::PLAN_ESENCIAL,
-                'paypal_subscription_id' => null,
-                'stripe_customer_id' => null,
             ]);
         });
 
@@ -377,8 +412,6 @@ class MembershipController extends Controller
         DB::transaction(function () use ($squad) {
             $squad->update([
                 'plan_type' => Squad::PLAN_ESENCIAL,
-                'paypal_subscription_id' => null,
-                'stripe_customer_id' => null,
             ]);
         });
 

@@ -19,11 +19,18 @@ class Client extends Model
         'plan_type',
         'stripe_customer_id',
         'paypal_subscription_id',
+        'pro_ends_at',
         'client_type',
         'company_name',
         'industry',
         'description',
     ];
+    protected function casts(): array
+    {
+        return [
+            'pro_ends_at' => 'datetime',
+        ];
+    }
 
     /**
      * Relación Inversa: Un perfil de cliente le pertenece a un (1) Usuario.
@@ -41,11 +48,20 @@ class Client extends Model
     }
 
     /**
-     * Verifica si el cliente tiene activa la membresía Pro.
+     * Verifica si la entidad cuenta con el Plan Pro activo y dentro de una fecha vigente.
      */
     public function isPro(): bool
     {
-        return $this->plan_type === self::PLAN_PRO;
+        if ($this->plan_type !== self::PLAN_PRO) {
+            return false;
+        }
+
+        // Si tiene fecha de corte registrada y ya pasó, su periodo Pro expiró
+        if ($this->pro_ends_at && $this->pro_ends_at->isPast()) {
+            return false;
+        }
+
+        return true;
     }
     /**
      * Devuelve los beneficios y restricciones activas según el nivel del cliente.
@@ -63,5 +79,13 @@ class Client extends Model
             'full_ai_contract' => $isPro, // Contrato completo vs solo preámbulo
             'can_use_escrow' => $isPro, // Pasarela de pagos segura por hitos
         ];
+    }
+
+    /**
+     * Comprueba si el usuario ya pagó el mes en curso y aún tiene días a favor (Periodo de Gracia).
+     */
+    public function hasActiveBillingCycle(): bool
+    {
+        return $this->pro_ends_at !== null && $this->pro_ends_at->isFuture();
     }
 }
