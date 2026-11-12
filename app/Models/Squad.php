@@ -26,7 +26,8 @@ class Squad extends Model
         'specialty',
         'reputation_score',
         'logo_path',
-        'description'
+        'description',
+        'pro_ends_at'
     ];
 
     // Error update_at, cuando cree la columna, lo quitamos -MB

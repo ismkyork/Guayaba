@@ -42,7 +42,7 @@ class Project extends Model
             'id',         // Local en squads
             'id',         // Local en projects
             'squad_id'    // Foránea en project_matches
-        )->where('project_matches.status', 'accepted'); 
+        )->whereIn('project_matches.status', ['accepted', 'contract_signed']);
     }
         // Tecnologías que requiere este proyecto
     public function skills()

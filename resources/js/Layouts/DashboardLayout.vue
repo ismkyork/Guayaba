@@ -399,6 +399,19 @@ onUnmounted(() => {
             <!-- Main Content -->
             <main class="flex-1 p-8">
                 <div class="max-w-7xl mx-auto">
+                    <div 
+                        v-if="$page.props.flash?.success" 
+                        class="mb-6 bg-emerald-50 border-2 border-[#2D6A4F] text-[#2D6A4F] px-6 py-4 font-bold text-sm uppercase tracking-wider flex items-center justify-between shadow-sm"
+                    >
+                        <span>✓ {{ $page.props.flash.success }}</span>
+                    </div>
+
+                    <div 
+                        v-if="$page.props.flash?.error" 
+                        class="mb-6 bg-rose-50 border-2 border-[#E85D75] text-[#E85D75] px-6 py-4 font-bold text-sm uppercase tracking-wider flex items-center justify-between shadow-sm"
+                    >
+                        <span>✕ {{ $page.props.flash.error }}</span>
+                    </div>
                     <slot />
                 </div>
             </main>

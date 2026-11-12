@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Log;
 use Srmklive\PayPal\Services\PayPal as PayPalClient;
 use Inertia\Inertia;
 use Inertia\Response;
+use Illuminate\Support\Facades\Notification;
+use App\Notifications\AdminMilestoneFundedNotification;
+
 
 class EscrowController extends Controller
 {
@@ -82,6 +85,11 @@ class EscrowController extends Controller
                 // C. Actualizamos el estado del hito a financiado
                 $milestone->update(['status' => 'funded']);
             });
+            // Notificamos a los administradores sobre el ingreso de fondos en custodia (Escrow)
+            Notification::send(
+                User::admins()->get(),
+                new AdminMilestoneFundedNotification($milestone, 'WALLET_INTERNAL')
+            );
 
             return response()->json([
                 'success' => true,
@@ -190,21 +198,27 @@ class EscrowController extends Controller
                         $squadWallet->increment('balance_held', $milestone->amount);
                     }
 
-                    // C. Si el proyecto estaba en espera del primer depósito, pasa automáticamente a 'in_progress'
-                    if ($milestone->project && in_array($milestone->project->status, ['matched', 'contract_signed'])) {
+                    // C. Si el proyecto estaba abierto o asignado, al recibir el depósito pasa automáticamente a 'in_progress'
+                    if ($milestone->project && in_array($milestone->project->status, ['open', 'matched', 'contract_signed'])) {
                         $milestone->project->update(['status' => 'in_progress']);
                     }
                 });
 
+                // Notificamos a los administradores sobre el ingreso de fondos en custodia (Escrow)
+                Notification::send(
+                    User::admins()->get(),
+                    new AdminMilestoneFundedNotification($milestone, $paypalTransactionId)
+                );
+
                 // Redirigimos al cliente a la vista de su proyecto en el Frontend (Vue)
-                return redirect()->route('projects.show', $milestone->project_id)
+                return redirect()->route('client.projects')
                     ->with('success', __('messages.escrow.success.paypal_completed', [
                         'amount' => number_format((float) $milestone->amount, 2),
                     ]));
             } catch (\Exception $e) {
                 Log::critical("Fallo en BD tras cobro de PayPal. Milestone: {$milestone->id}. Error: {$e->getMessage()}");
 
-                return redirect()->route('projects.show', $milestone->project_id)
+                return redirect()->route('client.projects')
                     ->with('error', __('messages.escrow.errors.internal_error_after_payment'));
             }
         }

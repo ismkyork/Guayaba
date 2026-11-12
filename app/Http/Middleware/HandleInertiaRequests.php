@@ -40,18 +40,18 @@ class HandleInertiaRequests extends Middleware
                 
                 // INYECTADO: Alimenta el botón inteligente de SquadCard.vue
                 'client_projects' => fn () => ($request->user() && (int) $request->user()->role_id === 2)
-                    ? \App\Models\Project::where('client_id', $request->user()->client->id ?? 0)
+                    ? \App\Models\Project::where('client_id', $request->user()->clientProfile?->id ?? 0)
                         ->where('status', 'open') // Solo proyectos que buscan escuadrón
                         ->select('id', 'title')
                         ->get()
                     : [],
             ],
-            
+
             // Mensajes flash
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
-            ],
+            ],          
             
             // Notificaciones en el menú superior
             'notifications' => function () use ($request) {

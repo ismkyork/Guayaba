@@ -50,63 +50,60 @@ class DashboardController extends Controller
         return Inertia::render('Admin/Dashboard');
     }
 
-    // Asegúrate de tener: use Illuminate\Support\Facades\DB; al inicio del archivo
-
-    public function adminProjects()
+   /**
+     * Muestra el listado general de proyectos para el administrador con datos reales mediante Eloquent.
+     */
+    public function adminProjects(): \Inertia\Response
     {
-        // 1. Buscamos TODOS los proyectos y cruzamos con clientes, y con el squad asignado (si lo tiene)
-        $proyectosRaw = DB::table('projects')
-            ->join('users', 'projects.client_id', '=', 'users.id')
-            ->leftJoin('clients', 'users.id', '=', 'clients.user_id')
-            // Hacemos join con los matches para saber qué equipo lo está trabajando
-            ->leftJoin('project_matches', function($join) {
-                $join->on('projects.id', '=', 'project_matches.project_id')
-                     ->where('project_matches.status', '=', 'accepted');
-            })
-            // Hacemos join con los squads para sacar el nombre del equipo
-            ->leftJoin('squads', 'project_matches.squad_id', '=', 'squads.id')
-            ->select(
-                'projects.id',
-                'projects.title',
-                'projects.budget_range',
-                'projects.status as db_status',
-                'users.name as client_name',
-                'users.last_name as client_lastname',
-                'clients.company_name',
-                'squads.squad_name'
-            )
-            ->orderBy('projects.id', 'desc')
-            ->get();
+       // 1. Cargamos los proyectos con sus relaciones reales usando Eloquent (Eager Loading)
+        $projects = Project::with([
+            'client.user:id,name,last_name',
+            'squad' => fn ($query) => $query->withCount('members'),
+            'milestones:id,project_id,status,due_date',
+        ])
+        ->latest('id')
+        ->get();
 
-        // 2. Mapeamos los datos para que el diseño no se rompa y traduzca los estados
-        $allProjects = $proyectosRaw->map(function ($proyecto) {
-            
-            // Traducimos el estado de la BDD ('open', 'in_progress'...) a las etiquetas que usa tu UI
-            $estadosUI = [
-                'open' => 'PENDIENTE',
-                'matched' => 'ASIGNADO',
-                'in_progress' => 'EN PROGRESO',
-                'completed' => 'COMPLETADO'
-            ];
+        $statusLabels = [
+            'draft'       => 'BORRADOR',
+            'open'        => 'PENDIENTE',
+            'matched'     => 'ASIGNADO',
+            'in_progress' => 'EN PROGRESO',
+            'completed'   => 'COMPLETADO',
+        ];
+        // 2. Transformamos cada proyecto calculando progreso, miembros y prioridad reales
+        $allProjects = $projects->map(function (Project $project) use ($statusLabels) {
+            $totalMilestones = $project->milestones->count();
+            $completedMilestones = $project->milestones->where('status', 'completed')->count();
 
-            // Simulamos el progreso según el estado
-            $progreso = 0;
-            if ($proyecto->db_status === 'completed') $progreso = 100;
-            if ($proyecto->db_status === 'in_progress') $progreso = rand(30, 80);
+            // Calculamos el progreso real basado en sus hitos (o 100% si el proyecto ya cerró)
+            $progress = $project->status === 'completed'
+                ? 100
+                : ($totalMilestones > 0 ? (int) round(($completedMilestones / $totalMilestones) * 100) : 0);
+
+            // Determinamos la prioridad real según el puntaje de complejidad técnica (complexity_score)
+            $score = (int) ($project->complexity_score ?? 0);
+            $priority = match (true) {
+                $score >= 76 => 'CRITICA',
+                $score >= 51 => 'ALTA',
+                $score >= 26 => 'MEDIA',
+                default      => 'BAJA',
+            };
+
+            $clientUser = $project->client?->user;
+            $clientFullName = trim(($clientUser?->name ?? '') . ' ' . ($clientUser?->last_name ?? ''));
 
             return [
-                'id' => $proyecto->id,
-                'name' => strtoupper($proyecto->title),
-                // Si no tiene nombre de empresa, ponemos el nombre personal del cliente
-                'client' => $proyecto->company_name ?? ($proyecto->client_name . ' ' . $proyecto->client_lastname),
-                'budget' => $proyecto->budget_range ?? 'N/A',
-                'status' => $estadosUI[$proyecto->db_status] ?? 'DESCONOCIDO',
-                'progress' => $progreso,
-                'team' => $proyecto->squad_name ?? 'Sin asignar',
-                'deadline' => '2026-12-31', // TODO: Conectar con la fecha de hitos
-                'members' => rand(3, 7), // Dato simulado temporal
-                // Prioridad aleatoria para darle color a la tabla
-                'priority' => fake()->randomElement(['ALTA', 'MEDIA', 'BAJA', 'CRITICA']) 
+                'id'       => $project->id,
+                'name'     => mb_strtoupper($project->title ?? 'SIN TÍTULO', 'UTF-8'),
+                'client'   => $project->client?->company_name ?: ($clientFullName ?: 'Cliente sin nombre'),
+                'budget'   => $project->budget_range ?? 'N/A',
+                'status'   => $statusLabels[$project->status] ?? 'DESCONOCIDO',
+                'progress' => $progress,
+                'team'     => $project->squad?->squad_name ?? 'Sin asignar',
+                'deadline' => $project->milestones->max('due_date') ?? 'Por definir',
+                'members'  => $project->squad ? ($project->squad->members_count + 1) : 0,
+                'priority' => $priority,
             ];
         });
 

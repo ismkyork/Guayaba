@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Laravel\Sanctum\HasApiTokens; //IMPORTAR SANCTUM AQUÍ
+use Illuminate\Database\Eloquent\Builder;
 
 
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
@@ -138,6 +139,13 @@ class User extends Authenticatable implements MustVerifyEmail
                 });
             })
             ->exists();
+    }
+    /**
+     * Filtrar únicamente a los usuarios con rol de Administrador.
+     */
+    public function scopeAdmins(Builder $query): Builder
+    {
+        return $query->whereHas('role', fn (Builder $q) => $q->where('name', 'admin'));
     }
 
  
