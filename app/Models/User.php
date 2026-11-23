@@ -9,7 +9,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Laravel\Sanctum\HasApiTokens; //IMPORTAR SANCTUM AQUÍ
+use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\Builder;
 
 
@@ -18,7 +18,6 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 // verificación de email obligatoria (MustVerifyEmail)
 class User extends Authenticatable implements MustVerifyEmail
 {
-    // Añadir HasApiTokens AL INICIO DE ESTA LÍNEA
     use HasApiTokens, HasFactory, Notifiable;
 
 
@@ -94,7 +93,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->role?->name === $roleName;
     }
     
-    // Obtiene todos los proyect6s pertenecientes al cliente a tráves de su perfil
+    // Obtiene todos los proyectos pertenecientes al cliente a través de su perfil
     public function projects(): HasManyThrough
     {
         return $this->hasManyThrough(Project::class, Client::class);
@@ -133,7 +132,6 @@ class User extends Authenticatable implements MustVerifyEmail
                 $query->whereIn('status', [
                     ProjectMatch::STATUS_IN_NEGOTIATION,
                     ProjectMatch::STATUS_CONTRACT_SIGNED,
-                    'accepted',
                 ])->whereHas('project', function ($projectQuery) {
                     $projectQuery->whereIn('status', ['open', 'matched', 'in_progress']);
                 });
