@@ -41,9 +41,17 @@ class EscrowController extends Controller
      */
     public function fundMilestone(Request $request, Milestone $milestone): JsonResponse
     {
-        /** @var User $user */
+        /** @var User|null $user */
         $user = $request->user();
-        $clientProfile = $user->clientProfile;
+        $clientProfile = $user?->clientProfile;
+
+        $milestone->loadMissing('project');
+
+        // 1. Verificar que el proyecto asociado al hito pertenezca estrictamente al cliente autenticado
+        abort_if(
+            !$clientProfile || !$milestone->project || (int) $milestone->project->client_id !== (int) $clientProfile->id,
+            403
+        );
 
         // Respaldo de autorización mediante MilestonePolicy
         if ($user->cannot('pay', $milestone)) {
@@ -54,7 +62,7 @@ class EscrowController extends Controller
         }
 
         // Regla Freemium: Validar que el cliente tenga activo el Plan Pro para usar Escrow
-        if (!$clientProfile || !$clientProfile->isPro()) {
+        if (!$clientProfile->isPro()) {
             return response()->json([
                 'success' => false,
                 'error' => __('messages.membership.errors.escrow_requires_pro'),
