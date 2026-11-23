@@ -212,30 +212,95 @@ class ClientDashboardController extends Controller
      */
     public function marketplace(Request $request): Response
     {
-        $squadsRaw = Squad::with(['leader'])
+       $completedMatchesConstraint = function ($query): void {
+            $query->whereIn('status', [ProjectMatch::STATUS_CONTRACT_SIGNED, 'accepted'])
+                ->whereHas('project', fn ($projectQuery) => $projectQuery->where('status', 'completed'));
+        };
+
+        $parseRange = static function (string $value): array {
+            $value = trim($value);
+
+            if (str_ends_with($value, '+')) {
+                return [(int) rtrim($value, '+'), null];
+            }
+
+            $parts = explode('-', $value);
+
+            return count($parts) === 2
+                ? [(int) $parts[0], (int) $parts[1]]
+                : [(int) $parts[0], (int) $parts[0]];
+        };
+
+        $query = Squad::query()
+            ->with(['leader'])
             ->withCount([
                 'members',
-                'matches as completed_projects_count' => function ($query) {
-                    $query->whereIn('status', [ProjectMatch::STATUS_CONTRACT_SIGNED, 'accepted'])
-                        ->whereHas('project', fn ($projectQuery) => $projectQuery->where('status', 'completed'));
-                },
-            ])
-            ->prioritizePro()
-            ->get();
+                'matches as completed_projects_count' => $completedMatchesConstraint,
+            ]);
 
-        $squads = $squadsRaw->map(function (Squad $squad) {
+        if ($request->filled('search')) {
+            $search = $request->string('search')->toString();
+            $query->where(function ($q) use ($search): void {
+                $q->where('squad_name', 'like', "%{$search}%")
+                    ->orWhere('specialty', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        // Filtro por reputación (1 a 5, redondeando .5 hacia arriba)
+        if ($request->filled('reputation')) {
+            $query->whereRaw('ROUND(reputation_score, 0) = ?', [(int) $request->input('reputation')]);
+        }
+
+        // Filtro por proyectos completados usando whereHas (compatible con paginate en MySQL)
+        if ($request->filled('completed_projects')) {
+            [$min, $max] = $parseRange($request->string('completed_projects')->toString());
+
+            $query->whereHas('matches', $completedMatchesConstraint, '>=', $min);
+
+            if ($max !== null) {
+                $query->whereHas('matches', $completedMatchesConstraint, '<=', $max);
+            }
+        }
+
+        // Filtro por cantidad de miembros usando has (compatible con paginate en MySQL)
+        if ($request->filled('members')) {
+            [$min, $max] = $parseRange($request->string('members')->toString());
+
+            $query->has('members', '>=', $min);
+
+            if ($max !== null) {
+                $query->has('members', '<=', $max);
+            }
+        }
+
+        if ($request->filled('plan_type')) {
+            $query->where('plan_type', $request->string('plan_type')->toString());
+        }
+
+        $squadsPaginator = $query
+            ->prioritizePro()
+            ->paginate(6)
+            ->withQueryString();
+
+        $squadsPaginator->getCollection()->transform(function (Squad $squad): array {
             return [
-                'id'   => $squad->id,
-                'name'  => $squad->squad_name,
-                'plan_type' => $squad->plan_type ?? Squad::PLAN_ESENCIAL,
-                'isPro'  => $squad->isPro(),
-                'leader'   => $squad->leader ? $squad->leader->name . ' ' . $squad->leader->last_name : 'Sin Líder',
-                'specialty'   => $squad->specialty,
-                'reputation'  => (int) $squad->reputation_score,
-                'members'  => $squad->members_count,
+                'id'                => $squad->id,
+                'name'              => $squad->squad_name,
+                'plan_type'         => $squad->plan_type ?? Squad::PLAN_ESENCIAL,
+                'isPro'             => $squad->isPro(),
+                'leader'            => $squad->leader
+                    ? trim($squad->leader->name . ' ' . $squad->leader->last_name)
+                    : 'Sin Líder',
+                'specialty'         => $squad->specialty,
+                'reputation'        => (int) round((float) $squad->reputation_score),
+                'members'           => $squad->members_count,
                 'projectsCompleted' => (int) $squad->completed_projects_count,
-                'description'  => $squad->description ?? ('Equipo especializado en ' . $squad->specialty . ' listos para tu proyecto.'),
-                'image'  => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
+                'description'       => $squad->description
+                    ?? ('Equipo especializado en ' . $squad->specialty . ' listos para tu proyecto.'),
+                'image'             => $squad->logo_path
+                    ? asset('storage/squads/' . $squad->logo_path)
+                    : null,
             ];
         });
 
@@ -249,9 +314,18 @@ class ClientDashboardController extends Controller
             ->get();
 
         return Inertia::render('Client/MarketPlace', [
-            'squads'           => $squads,
+            'squads'           => $squadsPaginator,
             'clientProjects'   => $clientProjects,
-            'planCapabilities' => $user->clientProfile ? $user->clientProfile->getPlanCapabilities() : [],
+            'filters'          => $request->only([
+                'search',
+                'reputation',
+                'completed_projects',
+                'members',
+                'plan_type',
+            ]),
+            'planCapabilities' => $user->clientProfile
+                ? $user->clientProfile->getPlanCapabilities()
+                : [],
         ]);
     }
 }
