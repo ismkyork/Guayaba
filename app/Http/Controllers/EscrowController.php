@@ -45,27 +45,19 @@ class EscrowController extends Controller
         $user = $request->user();
         $clientProfile = $user?->clientProfile;
 
-        $milestone->loadMissing('project');
-
-        // 1. Verificar que el proyecto asociado al hito pertenezca estrictamente al cliente autenticado
-        abort_if(
-            !$clientProfile || !$milestone->project || (int) $milestone->project->client_id !== (int) $clientProfile->id,
-            403
-        );
-
-        // Respaldo de autorización mediante MilestonePolicy
-        if ($user->cannot('pay', $milestone)) {
+        // Autorización mediante MilestonePolicy (valida dueño del proyecto)
+        if (!$user || $user->cannot('pay', $milestone)) {
             return response()->json([
                 'success' => false,
-                'error' => __('messages.escrow.errors.unauthorized'),
+                'error'   => __('messages.escrow.errors.unauthorized'),
             ], 403);
         }
 
         // Regla Freemium: Validar que el cliente tenga activo el Plan Pro para usar Escrow
-        if (!$clientProfile->isPro()) {
+        if (!$clientProfile || !$clientProfile->isPro()) {
             return response()->json([
                 'success' => false,
-                'error' => __('messages.membership.errors.escrow_requires_pro'),
+                'error'   => __('messages.membership.errors.escrow_requires_pro'),
             ], 403);
         }
 
