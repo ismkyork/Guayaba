@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { computed, onMounted } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import gsap from 'gsap';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
@@ -11,37 +11,38 @@ import MilestoneItem from '@/Components/Dashboards/MilestoneItem.vue';
 
 defineOptions({ layout: DashboardLayout });
 
-const stats = ref([
-    { label: 'PROYECTOS TOTALES', value: '24', change: '+12%', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6', color: 'rose' },
-    { label: 'PROYECTOS COMPLETADOS', value: '18', change: '+8%', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', color: 'green' },
-    { label: 'PRESUPUESTO TOTAL', value: '$45.2K', change: '+23%', icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z', color: 'amber' },
-    { label: 'USUARIOS ACTIVOS', value: '45', change: '+5%', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z', color: 'violet' }
-]);
-
-const allProjects = ref([
-    { id: 1, name: 'E-COMMERCE PLATFORM', client: 'TECHCORP', budget: '$12,500', status: 'EN PROGRESO', progress: 65, team: 'SQUAD ALPHA', deadline: '2026-06-15', members: 5, priority: 'ALTA' },
-    { id: 2, name: 'MOBILE APP', client: 'STARTUPX', budget: '$8,200', status: 'COMPLETADO', progress: 100, team: 'SQUAD BETA', deadline: '2026-05-20', members: 4, priority: 'MEDIA' },
-    { id: 3, name: 'DASHBOARD ANALYTICS', client: 'DATAFLOW', budget: '$15,000', status: 'EN PROGRESO', progress: 30, team: 'SQUAD GAMMA', deadline: '2026-07-01', members: 6, priority: 'ALTA' },
-    { id: 4, name: 'API INTEGRATION', client: 'CLOUDSYSTEMS', budget: '$5,500', status: 'PENDIENTE', progress: 0, team: 'SQUAD DELTA', deadline: '2026-06-30', members: 3, priority: 'BAJA' }
-]);
-
-const projectStats = ref({
-    totalBudget: '$124,500',
-    activeTeams: 8,
-    completedProjects: 18,
-    pendingMilestones: 12
+const props = defineProps({
+    summary: {
+        type: Object,
+        default: () => ({
+            totalProjects: 0,
+            completedProjects: 0,
+            activeProjects: 0,
+            totalBudget: '$0',
+            activeUsers: 0,
+            totalSquads: 0,
+            pendingMilestones: 0
+        })
+    },
+    allProjects: {
+        type: Array,
+        default: () => []
+    },
+    recentMilestones: {
+        type: Array,
+        default: () => []
+    },
+    recentActivities: {
+        type: Array,
+        default: () => []
+    }
 });
 
-const recentMilestones = ref([
-    { id: 1, project: 'E-COMMERCE PLATFORM', milestone: 'FRONTEND COMPLETADO', date: '2026-05-28', status: 'COMPLETADO' },
-    { id: 2, project: 'MOBILE APP', milestone: 'TESTING FINAL', date: '2026-05-20', status: 'COMPLETADO' },
-    { id: 3, project: 'DASHBOARD ANALYTICS', milestone: 'DISEÑO UI/UX', date: '2026-06-05', status: 'EN PROGRESO' }
-]);
-
-const recentActivities = ref([
-    { id: 1, action: 'NUEVO PROYECTO CREADO', project: 'BLOCKCHAIN WALLET', user: 'ADMIN', time: 'HACE 2 HORAS' },
-    { id: 2, action: 'PROYECTO COMPLETADO', project: 'MOBILE APP', user: 'ADMIN', time: 'HACE 1 DIA' },
-    { id: 3, action: 'USUARIO REGISTRADO', project: '-', user: 'CARLOS M.', time: 'HACE 3 DIAS' }
+const stats = computed(() => [
+    { label: 'PROYECTOS TOTALES', value: String(props.summary?.totalProjects ?? 0), change: undefined, icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6', color: 'rose' },
+    { label: 'PROYECTOS COMPLETADOS', value: String(props.summary?.completedProjects ?? 0), change: undefined, icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', color: 'green' },
+    { label: 'PRESUPUESTO TOTAL', value: props.summary?.totalBudget ?? '$0', change: undefined, icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z', color: 'amber' },
+    { label: 'USUARIOS ACTIVOS', value: String(props.summary?.activeUsers ?? 0), change: undefined, icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z', color: 'violet' }
 ]);
 
 onMounted(() => {

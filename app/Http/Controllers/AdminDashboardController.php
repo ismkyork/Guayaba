@@ -14,6 +14,8 @@ use App\Http\Requests\Admin\StoreSquadRequest;
 use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateSquadRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
+use App\Models\Milestone;
+use Illuminate\Support\Carbon;
 
 class AdminDashboardController extends Controller
 {
@@ -22,7 +24,156 @@ class AdminDashboardController extends Controller
      */
     public function index(): Response
     {
-        return Inertia::render('Admin/Dashboard');
+        $totalProjects = Project::count();
+        $completedProjects = Project::where('status', 'completed')->count();
+        $activeProjectsCount = Project::whereIn('status', ['open', 'matched', 'in_progress'])->count();
+        $totalUsers = User::count();
+        $totalSquads = Squad::count();
+        $pendingMilestones = Milestone::where('status', '!=', 'completed')->count();
+
+        $totalBudgetAmount = (float) Milestone::whereIn('status', ['funded', 'in_review', 'completed'])->sum('amount');
+        $formattedBudget = $totalBudgetAmount >= 1000
+            ? '$' . number_format($totalBudgetAmount / 1000, 1) . 'K'
+            : '$' . number_format($totalBudgetAmount, 0);
+
+        $statusLabels = [
+            'draft'       => 'BORRADOR',
+            'open'        => 'PENDIENTE',
+            'matched'     => 'ASIGNADO',
+            'in_progress' => 'EN PROGRESO',
+            'completed'   => 'COMPLETADO',
+        ];
+
+        $recentProjects = Project::with([
+            'client.user:id,name,last_name',
+            'squad' => fn ($query) => $query->withCount('members'),
+            'milestones:id,project_id,status,due_date',
+        ])
+            ->latest('id')
+            ->take(5)
+            ->get()
+            ->map(function (Project $project) use ($statusLabels): array {
+                $totalMilestones = $project->milestones->count();
+                $completedMilestonesCount = $project->milestones->where('status', 'completed')->count();
+
+                $progress = $project->status === 'completed'
+                    ? 100
+                    : ($totalMilestones > 0 ? (int) round(($completedMilestonesCount / $totalMilestones) * 100) : 0);
+
+                $score = (int) ($project->complexity_score ?? 0);
+                $priority = match (true) {
+                    $score >= 76 => 'CRITICA',
+                    $score >= 51 => 'ALTA',
+                    $score >= 26 => 'MEDIA',
+                    default      => 'BAJA',
+                };
+
+                $clientUser = $project->client?->user;
+                $clientFullName = trim(($clientUser?->name ?? '') . ' ' . ($clientUser?->last_name ?? ''));
+
+                return [
+                    'id'       => $project->id,
+                    'name'     => mb_strtoupper($project->title ?? 'SIN TÍTULO', 'UTF-8'),
+                    'client'   => mb_strtoupper($project->client?->company_name ?: ($clientFullName ?: 'Cliente sin nombre'), 'UTF-8'),
+                    'budget'   => $project->budget_range ? '$' . $project->budget_range : 'A CONVENIR',
+                    'status'   => $statusLabels[$project->status] ?? 'DESCONOCIDO',
+                    'progress' => $progress,
+                    'team'     => mb_strtoupper($project->squad?->squad_name ?? 'Sin asignar', 'UTF-8'),
+                    'deadline' => $project->milestones->max('due_date') ?? 'POR DEFINIR',
+                    'members'  => $project->squad ? ($project->squad->members_count + 1) : 0,
+                    'priority' => $priority,
+                ];
+            })
+            ->values();
+
+        $milestoneStatusLabels = [
+            'pending'   => 'PENDIENTE',
+            'funded'    => 'FINANCIADO',
+            'in_review' => 'EN PROGRESO',
+            'completed' => 'COMPLETADO',
+        ];
+
+        $recentMilestones = Milestone::with('project:id,title')
+            ->latest('updated_at')
+            ->take(5)
+            ->get()
+            ->map(fn (Milestone $milestone): array => [
+                'id'        => $milestone->id,
+                'project'   => mb_strtoupper($milestone->project?->title ?? 'SIN PROYECTO', 'UTF-8'),
+                'milestone' => mb_strtoupper($milestone->title ?? 'HITO SIN TÍTULO', 'UTF-8'),
+                'date'      => $milestone->due_date
+                    ? Carbon::parse($milestone->due_date)->format('Y-m-d')
+                    : 'POR DEFINIR',
+                'status'    => $milestoneStatusLabels[$milestone->status] ?? mb_strtoupper((string) $milestone->status, 'UTF-8'),
+            ])
+            ->values();
+
+        // Actividad reciente combinada a partir de registros reales de proyectos y usuarios
+        $projectActivities = Project::with('client.user:id,name,last_name')
+            ->latest('updated_at')
+            ->take(4)
+            ->get()
+            ->map(function (Project $project): array {
+                $clientUser = $project->client?->user;
+                $actor = $project->client?->company_name
+                    ?: trim(($clientUser?->name ?? '') . ' ' . ($clientUser?->last_name ?? ''));
+                $timestamp = $project->updated_at ?? $project->created_at ?? now();
+
+                return [
+                    'id'         => 'project-' . $project->id,
+                    'action'     => $project->status === 'completed' ? 'PROYECTO COMPLETADO' : 'NUEVO PROYECTO CREADO',
+                    'project'    => mb_strtoupper($project->title ?? 'SIN TÍTULO', 'UTF-8'),
+                    'user'       => mb_strtoupper($actor ?: 'SISTEMA', 'UTF-8'),
+                    'time'       => mb_strtoupper(Carbon::parse($timestamp)->locale('es')->diffForHumans(), 'UTF-8'),
+                    'sort_at'    => Carbon::parse($timestamp)->timestamp,
+                ];
+            });
+
+        $userActivities = User::latest('created_at')
+            ->take(4)
+            ->get()
+            ->map(function (User $user): array {
+                $fullName = trim(($user->name ?? '') . ' ' . ($user->last_name ?? ''));
+                $timestamp = $user->created_at ?? now();
+
+                return [
+                    'id'      => 'user-' . $user->id,
+                    'action'  => 'USUARIO REGISTRADO',
+                    'project' => '-',
+                    'user'    => mb_strtoupper($fullName ?: $user->email, 'UTF-8'),
+                    'time'    => mb_strtoupper(Carbon::parse($timestamp)->locale('es')->diffForHumans(), 'UTF-8'),
+                    'sort_at' => Carbon::parse($timestamp)->timestamp,
+                ];
+            });
+
+        $recentActivities = $projectActivities
+            ->concat($userActivities)
+            ->sortByDesc('sort_at')
+            ->take(5)
+            ->map(fn (array $item): array => [
+                'id'      => $item['id'],
+                'action'  => $item['action'],
+                'project' => $item['project'],
+                'user'    => $item['user'],
+                'time'    => $item['time'],
+            ])
+            ->values();
+
+        return Inertia::render('Admin/Dashboard', [
+            'summary' => [
+                'totalProjects'     => $totalProjects,
+                'completedProjects' => $completedProjects,
+                'activeProjects'    => $activeProjectsCount,
+                'totalBudget'       => $formattedBudget,
+                'activeUsers'       => $totalUsers,
+                'totalSquads'       => $totalSquads,
+                'pendingMilestones' => $pendingMilestones,
+            ],
+            'allProjects'      => $recentProjects,
+            'recentMilestones' => $recentMilestones,
+            'recentActivities' => $recentActivities,
+        ]);
+    
     }
     /**
      * Muestra la vista de chat administrativo.
