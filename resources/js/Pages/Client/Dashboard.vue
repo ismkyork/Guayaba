@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { computed, onMounted } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import gsap from 'gsap';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
@@ -13,31 +13,47 @@ import InvoiceCard from '@/Components/Dashboards/InvoiceCard.vue';
 
 defineOptions({ layout: DashboardLayout });
 
-// ========== DATOS ==========
-const stats = ref([
-    { label: 'PROYECTOS ACTIVOS', value: '4', change: '+2', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z', color: 'rose' },
-    { label: 'COMPLETADOS', value: '3', change: '+1', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', color: 'green' },
-    { label: 'PRESUPUESTO INVERTIDO', value: '$45.5K', change: '+23%', icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z', color: 'amber' }
-]);
+const props = defineProps({
+    summary: {
+        type: Object,
+        default: () => ({ activeCount: 0, completedCount: 0, investedBudget: '$0' }),
+    },
+    activeProjects: {
+        type: Array,
+        default: () => [],
+    },
+    completedProjects: {
+        type: Array,
+        default: () => [],
+    },
+    invoices: {
+        type: Array,
+        default: () => [],
+    },
+});
 
-const activeProjects = ref([
-    { id: 1, name: 'E-COMMERCE PLATFORM', squad: 'SQUAD ALPHA', budget: '$12,500', progress: 65, nextMilestone: 'FRONTEND - SEMANA 2', priority: 'ALTA' },
-    { id: 2, name: 'MOBILE APP', squad: 'SQUAD BETA', budget: '$8,200', progress: 40, nextMilestone: 'BACKEND API', priority: 'MEDIA' },
-    { id: 3, name: 'DASHBOARD ANALYTICS', squad: 'SQUAD GAMMA', budget: '$15,000', progress: 20, nextMilestone: 'DISEÑO UI/UX', priority: 'ALTA' },
-    { id: 4, name: 'PAYMENT GATEWAY', squad: 'SQUAD ZETA', budget: '$9,800', progress: 75, nextMilestone: 'INTEGRACION API', priority: 'CRITICA' }
-]);
-
-const completedProjects = ref([
-    { id: 5, name: 'LANDING PAGE', squad: 'SQUAD DELTA', budget: '$3,500', completedDate: '2026-04-15', rating: 5 },
-    { id: 6, name: 'CRM INTEGRATION', squad: 'SQUAD ALPHA', budget: '$7,200', completedDate: '2026-03-10', rating: 4.8 },
-    { id: 7, name: 'ANALYTICS DASHBOARD', squad: 'SQUAD GAMMA', budget: '$9,800', completedDate: '2026-02-20', rating: 5 }
-]);
-
-const invoices = ref([
-    { id: 'INV-001', project: 'E-COMMERCE PLATFORM', amount: '$6,250', date: '2026-05-15', status: 'PAGADO' },
-    { id: 'INV-002', project: 'MOBILE APP', amount: '$4,100', date: '2026-05-01', status: 'PAGADO' },
-    { id: 'INV-003', project: 'E-COMMERCE PLATFORM', amount: '$6,250', date: '2026-06-01', status: 'PENDIENTE' },
-    { id: 'INV-004', project: 'PAYMENT GATEWAY', amount: '$4,900', date: '2026-06-05', status: 'PENDIENTE' }
+const stats = computed(() => [
+    {
+        label: 'PROYECTOS ACTIVOS',
+        value: String(props.summary.activeCount),
+        change: 'EN CURSO',
+        icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
+        color: 'rose',
+    },
+    {
+        label: 'COMPLETADOS',
+        value: String(props.summary.completedCount),
+        change: 'FINALIZADOS',
+        icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
+        color: 'green',
+    },
+    {
+        label: 'PRESUPUESTO INVERTIDO',
+        value: props.summary.investedBudget,
+        change: 'ESCROW / HITOS',
+        icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+        color: 'amber',
+    },
 ]);
 
 const activeHeaders = ['Proyecto', 'Equipo', 'Presupuesto', 'Progreso', 'Próximo Hito', 'Prioridad'];

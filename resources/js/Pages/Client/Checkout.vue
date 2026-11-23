@@ -20,9 +20,11 @@ const props = defineProps({
 });
 
 const isProcessing = ref(false);
+const paymentError = ref('');
 
 const processPayment = async () => {
     isProcessing.value = true;
+    paymentError.value = '';
     try {
         // Hacemos POST a la ruta que ya tienes en web.php conectada al EscrowController
         const response = await axios.post(route('paypal.pay', props.milestone.id));
@@ -33,7 +35,9 @@ const processPayment = async () => {
         }
     } catch (error) {
         console.error('Error procesando el pago:', error);
-        alert('Hubo un problema al iniciar el pago seguro. Intenta de nuevo.');
+        paymentError.value = error.response?.data?.error
+            || error.response?.data?.message
+            || 'Hubo un problema al iniciar el pago seguro. Intenta de nuevo.';
         isProcessing.value = false;
     }
 };
@@ -88,7 +92,9 @@ const processPayment = async () => {
                     <h4 class="font-black text-slate-800 text-lg">Checkout Seguro</h4>
                     <p class="text-sm text-slate-500 mt-2">Serás redirigido a PayPal para completar tu pago de forma encriptada.</p>
                 </div>
-
+                <p v-if="paymentError" class="w-full mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+                    {{ paymentError }}
+                </p>
                 <button 
     @click="processPayment" 
     :disabled="isProcessing"

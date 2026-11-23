@@ -5,6 +5,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use App\Http\Middleware\CheckRole; //  middleware de roles
 use \App\Http\Middleware\EnsureInvitationIsActivated;
+use App\Http\Middleware\EnsureProPlan;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -22,10 +23,11 @@ return Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
         ]);
 
-        // ALIAS para proteger las rutas
+        // Alias de middlewares para proteger rutas
         $middleware->alias([
             'role' => CheckRole::class,
             'check_invitation' => EnsureInvitationIsActivated::class,
+            'pro' => EnsureProPlan::class,
         ]);
 
     })

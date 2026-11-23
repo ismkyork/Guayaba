@@ -34,7 +34,10 @@ const totalMembers = computed(() => allSquadUsers.value.length);
 
 // Logo upload
 const logoFileInput = ref(null);
-const triggerLogoSelect = () => logoFileInput.value?.click();
+const triggerLogoSelect = () => {
+    if (!props.isLeader) return;
+    logoFileInput.value?.click();
+};
 
 const handleLogoUpload = (event) => {
     const file = event.target.files[0];
@@ -42,7 +45,6 @@ const handleLogoUpload = (event) => {
     const logoForm = useForm({ logo: file });
     logoForm.post(route('squads.logo.update', props.squad.id), {
         preserveScroll: true,
-        onSuccess: () => console.log('Logo actualizado'),
     });
 };
 
@@ -52,11 +54,25 @@ const aboutForm = useForm({
     description: props.squad.description || '',
 });
 
+const toggleEditAbout = () => {
+    if (!isEditingAbout.value) {
+        aboutForm.description = props.squad.description || '';
+        aboutForm.clearErrors();
+    }
+    isEditingAbout.value = !isEditingAbout.value;
+};
+
 const saveAboutSection = () => {
     aboutForm.put(route('squads.update', props.squad.id), {
         preserveScroll: true,
         onSuccess: () => { isEditingAbout.value = false; }
     });
+};
+
+// Aviso inline para "+ Proyecto"
+const portfolioNotice = ref(false);
+const handleAddPortfolioClick = () => {
+    portfolioNotice.value = true;
 };
 
 // Invite modal
@@ -85,14 +101,18 @@ const removeMember = (userId) => {
 
     <!-- Back button y título -->
     <div class="mb-6">
-        <Link :href="route('squads.index')" class="inline-flex items-center text-slate-500 hover:text-[#2D6A4F] font-bold text-xs uppercase tracking-widest transition-colors mb-3">
+        <Link
+            v-if="isLeader"
+            :href="route('squads.index')"
+            class="inline-flex items-center text-slate-500 hover:text-[#2D6A4F] font-bold text-xs uppercase tracking-widest transition-colors mb-3"
+        >
             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
             </svg>
             Volver a mis squads
         </Link>
         <SectionTitle
-            title="Administrar Squad"
+            :title="isLeader ? 'Administrar Squad' : 'Perfil del Squad'"
             :subtitle="`${squad.squad_name} • ${squad.specialty}`"
         >
             <template #actions>
@@ -121,15 +141,16 @@ const removeMember = (userId) => {
         <div class="flex items-center gap-6 mb-8 pb-6 border-b-2 border-slate-200">
             <div
                 @click="triggerLogoSelect"
-                class="w-24 h-24 sm:w-32 sm:h-32 bg-slate-100 border-2 border-slate-200 flex items-center justify-center overflow-hidden shadow-sm flex-shrink-0 cursor-pointer group relative"
-                title="Haz clic para subir un nuevo logo"
+                class="w-24 h-24 sm:w-32 sm:h-32 bg-slate-100 border-2 border-slate-200 flex items-center justify-center overflow-hidden shadow-sm flex-shrink-0 group relative"
+                :class="{ 'cursor-pointer': isLeader }"
+                :title="isLeader ? 'Haz clic para subir un nuevo logo' : squad.squad_name"
             >
                 <img v-if="logo_url" :src="logo_url" alt="Logo" class="w-full h-full object-cover group-hover:scale-105 transition-transform">
                 <span v-else class="text-5xl font-black text-[#E85D75] group-hover:scale-110 transition-transform">{{ squad.squad_name?.charAt(0) || 'S' }}</span>
-                <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                <div v-if="isLeader" class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                     <span class="text-white font-bold text-[10px] tracking-widest uppercase px-2 text-center">Cambiar Logo</span>
                 </div>
-                <input ref="logoFileInput" type="file" accept="image/*" class="hidden" @change="handleLogoUpload">
+                <input v-if="isLeader" ref="logoFileInput" type="file" accept="image/*" class="hidden" @change="handleLogoUpload">
             </div>
 
             <div class="flex-1">
@@ -141,6 +162,7 @@ const removeMember = (userId) => {
                         </p>
                     </div>
                     <ActionButton
+                        v-if="isLeader"
                         label="Subir Imagen"
                         color="green"
                         size="sm"
@@ -159,7 +181,8 @@ const removeMember = (userId) => {
                     <div class="flex justify-between items-center mb-4">
                         <h3 class="text-lg font-black text-slate-900 tracking-tight">Sobre el Squad</h3>
                         <button
-                            @click="isEditingAbout = !isEditingAbout"
+                            v-if="isLeader"
+                            @click="toggleEditAbout"
                             class="text-xs font-bold uppercase tracking-wider transition-colors border-none bg-transparent cursor-pointer"
                             :class="isEditingAbout ? 'text-amber-600 hover:text-amber-700' : 'text-slate-400 hover:text-[#2D6A4F]'"
                         >
@@ -180,6 +203,9 @@ const removeMember = (userId) => {
                             placeholder="Redacta la biografía de tu escuadrón..."
                             class="w-full p-3 bg-slate-50 border-2 border-slate-200 rounded-lg text-sm text-slate-800 font-medium focus:outline-none focus:border-[#2D6A4F]"
                         ></textarea>
+                        <p v-if="aboutForm.errors.description" class="text-rose-600 text-xs font-bold">
+                            {{ aboutForm.errors.description }}
+                        </p>
                         <div class="flex justify-end">
                             <ActionButton
                                 type="submit"
@@ -207,15 +233,30 @@ const removeMember = (userId) => {
                             <p class="text-xs text-slate-500 font-medium">Proyectos terminados y enlaces en vivo</p>
                         </div>
                         <ActionButton
+                            v-if="isLeader"
                             label="+ Proyecto"
                             color="rose"
                             size="sm"
-                            @click="alert('Módulo de creación de portafolio en construcción')"
+                            @click="handleAddPortfolioClick"
                         />
                     </div>
 
+                    <div
+                        v-if="portfolioNotice"
+                        class="mb-4 p-3 bg-amber-50 border-2 border-amber-200 text-amber-800 text-xs font-bold flex items-center justify-between gap-2 rounded"
+                    >
+                        <span>El módulo para cargar proyectos al portafolio estará disponible próximamente.</span>
+                        <button
+                            type="button"
+                            @click="portfolioNotice = false"
+                            class="text-amber-700 hover:text-amber-900 font-black cursor-pointer bg-transparent border-none"
+                        >
+                            ✕
+                        </button>
+                    </div>
+
                     <div v-if="portfolio.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <!-- Aquí irían los items del portafolio -->
+                        <!-- Items del portafolio -->
                     </div>
 
                     <div v-else class="p-8 text-center bg-slate-50 border-2 border-dashed border-slate-200 rounded-lg">
@@ -229,6 +270,7 @@ const removeMember = (userId) => {
                     <div class="flex justify-between items-center mb-4">
                         <h3 class="text-lg font-black text-slate-900 tracking-tight">Miembros ({{ totalMembers }})</h3>
                         <ActionButton
+                            v-if="isLeader"
                             label="Invitar"
                             color="rose"
                             size="sm"
@@ -252,7 +294,7 @@ const removeMember = (userId) => {
                             :key="member.id"
                             :member="member"
                             :is-leader="false"
-                            :show-remove="true"
+                            :show-remove="isLeader"
                             @remove="removeMember(member.id)"
                         />
 
@@ -285,8 +327,8 @@ const removeMember = (userId) => {
                     </div>
                 </div>
 
-                <!-- Invitaciones Pendientes -->
-                <div class="bg-white border-2 border-slate-200 rounded-lg p-6">
+                <!-- Invitaciones Pendientes (solo líder) -->
+                <div v-if="isLeader" class="bg-white border-2 border-slate-200 rounded-lg p-6">
                     <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">Invitaciones Pendientes</h3>
                     <ul v-if="pendingInvitations.length > 0" class="space-y-2">
                         <li v-for="invitation in pendingInvitations" :key="invitation.email" class="flex justify-between items-center border-b border-slate-100 pb-2 last:border-0 last:pb-0">
@@ -303,7 +345,7 @@ const removeMember = (userId) => {
     </div>
 
     <!-- Modal de Invitación -->
-    <div v-if="isInviteModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div v-if="isLeader && isInviteModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
         <div class="bg-white border-2 border-slate-300 w-full max-w-md shadow-xl rounded-lg">
             <div class="bg-slate-900 border-b-2 border-slate-300 p-4 flex justify-between items-center">
                 <h3 class="text-white font-bold text-lg tracking-tight">Añadir al Equipo</h3>

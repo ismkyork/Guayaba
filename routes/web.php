@@ -19,6 +19,9 @@ use App\Http\Controllers\MatchChatController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\SupportTicketController;
 use App\Http\Controllers\MembershipController;
+use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\ClientDashboardController;
+use App\Http\Controllers\DeveloperDashboardController;
 
 Route::get('/', function () {
     return Inertia::render('Landing/Landing', [
@@ -45,21 +48,22 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 // --- RUTAS DEL ADMINISTRADOR ---
 Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     
-    Route::get('/admin/chat', [DashboardController::class, 'adminChat'])->name('admin.chat');
-    Route::get('/admin/dashboard', [DashboardController::class, 'adminDashboard'])->name('admin.dashboard');
-    Route::get('/admin/projects', [DashboardController::class, 'adminProjects'])->name('admin.projects');
-    Route::get('/admin/support', [DashboardController::class, 'adminSupport'])->name('admin.support');
-    Route::get('/admin/users', [DashboardController::class, 'adminUsers'])->name('admin.users');
-    Route::get('/admin/squads', [DashboardController::class, 'adminSquads'])->name('admin.squads');
-    Route::post('/admin/users', [DashboardController::class, 'storeUser'])->name('admin.users.store');
-    Route::patch('/admin/users/{user}', [DashboardController::class, 'updateUser'])->name('admin.users.update');
-    Route::delete('/admin/users/{user}', [DashboardController::class, 'destroyUser'])->name('admin.users.destroy');
-    
+    Route::get('/admin/chat', [AdminDashboardController::class, 'chat'])->name('admin.chat');
+    Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
+    Route::get('/admin/projects', [AdminDashboardController::class, 'projects'])->name('admin.projects');
+    Route::get('/admin/support', [AdminDashboardController::class, 'support'])->name('admin.support');
+
+    // CRUD de Usuarios
+    Route::get('/admin/users', [AdminDashboardController::class, 'users'])->name('admin.users');
+    Route::post('/admin/users', [AdminDashboardController::class, 'storeUser'])->name('admin.users.store');
+    Route::patch('/admin/users/{user}', [AdminDashboardController::class, 'updateUser'])->name('admin.users.update');
+    Route::delete('/admin/users/{user}', [AdminDashboardController::class, 'destroyUser'])->name('admin.users.destroy');
+
     // CRUD de Squads
-    Route::get('/admin/squads', [DashboardController::class, 'adminSquads'])->name('admin.squads');
-    Route::post('/admin/squads', [DashboardController::class, 'storeSquad'])->name('admin.squads.store');
-    Route::patch('/admin/squads/{squad}', [DashboardController::class, 'updateSquad'])->name('admin.squads.update');
-    Route::delete('/admin/squads/{squad}', [DashboardController::class, 'destroySquad'])->name('admin.squads.destroy');
+    Route::get('/admin/squads', [AdminDashboardController::class, 'squads'])->name('admin.squads');
+    Route::post('/admin/squads', [AdminDashboardController::class, 'storeSquad'])->name('admin.squads.store');
+    Route::patch('/admin/squads/{squad}', [AdminDashboardController::class, 'updateSquad'])->name('admin.squads.update');
+    Route::delete('/admin/squads/{squad}', [AdminDashboardController::class, 'destroySquad'])->name('admin.squads.destroy');
 
     // Support Tickets API for Admin
     Route::get('/api/support-tickets', [SupportTicketController::class, 'index'])->name('admin.tickets.index');
@@ -68,13 +72,11 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
 
 // --- RUTAS DEL PROGRAMADOR (Squad Member) ---
 Route::middleware(['auth', 'verified', 'role:squad_member', 'check_invitation'])->group(function () {
-    Route::get('/developer/dashboard', [DashboardController::class, 'devDashboard'])->name('dev.dashboard');
-    Route::get('/developer/projects', [DashboardController::class, 'devProjects'])->name('dev.projects');
-    // Esta ruta ahora apunta al ProjectController para paginación
+    Route::get('/developer/dashboard', [DeveloperDashboardController::class, 'index'])->name('dev.dashboard');
+    Route::get('/developer/projects', [DeveloperDashboardController::class, 'projects'])->name('dev.projects');
     Route::get('/developer/marketplace', [ProjectController::class, 'index'])->name('dev.marketplace');
-
-    Route::get('/developer/support', [DashboardController::class, 'devSupport'])->name('dev.support');
-    Route::get('/developer/chat', [DashboardController::class, 'devChat'])->name('dev.chat');
+    Route::get('/developer/support', [DeveloperDashboardController::class, 'support'])->name('dev.support');
+    Route::get('/developer/chat', [DeveloperDashboardController::class, 'chat'])->name('dev.chat');
     
     // Rutas de Invitaciones y Miembros
     Route::post('/squads/join', [SquadMemberController::class, 'store'])->name('squads.join');
@@ -85,7 +87,6 @@ Route::middleware(['auth', 'verified', 'role:squad_member', 'check_invitation'])
     Route::get('/squads', [SquadController::class, 'index'])->name('squads.index');
     // El nombre coincide exactamente con el href de tu Dashboard.vue
     Route::get('/squads/create', [SquadController::class, 'create'])->name('squads.create');
-    //Route::get('/squads/{id}', [SquadController::class, 'show'])->name('squads.show');
     Route::post('/squads/create', [SquadController::class, 'store'])->name('squads.store');
 
     // --- GESTIÓN DEL ESCUADRON  ---
@@ -109,20 +110,34 @@ Route::middleware(['auth', 'verified', 'role:squad_member', 'check_invitation'])
 // --- RUTAS DEL CLIENTE ---
 Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     // Su dashboard principal
-    Route::get('/client/dashboard', [DashboardController::class, 'clientDashboard'])->name('client.dashboard');
+    Route::get('/client/dashboard', [ClientDashboardController::class, 'index'])->name('client.dashboard');
     Route::resource('projects', ProjectController::class)->except(['show']);
-    Route::post('/api/ai/generate-project', [AiGeneratorController::class, 'generateProjectDetails'])
-        ->name('ai.generate-project');
-    Route::get('/client/projects', [DashboardController::class, 'clientProjects'])->name('client.projects');
-    Route::get('/client/support', [DashboardController::class, 'clientSupport'])->name('client.support');
-    Route::get('/client/chat', [DashboardController::class, 'clientChat'])->name('client.chat');
-    Route::get('/client/projects/create', [DashboardController::class, 'clientCreateProject'])->name('client.projects.create');
-    Route::get('/client/marketplace', [DashboardController::class, 'clientMarketplace'])->name('client.marketplace');
-
-    
+    Route::post('/api/ai/generate-project', [AiGeneratorController::class, 'generateProjectDetails'])->name('ai.generate-project');
+    Route::get('/client/projects', [ClientDashboardController::class, 'projects'])->name('client.projects');
+    Route::get('/client/support', [ClientDashboardController::class, 'support'])->name('client.support');
+    Route::get('/client/chat', [ClientDashboardController::class, 'chat'])->name('client.chat');
+    Route::get('/client/projects/create', [ClientDashboardController::class, 'createProject'])->name('client.projects.create');
+    Route::get('/client/marketplace', [ClientDashboardController::class, 'marketplace'])->name('client.marketplace');
 
     // Vista de Checkout de Pago de Hitos
-    Route::get('/milestones/{milestone}/checkout', [EscrowController::class, 'checkout'])->name('milestones.checkout');
+    Route::get('/milestones/{milestone}/checkout', [EscrowController::class, 'checkout'])
+        ->can('pay', 'milestone')
+        ->middleware('pro')
+        ->name('milestones.checkout');
+
+    // El cliente dispara el pago (Genera la orden y obtiene el link)
+    Route::post('/milestones/{milestone}/pay', [EscrowController::class, 'payWithPayPal'])
+        ->can('pay', 'milestone')
+        ->middleware('pro')
+        ->name('paypal.pay');
+    // PayPal devuelve al cliente aquí si el pago fue un éxito (Captura el dinero)
+    Route::get('/milestones/{milestone}/paypal-success', [EscrowController::class, 'capturePayPalPayment'])
+        ->can('pay', 'milestone')
+        ->name('paypal.success');
+    // PayPal devuelve al cliente aquí si canceló la ventana
+    Route::get('/milestones/{milestone}/paypal-cancel', [EscrowController::class, 'cancelPayPalPayment'])
+        ->can('pay', 'milestone')
+        ->name('paypal.cancel');
     
     // Gestión de su Perfil de Cliente
     Route::get('/client/profile', [ClientController::class, 'edit'])->name('client.profile.edit');
@@ -157,9 +172,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
 
-    // El cliente puede ver el perfil del squad
-    Route::get('/squads/{squad}', [SquadController::class, 'show'])->name('squads.show');
+    
     // El desarrollador puede ver los detalles del proyecto
+    Route::get('/squads/{squad}', [SquadController::class, 'show'])->name('squads.show');
     Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
     
     // Rutas KYC
@@ -183,13 +198,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Rutas de Objetivos Dinámicos 
     Route::post('/projects/{project}/milestones', [MilestoneController::class, 'store'])->name('projects.milestones.store');
 
-    // Rutas de Escrow y pagos (PayPal)
-    // El cliente dispara el pago (Genera la orden y obtiene el link)
-    Route::post('/milestones/{milestone}/pay', [EscrowController::class, 'payWithPayPal'])->name('paypal.pay');
-    // PayPal devuelve al cliente aquí si el pago fue un éxito (Captura el dinero)
-    Route::get('/milestones/{milestone}/paypal-success', [EscrowController::class, 'capturePayPalPayment'])->name('paypal.success');
-    // PayPal devuelve al cliente aquí si canceló la ventana
-    Route::get('/milestones/{milestone}/paypal-cancel', [EscrowController::class, 'cancelPayPalPayment'])->name('paypal.cancel');
+    
 });
  
 
