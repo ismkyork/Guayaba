@@ -30,9 +30,6 @@ class Squad extends Model
         'pro_ends_at'
     ];
 
-    // Error update_at, cuando cree la columna, lo quitamos -MB
-    const UPDATED_AT = null;
-
     /**
      * Relación: Un Squad pertenece a un Líder (que es un Usuario)
      * Busca la columna 'leader_user_id' en la tabla squads y la conecta con 'id' de users.
@@ -60,7 +57,7 @@ class Squad extends Model
             'id', // Foreign key on projects table...
             'id', // Local key on squads table...
             'project_id' // Local key on project_matches table...
-        )->whereIn('project_matches.status', [ProjectMatch::STATUS_CONTRACT_SIGNED, 'accepted']);
+        )->where('project_matches.status', ProjectMatch::STATUS_CONTRACT_SIGNED);
     }
 
     public function getAvailableCapacityAttribute()
@@ -100,7 +97,6 @@ class Squad extends Model
             ->whereIn('status', [
                 ProjectMatch::STATUS_IN_NEGOTIATION,
                 ProjectMatch::STATUS_CONTRACT_SIGNED,
-                'accepted',
             ])
             ->whereHas('project', function ($query) {
                 $query->whereIn('status', ['open', 'matched', 'in_progress']);

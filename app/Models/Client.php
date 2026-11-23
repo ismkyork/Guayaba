@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 
 class Client extends Model
 {
@@ -24,6 +25,9 @@ class Client extends Model
         'company_name',
         'industry',
         'description',
+        'nationality',
+        'address',
+        'id_document',
     ];
     protected function casts(): array
     {
@@ -45,6 +49,14 @@ class Client extends Model
     public function projects(): HasMany
     {
         return $this->hasMany(Project::class, 'client_id');
+    }
+
+    /**
+     * Relación polimórfica: Billetera del cliente.
+     */
+    public function wallet(): MorphOne
+    {
+        return $this->morphOne(Wallet::class, 'walletable');
     }
 
     /**

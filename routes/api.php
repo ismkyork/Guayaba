@@ -70,5 +70,3 @@ Route::post('/webhooks/paypal', [WebhookController::class, 'handlePayPal']);
 // Route::post('/projects', [ProjectController::class, 'store']);
 // Route::post('/milestones/{milestone}/fund', [EscrowController::class, 'fundMilestone']);
 // Route::post('/milestones/{milestone}/pay/paypal', [EscrowController::class, 'payWithPayPal']);
-// Route::get('/milestones/{milestone}/paypal/success', [EscrowController::class, 'capturePayPalPayment'])->name('paypal.success');
-// Route::get('/milestones/{milestone}/paypal/cancel', [EscrowController::class, 'cancelPayPalPayment'])->name('paypal.cancel');
