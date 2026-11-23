@@ -10,7 +10,8 @@ return [
         'login_required' => 'Debes iniciar sesión con el correo invitado.',
         'welcome' => '¡Bienvenido al equipo!',
         'logo_updated' => 'Logo del equipo actualizado correctamente.',
-        'invitation_declined' => 'Has rechazado la invitación del squad'
+        'invitation_declined' => 'Has rechazado la invitación del squad',
+        'updated' => 'Información del escuadrón actualizada correctamente.',
     ],
     'ai' => [
         'errors' => [
@@ -28,6 +29,17 @@ return [
             'user_has_active_commitments' => 'No se puede eliminar el usuario porque tiene proyectos, contratos o pagos en curso.',
             'squad_has_active_commitments' => 'No se puede eliminar el escuadrón porque tiene proyectos o contratos activos en curso.',
         ],
+        'success' => [
+            'user_created' => 'Usuario creado correctamente.',
+            'user_updated' => 'Usuario actualizado correctamente.',
+            'user_deleted' => 'Usuario eliminado correctamente.',
+            'squad_created' => 'Escuadrón creado correctamente.',
+            'squad_updated' => 'Escuadrón actualizado correctamente.',
+            'squad_deleted' => 'Escuadrón eliminado correctamente.',
+        ],
+    ],
+    'auth' => [
+        'no_role' => 'No tienes un rol asignado para acceder a la plataforma.',
     ],
     'match' => [
         'errors' => [
@@ -77,6 +89,8 @@ return [
             'paypal_completed' => '¡Pago procesado con éxito! Se han depositado $:amount USD en garantía para tu hito.',
         ],
         'errors' => [
+            'already_funded' => 'Este hito ya fue financiado anteriormente y no requiere un nuevo pago.',
+            'unauthorized' => 'No tienes permisos para gestionar el pago de este hito.',
             'wallet_not_found' => 'No se encontraron las billeteras asociadas para procesar la transacción.',
             'insufficient_funds'=> 'Fondos insuficientes en tu billetera disponible.',
             'processing_error' => 'Ocurrió un error al procesar los fondos en garantía.',
@@ -94,7 +108,10 @@ return [
             'corrupt_client_profile' => 'Tu perfil de cliente está incompleto o corrupto. Contacta a soporte.',
         ],
     ],
-
+    'pro_middleware' => [
+        'api_forbidden' => 'Esta función es exclusiva del Plan Pro. ¡Actualiza tu cuenta para desbloquearla!',
+        'web_forbidden' => 'Debes contar con el Plan Pro activo para acceder a esta función.',
+    ],
     'notifications' => [
         'admin_pro_subscription' => [
             'title'   => 'Nueva Suscripción Plan Pro',
@@ -189,5 +206,18 @@ return [
     'chat' => [
         'new_message_in' => 'Nuevo mensaje en :context',
         'new_message_from' => 'Nuevo mensaje de :sender',
+    ],
+    'reviews' => [
+        'created' => 'Reseña registrada correctamente.',
+        'cannot_self'   => 'No puedes realizar una reseña de tu perfil.',
+    ],
+    'skills' => [
+        'available' => 'Habilidad técnica disponible en el catálogo.',
+    ],
+
+    'project_skills' => [
+        'attached'  => 'Habilidad asociada al proyecto correctamente.',
+        'detached'  => 'Habilidad removida del proyecto correctamente.',
+        'not_found' => 'La habilidad indicada no está asociada a este proyecto.',
     ],
 ];

@@ -71,14 +71,17 @@ const respondToInvitation = (url, method = 'post', notifId, actionTaken) => {
 
     router[method](cleanPath, {}, {
         preserveScroll: true,
-        onSuccess: () => {
-            actedNotifications.value[notifId] = actionTaken;
-            console.log("¡Contrato firmado en MySQL!");
+        onSuccess: (page) => {
+            if (page.props.flash?.error) {
+                delete actedNotifications.value[notifId];
+            } else {
+                actedNotifications.value[notifId] = actionTaken;
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         },
-        onError: (errores) => {
+        onError: () => {
             delete actedNotifications.value[notifId];
-            const mensajeError = errores.error || "Operación rechazada por el servidor";
-            alert("No te pudiste unir: " + mensajeError);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
     });
 };
@@ -94,16 +97,14 @@ const respondToProposal = (url, notifId, actionTaken) => {
         onSuccess: (page) => {
             if (page.props.flash?.error) {
                 delete actedNotifications.value[notifId];
-                alert(page.props.flash.error);
-                return;
+             } else {
+                actedNotifications.value[notifId] = actionTaken;
             }
-
-            actedNotifications.value[notifId] = actionTaken;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         },
-        onError: (errores) => {
+        onError: () => {
             delete actedNotifications.value[notifId];
-            const mensajeError = errores.error || "Operación rechazada por el servidor";
-            alert("Error al procesar la propuesta: " + mensajeError);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
     });
 };
@@ -287,18 +288,6 @@ const timeAgo = (dateString) => {
 
                         </template>
 
-                        <template v-else-if="notification.data?.type === 'match_accepted' || notification.data?.type === 'new_message'">
-                            <Link 
-                                v-if="notification.data?.actions?.chat_url"
-                                :href="notification.data.actions.chat_url"
-                                class="px-4 py-2 bg-[#2D6A4F] hover:bg-[#1b4332] text-white font-bold text-xs uppercase tracking-widest transition-all flex items-center gap-1.5 no-underline shadow-sm cursor-pointer"
-                            >
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                                </svg>
-                                {{ notification.data?.type === 'match_accepted' ? 'Entrar a la Negociación →' : 'Ir al Chat →' }}
-                            </Link>
-                        </template>
                         <template v-else-if="notification.data?.type === 'match_accepted' || notification.data?.type === 'new_message'">
                             <Link 
                                 v-if="notification.data?.actions?.chat_url"

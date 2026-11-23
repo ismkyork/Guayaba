@@ -9,7 +9,7 @@ class Milestone extends Model
 {
     use HasFactory;
 
-    // 1. Permitimos que estos campos se llenen automáticamente
+    // Permitimos que estos campos se llenen automáticamente
     protected $fillable = [
         'project_id', 
         'title', 
@@ -20,9 +20,21 @@ class Milestone extends Model
         'due_date'
     ];
 
-    // 2. Le decimos que pertenece a un Proyecto
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_FUNDED = 'funded';
+    public const STATUS_IN_REVIEW = 'in_review';
+    public const STATUS_COMPLETED = 'completed';
+
+    // Le decimos que pertenece a un Proyecto
     public function project()
     {
         return $this->belongsTo(Project::class);
+    }
+    /**
+     * Indica si el hito aún se encuentra pendiente de financiamiento.
+     */
+    public function isPending(): bool
+    {
+        return $this->status === self::STATUS_PENDING;
     }
 }

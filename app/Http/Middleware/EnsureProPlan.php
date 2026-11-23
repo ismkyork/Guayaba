@@ -8,27 +8,32 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureProPlan
 {
+    /**
+     * Verifica que el usuario autenticado (Cliente o Líder de Squad) cuente con el Plan Pro vigente.
+     */
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
 
         // Verificamos si es un cliente Pro o un Squad Pro
-        $isClientPro = $user->clientProfile && $user->clientProfile->plan_type === 'pro';
-        $isSquadPro = $user->ledSquad && $user->ledSquad->plan_type === 'pro';
+        $isClientPro = $user?->clientProfile?->isPro() ?? false;
+        $isSquadPro = $user?->ledSquad?->isPro() ?? false;
 
         if (!$isClientPro && !$isSquadPro) {
-            // Si la petición es de una API/Axios (Vue)
+            // Si la petición proviene de una API/Axios (Vue)
             if ($request->expectsJson()) {
+                $message = __('messages.pro_middleware.api_forbidden');
+
                 return response()->json([
-                    'success' => false,
+                    'success'       => false,
                     'needs_upgrade' => true,
-                    'message' => 'Esta función es exclusiva del plan Pro. ¡Actualiza tu cuenta para desbloquearla!'
+                    'error'         => $message,
+                    'message'       => $message,
                 ], 403);
             }
 
-            // Si es una navegación normal de Inertia
-            return redirect()->route('planes.index')
-                ->with('error', 'Debes ser usuario Pro para acceder a esta función.');
+            return redirect()->route('client.pricing')
+                ->with('error', __('messages.pro_middleware.web_forbidden'));
         }
 
         return $next($request);

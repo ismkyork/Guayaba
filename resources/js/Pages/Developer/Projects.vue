@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
 import ListCard from '@/Components/Dashboards/ListCard.vue';
@@ -13,12 +13,18 @@ const props = defineProps({
     activeProject: {
         type: Object,
         default: null
-    }
+    },
+    availableProjects: {
+        type: Array,
+        default: () => [],
+    },
 });
 
 // Fallback para no romper la vista cuando el developer aún no tiene proyecto asignado.
 const project = computed(() => props.activeProject ?? {
+    id: null,
     name: 'SIN PROYECTO ACTIVO',
+    squad_name: 'SIN ASIGNAR',
     client: 'SIN ASIGNAR',
     budget: 'A CONVENIR',
     description: 'AÚN NO TIENES UN PROYECTO ASIGNADO A TU ESCUADRÓN.',
@@ -30,6 +36,16 @@ const project = computed(() => props.activeProject ?? {
 const completedMilestones = computed(
     () => project.value.milestones.filter(m => m.completed).length
 );
+
+// Cambia el proyecto mostrado recargando únicamente los datos necesarios vía Inertia
+const selectProject = (event) => {
+    const projectId = event.target.value;
+    if (!projectId) return;
+
+    router.get(route('dev.projects'), { project: projectId }, {
+        preserveScroll: true,
+    });
+};
 </script>
 
 <template>
@@ -38,7 +54,32 @@ const completedMilestones = computed(
     <SectionTitle
         :title="'Detalle del Proyecto'"
         :subtitle="`${project.name} - ${project.client}`"
-    />
+    >
+        <template #actions v-if="availableProjects.length > 0">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                <label
+                    for="dev-project-selector"
+                    class="text-[10px] font-black text-slate-500 uppercase tracking-widest whitespace-nowrap"
+                >
+                    Proyecto ({{ availableProjects.length }}):
+                </label>
+                <select
+                    id="dev-project-selector"
+                    :value="project.id"
+                    @change="selectProject"
+                    class="bg-white border-2 border-slate-300 text-slate-900 text-xs font-bold uppercase px-3 py-2 focus:outline-none focus:border-[#E85D75] min-w-[240px] max-w-xs cursor-pointer shadow-sm"
+                >
+                    <option
+                        v-for="item in availableProjects"
+                        :key="item.id"
+                        :value="item.id"
+                    >
+                        {{ item.name }} ({{ item.squad_name }})
+                    </option>
+                </select>
+            </div>
+        </template>
+    </SectionTitle>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Hitos del Proyecto -->
@@ -81,6 +122,10 @@ const completedMilestones = computed(
                     <div class="flex justify-between items-center pt-3 border-t-2 border-slate-200">
                         <span class="text-sm text-slate-500 font-bold uppercase tracking-wider">Hitos Completados</span>
                         <span class="text-sm font-bold text-slate-900">{{ completedMilestones }}/{{ project.milestones.length }}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-slate-500 font-bold uppercase tracking-wider">Squad</span>
+                        <span class="text-sm font-bold text-slate-900">{{ project.squad_name }}</span>
                     </div>
                     <div class="flex justify-between items-center">
                         <span class="text-sm text-slate-500 font-bold uppercase tracking-wider">Cliente</span>

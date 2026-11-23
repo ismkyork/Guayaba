@@ -13,7 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Inertia\Response;
 use Illuminate\Support\Facades\Auth;
 use App\Models\User;
-
+use App\Http\Requests\UpdateSquadRequest;
 
 class SquadController extends Controller
 {
@@ -134,7 +134,15 @@ class SquadController extends Controller
         return redirect()->route('squads.edit', $squad->id)
                          ->with('success', 'Squad creado exitosamente.');
     }
+    /**
+     * Actualiza la información editable del escuadrón (biografía, nombre o especialidad).
+     */
+    public function update(UpdateSquadRequest $request, Squad $squad): RedirectResponse
+    {
+        $squad->update($request->validated());
 
+        return back()->with('success', __('messages.squads.updated'));
+    }
     // Actualiza el logo del equipo
     public function updateLogo(UpdateSquadLogoRequest $request, Squad $squad)
     {
@@ -202,21 +210,22 @@ class SquadController extends Controller
     }
 
     // Muestra el perfil público del escuadrón
-    public function show(Request $request, Squad $squad)
+    public function show(Request $request, Squad $squad): Response
     {
-        /** @var User $user */
+       /** @var User $user */
         $user = $request->user();
-        $isLeader = $squad->leader_user_id === Auth::id();
+        $isLeader = $squad->leader_user_id === $user->id;
 
-        return Inertia::render('Developer/Squads/Show', $this->buildSquadViewData($squad, $isLeader));
+        return Inertia::render('Developer/Squads/Show', $this->buildSquadViewData($squad, $isLeader, $user));
     }
     
     // Muestra la vista de administración del escuadrón exclusivamente para su líder.
-    public function edit(Request $request, Squad $squad)
+    public function edit(Request $request, Squad $squad): Response
     {
         /** @var User $user */
         $user = $request->user();
         abort_if($squad->leader_user_id !== $user->id, 403, 'Acceso denegado. Solo el líder puede administrar este equipo.');
-        return Inertia::render('Developer/Squads/Show', $this->buildSquadViewData($squad, true));
+
+        return Inertia::render('Developer/Squads/Show', $this->buildSquadViewData($squad, true, $user));
     }
 }

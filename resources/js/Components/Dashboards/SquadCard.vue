@@ -20,11 +20,14 @@ const clientProjects = computed(() => {
 const inviteSent = ref(false); 
 const isHiring = ref(false);
 const isSelectingProject = ref(false);
+const localWarning = ref('');
 const selectedProjectId = ref(clientProjects.value[0]?.id || null);
 
 const initiateHire = () => {
+    localWarning.value = '';
+    
     if (clientProjects.value.length === 0) {
-        alert('Primero debes publicar un Proyecto en tu Panel para poder invitar a un Squad.');
+        localWarning.value = 'Primero debes publicar un Proyecto en tu Panel para poder invitar a un Squad.';
         return;
     }
 
@@ -46,6 +49,7 @@ const confirmMultiProjectHire = () => {
 // Disparo al backend: apunta a ProjectMatchController@inviteSquad
 const dispatchInvite = (projectId) => {
     isHiring.value = true;
+    localWarning.value = '';
 
     const routeName = typeof route().has === 'function' && route().has('matches.invite') 
         ? 'matches.invite' 
@@ -57,21 +61,23 @@ const dispatchInvite = (projectId) => {
         preserveScroll: true,
         onSuccess: (page) => {
             isHiring.value = false;
+            isSelectingProject.value = false;
 
             //  Verificamos si Laravel devolvió un mensaje de error en la sesión
-            const flashError = page.props.flash?.error || page.props.error;
-            if (flashError) {
-                alert(flashError);
-                isSelectingProject.value = false;
-                return;
+           const flashError = page.props.flash?.error || page.props.error;
+            if (!flashError) {
+                inviteSent.value = true;
             }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
             
-            isSelectingProject.value = false;
-            inviteSent.value = true;
-            const successMsg = page.props.flash?.success || 'Invitación enviada al Squad con éxito.';
-            alert(successMsg);
         },
-        onError: (errors) => { isHiring.value = false; console.error(errors); alert('Ocurrió un error al enviar la invitación.') }
+        onError: (errors) => {
+            isHiring.value = false;
+            isSelectingProject.value = false;
+            console.error(errors);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
     });
 };
 
@@ -119,6 +125,9 @@ const getStars = (rating) => {
 
         <!-- Botón / Selector de proyecto -->
         <div class="p-4 border-t-2 border-slate-300 bg-slate-50/50 space-y-3">
+            <p v-if="localWarning" class="text-xs font-bold text-rose-600 text-center">
+                {{ localWarning }}
+            </p>
             <!-- Selector de proyecto cuando hay múltiples -->
             <div v-if="isSelectingProject" class="space-y-2 animate-in fade-in duration-200">
                 <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500">¿Para cuál proyecto?</label>
@@ -131,6 +140,7 @@ const getStars = (rating) => {
                     </button>
                 </div>
             </div>
+       
 
             <!-- Botón principal de contratar -->
             <button 
