@@ -3,31 +3,22 @@ import { ref, computed } from 'vue';
 import { router } from '@inertiajs/vue3';
 
 const props = defineProps({
-    filters: {
-        type: Object,
-        default: () => ({})
-    },
-    routeName: {
-        type: String,
-        required: true
-    },
-    placeholder: {
-        type: String,
-        default: 'Buscar proyectos...'
-    },
-    showComplexity: {
-        type: Boolean,
-        default: true
-    },
-    showBudget: {
-        type: Boolean,
-        default: true
-    }
+    filters: { type: Object, default: () => ({}) },
+    routeName: { type: String, required: true },
+    placeholder: { type: String, default: 'Buscar...' },
+    showComplexity: { type: Boolean, default: true },
+    showBudget: { type: Boolean, default: true },
+    showReputation: { type: Boolean, default: false },
+    showCompletedProjects: { type: Boolean, default: false },
+    showMembers: { type: Boolean, default: false },
 });
 
 const search = ref(props.filters.search || '');
 const complexity = ref(props.filters.complexity_score || '');
 const budget = ref(props.filters.budget_range || '');
+const reputation = ref(props.filters.reputation || '');
+const completedProjects = ref(props.filters.completed_projects || '');
+const members = ref(props.filters.members || '');
 
 let searchTimeout = null;
 
@@ -40,13 +31,12 @@ const applyFilters = () => {
             {
                 search: search.value || undefined,
                 complexity_score: complexity.value || undefined,
-                budget_range: budget.value || undefined
+                budget_range: budget.value || undefined,
+                reputation: reputation.value || undefined,
+                completed_projects: completedProjects.value || undefined,
+                members: members.value || undefined,
             },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            }
+            { preserveState: true, preserveScroll: true, replace: true }
         );
     }, 300);
 };
@@ -55,10 +45,12 @@ const clearFilters = () => {
     search.value = '';
     complexity.value = '';
     budget.value = '';
+    reputation.value = '';
+    completedProjects.value = '';
+    members.value = '';
     applyFilters();
 };
 
-// Opciones de complejidad (rangos)
 const complexityOptions = [
     { value: '', label: 'Todas las complejidades' },
     { value: '10-25', label: 'Baja (10-25) - CRUD básico, Landing Pages' },
@@ -67,18 +59,41 @@ const complexityOptions = [
     { value: '76-100', label: 'Crítica (76-100) - IA, Blockchain, Bancario' }
 ];
 
-// Opciones de presupuesto (deben coincidir con los valores guardados en BDD)
 const budgetOptions = [
-    { value: '',                  label: 'Todos los presupuestos' },
-    { value: '0-5000',            label: 'Menos de $5,000' },
-    { value: '5000-10000',        label: '$5,000 - $10000' },
-    { value: '10000-20000',       label: '$10,000 - $20000' },
-    { value: '20000-999999999',   label: '$20,000 o más' }
+    { value: '', label: 'Todos los presupuestos' },
+    { value: '0-5000', label: 'Menos de $5,000' },
+    { value: '5000-10000', label: '$5,000 - $10,000' },
+    { value: '10000-20000', label: '$10,000 - $20,000' },
+    { value: '20000-999999999', label: '$20,000 o más' }
 ];
 
-const hasActiveFilters = computed(() => {
-    return search.value || complexity.value || budget.value;
-});
+const reputationOptions = [
+    { value: '', label: 'Cualquier reputación' },
+    { value: '1', label: '1 estrella' },
+    { value: '2', label: '2 estrellas' },
+    { value: '3', label: '3 estrellas' },
+    { value: '4', label: '4 estrellas' },
+    { value: '5', label: '5 estrellas' },
+];
+
+const completedProjectsOptions = [
+    { value: '', label: 'Cualquier cantidad' },
+    { value: '1-10', label: '1 - 10 proyectos' },
+    { value: '10-50', label: '10 - 50 proyectos' },
+    { value: '50-100', label: '50 - 100 proyectos' },
+    { value: '100-999999', label: '100+ proyectos' },
+];
+
+const membersOptions = [
+    { value: '', label: 'Cualquier tamaño' },
+    { value: '1-2', label: '1 - 2 miembros' },
+    { value: '3-5', label: '3 - 5 miembros' },
+];
+
+const hasActiveFilters = computed(() =>
+    search.value || complexity.value || budget.value ||
+    reputation.value || completedProjects.value || members.value
+);
 
 const getComplexityLabel = (value) => {
     const found = complexityOptions.find(opt => opt.value === value);
@@ -98,37 +113,51 @@ const getComplexityBadgeClass = (value) => {
 
 <template>
     <div class="bg-white border-2 border-slate-300 p-4 shadow-lg mb-8">
-        <!-- Filtros activos -->
         <div v-if="hasActiveFilters" class="flex flex-wrap gap-2 mb-3 pb-3 border-b-2 border-slate-100">
             <span class="text-xs font-bold text-slate-500 uppercase tracking-wider mr-1">Filtros activos:</span>
+
             <span v-if="search" class="inline-flex items-center gap-1 px-2 py-1 bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">
                 {{ search }}
                 <button @click="search = ''; applyFilters()" class="hover:text-rose-900">×</button>
             </span>
+
             <span v-if="complexity" :class="['inline-flex items-center gap-1 px-2 py-1 border text-xs font-bold', getComplexityBadgeClass(complexity)]">
                 {{ getComplexityLabel(complexity) }}
                 <button @click="complexity = ''; applyFilters()" class="hover:text-slate-900">×</button>
             </span>
+
             <span v-if="budget" class="inline-flex items-center gap-1 px-2 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
                 {{ budget }}
                 <button @click="budget = ''; applyFilters()" class="hover:text-emerald-900">×</button>
             </span>
-            <button 
-                @click="clearFilters"
-                class="text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-[#E85D75] transition-colors ml-auto"
-            >
+
+            <span v-if="reputation" class="inline-flex items-center gap-1 px-2 py-1 bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">
+                {{ reputation }} ★
+                <button @click="reputation = ''; applyFilters()" class="hover:text-amber-900">×</button>
+            </span>
+
+            <span v-if="completedProjects" class="inline-flex items-center gap-1 px-2 py-1 bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">
+                {{ completedProjects }} proyectos
+                <button @click="completedProjects = ''; applyFilters()" class="hover:text-indigo-900">×</button>
+            </span>
+
+            <span v-if="members" class="inline-flex items-center gap-1 px-2 py-1 bg-cyan-50 text-cyan-700 border border-cyan-200 text-xs font-bold">
+                {{ members }} miembros
+                <button @click="members = ''; applyFilters()" class="hover:text-cyan-900">×</button>
+            </span>
+
+            <button @click="clearFilters" class="text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-[#E85D75] transition-colors ml-auto">
                 Limpiar todo
             </button>
         </div>
 
         <div class="flex flex-col md:flex-row gap-3">
-            <!-- Búsqueda -->
             <div class="flex-1">
                 <div class="relative">
                     <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
-                    <input 
+                    <input
                         v-model="search"
                         type="text"
                         :placeholder="placeholder"
@@ -138,29 +167,33 @@ const getComplexityBadgeClass = (value) => {
                 </div>
             </div>
 
-            <!-- Complejidad -->
             <div v-if="showComplexity" class="w-full md:w-56">
-                <select 
-                    v-model="complexity"
-                    @change="applyFilters"
-                    class="w-full px-4 py-2.5 bg-white border-2 border-slate-200 text-slate-800 focus:outline-none focus:border-[#E85D75] transition-colors text-sm appearance-none cursor-pointer"
-                >
-                    <option v-for="opt in complexityOptions" :key="opt.value" :value="opt.value">
-                        {{ opt.label }}
-                    </option>
+                <select v-model="complexity" @change="applyFilters" class="w-full px-4 py-2.5 bg-white border-2 border-slate-200 text-slate-800 focus:outline-none focus:border-[#E85D75] text-sm cursor-pointer">
+                    <option v-for="opt in complexityOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
                 </select>
             </div>
 
-            <!-- Presupuesto -->
             <div v-if="showBudget" class="w-full md:w-48">
-                <select 
-                    v-model="budget"
-                    @change="applyFilters"
-                    class="w-full px-4 py-2.5 bg-white border-2 border-slate-200 text-slate-800 focus:outline-none focus:border-[#E85D75] transition-colors text-sm appearance-none cursor-pointer"
-                >
-                    <option v-for="opt in budgetOptions" :key="opt.value" :value="opt.value">
-                        {{ opt.label }}
-                    </option>
+                <select v-model="budget" @change="applyFilters" class="w-full px-4 py-2.5 bg-white border-2 border-slate-200 text-slate-800 focus:outline-none focus:border-[#E85D75] text-sm cursor-pointer">
+                    <option v-for="opt in budgetOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                </select>
+            </div>
+
+            <div v-if="showReputation" class="w-full md:w-48">
+                <select v-model="reputation" @change="applyFilters" class="w-full px-4 py-2.5 bg-white border-2 border-slate-200 text-slate-800 focus:outline-none focus:border-[#E85D75] text-sm cursor-pointer">
+                    <option v-for="opt in reputationOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                </select>
+            </div>
+
+            <div v-if="showCompletedProjects" class="w-full md:w-48">
+                <select v-model="completedProjects" @change="applyFilters" class="w-full px-4 py-2.5 bg-white border-2 border-slate-200 text-slate-800 focus:outline-none focus:border-[#E85D75] text-sm cursor-pointer">
+                    <option v-for="opt in completedProjectsOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                </select>
+            </div>
+
+            <div v-if="showMembers" class="w-full md:w-48">
+                <select v-model="members" @change="applyFilters" class="w-full px-4 py-2.5 bg-white border-2 border-slate-200 text-slate-800 focus:outline-none focus:border-[#E85D75] text-sm cursor-pointer">
+                    <option v-for="opt in membersOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
                 </select>
             </div>
         </div>
