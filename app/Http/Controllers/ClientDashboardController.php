@@ -213,7 +213,7 @@ class ClientDashboardController extends Controller
     public function marketplace(Request $request): Response
     {
        $completedMatchesConstraint = function ($query): void {
-            $query->whereIn('status', [ProjectMatch::STATUS_CONTRACT_SIGNED, 'accepted'])
+            $query->where('status', ProjectMatch::STATUS_CONTRACT_SIGNED)
                 ->whereHas('project', fn ($projectQuery) => $projectQuery->where('status', 'completed'));
         };
 

@@ -167,7 +167,7 @@ class ProjectController extends Controller
         $projects = Project::query()
             ->whereHas('matches', function ($query) use ($userSquadIds) {
                 $query->whereIn('squad_id', $userSquadIds)
-                    ->whereIn('status', [ProjectMatch::STATUS_CONTRACT_SIGNED, 'accepted']);
+                    ->where('status', ProjectMatch::STATUS_CONTRACT_SIGNED);
             })
             ->whereIn('status', ['matched', 'in_progress'])
             ->with([
@@ -175,7 +175,7 @@ class ProjectController extends Controller
                 'milestones',
                 'matches' => function ($query) use ($userSquadIds) {
                     $query->whereIn('squad_id', $userSquadIds)
-                        ->whereIn('status', [ProjectMatch::STATUS_CONTRACT_SIGNED, 'accepted'])
+                        ->where('status', ProjectMatch::STATUS_CONTRACT_SIGNED)
                         ->with('squad:id,squad_name,leader_user_id');
                 },
             ])

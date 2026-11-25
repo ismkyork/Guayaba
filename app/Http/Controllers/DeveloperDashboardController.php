@@ -8,6 +8,7 @@ use App\Models\Squad;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Illuminate\Support\Carbon;
 
 class DeveloperDashboardController extends Controller
 {
@@ -56,17 +57,41 @@ class DeveloperDashboardController extends Controller
         }
 
         $activeProject = null;
+        $tasks = [];
+        $activeProjectsCount = 0;
+        $pendingTasksCount = 0;
+        $earningsAmount = 0.0;
+        $inProgressAmount = 0.0;
 
         if ($currentSquad) {
-            $project = Project::query()
+            $squadProjects = Project::query()
                 ->whereHas('matches', function ($query) use ($currentSquad) {
                     $query->where('squad_id', $currentSquad->id)
-                        ->whereIn('status', [ProjectMatch::STATUS_CONTRACT_SIGNED, 'accepted']);
+                        ->where('status', ProjectMatch::STATUS_CONTRACT_SIGNED);
                 })
-                ->whereIn('status', ['matched', 'in_progress'])
-                ->with(['client.user', 'milestones'])
+                ->with(['client.user:id,name,last_name', 'milestones'])
                 ->latest('id')
-                ->first();
+                ->get();
+
+            $activeProjects = $squadProjects->whereIn('status', ['matched', 'in_progress'])->values();
+            $activeProjectsCount = $activeProjects->count();
+
+            $allMilestones = $squadProjects->flatMap(fn (Project $p) => $p->milestones);
+            $pendingTasksCount = $allMilestones->where('status', '!=', 'completed')->count();
+
+            $squadWallet = $currentSquad->wallet()->first();
+            $completedMilestonesAmount = (float) $allMilestones->where('status', 'completed')->sum('amount');
+            $heldMilestonesAmount = (float) $allMilestones->whereIn('status', ['funded', 'in_review'])->sum('amount');
+
+            $earningsAmount = ($squadWallet && (float) $squadWallet->balance_available > 0)
+                ? (float) $squadWallet->balance_available
+                : $completedMilestonesAmount;
+
+            $inProgressAmount = ($squadWallet && (float) $squadWallet->balance_held > 0)
+                ? (float) $squadWallet->balance_held
+                : $heldMilestonesAmount;
+
+            $project = $activeProjects->first();
 
             if ($project) {
                 $clientName = $project->client
@@ -89,14 +114,38 @@ class DeveloperDashboardController extends Controller
                         : 'SIN DESCRIPCIÓN REGISTRADA.',
                     'progress'    => $progress,
                 ];
+
+                $tasks = $project->milestones
+                    ->sortBy(fn ($m) => $m->due_date ? Carbon::parse($m->due_date)->timestamp : PHP_INT_MAX)
+                    ->values()
+                    ->map(fn ($m): array => [
+                        'id'        => $m->id,
+                        'name'      => mb_strtoupper($m->title ?? 'HITO SIN TÍTULO', 'UTF-8'),
+                        'completed' => $m->status === 'completed',
+                        'dueDate'   => $m->due_date
+                            ? Carbon::parse($m->due_date)->format('Y-m-d')
+                            : 'POR DEFINIR',
+                    ])
+                    ->all();
             }
         }
+
+        $formatMoney = static fn (float $amount): string => $amount >= 1000
+            ? '$' . number_format($amount / 1000, 1) . 'K'
+            : '$' . number_format($amount, 0);
 
         return Inertia::render('Developer/Dashboard', [
             'managedSquadId'   => $managedSquad?->id,
             'squadMembers'     => $squadMembers,
             'isSquadLeader'    => $isLeader,
             'activeProject'    => $activeProject,
+            'tasks'            => $tasks,
+            'summary'          => [
+                'earnings'       => $formatMoney($earningsAmount),
+                'inProgress'     => $formatMoney($inProgressAmount),
+                'activeProjects' => $activeProjectsCount,
+                'pendingTasks'   => $pendingTasksCount,
+            ],
             'planCapabilities' => $currentSquad ? $currentSquad->getPlanCapabilities() : [
                 'plan_type'           => Squad::PLAN_ESENCIAL,
                 'is_pro'              => false,
@@ -104,6 +153,7 @@ class DeveloperDashboardController extends Controller
                 'featured_visibility' => false,
             ],
         ]);
+    
     }
     /**
      * Delega el listado de proyectos del desarrollador al ProjectController.
