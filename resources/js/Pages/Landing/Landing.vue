@@ -4,10 +4,8 @@ import { Head } from '@inertiajs/vue3';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-// Importamos la hoja de estilos
 import '../../../css/landing.css';
 
-// Importamos los Partials
 import LandingNavbar from './Partials/LandingNavbar.vue';
 import LandingHero from './Partials/LandingHero.vue';
 import LandingFeatures from './Partials/LandingFeatures.vue';
@@ -17,7 +15,7 @@ import LandingPricing from './Partials/LandingPricing.vue';
 gsap.registerPlugin(ScrollTrigger);
 
 onMounted(() => {
-    // Animaciones globales de revelado (Se aplican a todo el DOM, incluyendo hijos)
+    // Animaciones
     gsap.utils.toArray('.reveal-section').forEach((el) => {
         gsap.fromTo(
             el,

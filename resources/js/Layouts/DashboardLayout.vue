@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { router, Link, usePage } from '@inertiajs/vue3';
+import logoGuayaba from '@/Assets/guayabalogo.png';
 import gsap from 'gsap';
 
 const page = usePage();
@@ -287,8 +288,8 @@ onUnmounted(() => {
             <div class="flex justify-between items-center px-6 py-4">
                 <!-- Logo + título -->
                 <div class="flex items-center gap-4">
-                    <div class="w-10 h-10 bg-gradient-to-br from-[#E85D75] to-[#2D6A4F] flex items-center justify-center shadow-md">
-                        <span class="text-white font-black text-xl">G</span>
+                    <div class="w-10 h-10 flex items-center justify-center shrink-0">
+                        <img :src="logoGuayaba" alt="Guayaba Logo" class="w-full h-full object-contain" />
                     </div>
                     <h1 class="text-slate-800 font-black text-xl tracking-tight">{{ roleConfig.title }}</h1>
                     <div :class="['px-3 py-1 text-xs font-bold uppercase tracking-wider border-2', roleConfig.badgeClass]">
