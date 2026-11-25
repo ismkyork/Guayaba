@@ -286,6 +286,32 @@ class ProjectMatchController extends Controller
         }
     }
 
+
+    // Propone o actualiza el precio y los días de entrega en la sala de negociación
+    public function proposeTerms(Request $request, ProjectMatch $match)
+    {
+        abort_unless($match->isParticipant($request->user()), 403, __('messages.match.errors.unauthorized'));
+
+        if ($match->status !== ProjectMatch::STATUS_IN_NEGOTIATION) {
+            return redirect()->back()->with('error', __('messages.match.errors.already_processed'));
+        }
+
+        $validated = $request->validate([
+            'proposed_price' => ['required', 'numeric', 'min:1'],
+            'proposed_duration_days' => ['required', 'integer', 'min:1'],
+        ]);
+
+        try {
+            $this->negotiationService->proposeTerms($match, $validated);
+            return redirect()->back()->with('success', 'Términos actualizados. Ambas partes deben firmar nuevamente.');
+        } catch (BusinessLogicException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            report($e);
+            return redirect()->back()->with('error', __('messages.match.errors.internal_error'));
+        }
+    }
+
     //Registra la aprobación de una de las partes en el chat
     //Sella el contrato si los dos aceptan
     public function approveStep(ApproveNegotiationStepRequest $request, ProjectMatch $match)
@@ -310,24 +336,36 @@ class ProjectMatchController extends Controller
     }
 
     // Carga la interfaz visual de la Sala de Negociación
+    // Carga la interfaz visual de la Sala de Negociación
     public function viewChat(Request $request, ProjectMatch $match)
     {
-        // Cargamos los datos del proyecto, cliente y escuadrón
+        $user = $request->user();
+        abort_unless($match->isParticipant($user), 403, __('messages.match.errors.unauthorized'));
+
         $match->loadMissing([
             'project.client.user',
-            'squad.leader'
+            'squad.leader',
+            'squad.members',
+            'messages.sender',
         ]);
+
         $client = $match->project->client;
         $isClientPro = $client && $client->isPro();
+        $initialMilestone = $match->project->milestones()->orderBy('id')->first();
 
         return Inertia::render('Negotiation/Chat', [
             'match' => $match,
-            // Reglas de negocio Freemium para el frontend de la sala de negociación:
+            'messages' => $match->messages,
+            'splits' => \App\Models\ProjectSplit::where('project_id', $match->project_id)->get(),
+            'members' => $match->squad->members,
+            'isClient' => $match->isClient($user),
+            'isSquadLeader' => $match->isSquadLeader($user),
+            'initialMilestoneId' => $initialMilestone?->id,
             'membershipCapabilities' => [
                 'is_client_pro' => $isClientPro,
-                'can_use_realtime_chat' => $isClientPro, // Bloquea el input de chat si el cliente es esencial
-                'contract_access' => $isClientPro ? 'full' : 'preamble_only', // Solo encabezado vs contrato completo IA
-                'can_use_escrow' => $isClientPro, // Habilita o bloquea el paso a pasarela Escrow
+                'can_use_realtime_chat' => $isClientPro,
+                'contract_access' => $isClientPro ? 'full' : 'preamble_only',
+                'can_use_escrow' => true, // Habilitado para que cualquier cliente pague el anticipo del 50%[cite: 15]
             ],
         ]);
     }

@@ -1,9 +1,0 @@
-app/Http/Controllers/ProjectController.php:            if (str_contains($complexity, '-')) {
-app/Http/Controllers/ProjectController.php:                [$min, $max] = explode('-', $complexity);
-config/cache.php:    'prefix' => env('CACHE_PREFIX', Str::slug((string) env('APP_NAME', 'laravel')).'-cache-'),
-config/database.php:            'prefix' => env('REDIS_PREFIX', Str::slug((string) env('APP_NAME', 'laravel')).'-database-'),
-config/session.php:        Str::slug((string) env('APP_NAME', 'laravel')).'-session'
-database/seeders/DatabaseSeeder.php:                        'negotiation_started_at' => fake()->dateTimeBetween('-3 months', '-2 months'),
-resources/js/Pages/Admin/Dashboard.vue:    { id: 3, action: 'USUARIO REGISTRADO', project: '-', user: 'CARLOS M.', time: 'HACE 3 DIAS' }
-resources/js/Pages/Admin/Squads.vue:                <td class="py-4 px-5 text-slate-600">{{ squad.leader?.email || '-' }}</td>
-resources/views/app.blade.php:<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
