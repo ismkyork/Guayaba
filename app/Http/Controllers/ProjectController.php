@@ -288,17 +288,21 @@ class ProjectController extends Controller
     /**
      * Muestra el detalle de un proyecto específico o redirige al listado según el rol del usuario.
      */
-    public function show(Request $request, Project$project): Response|RedirectResponse
+    public function show(Request $request, Project $project): Response|RedirectResponse
     {
-        $user =$request->user();
+        $user = $request->user();
 
-        // Si quien entra es el cliente dueño del proyecto, lo llevamos a su panel de proyectos
+        // Si quien entra es un cliente que no es dueño del proyecto, lo bloqueamos redirigiéndolo a su panel
         if ($user->role?->name === 'client') {
-            return redirect()->route('client.projects');
+            $clientProfileId = $user->clientProfile?->id;
+
+            if (!$clientProfileId || (int) $project->client_id !== (int) $clientProfileId) {
+                return redirect()->route('client.projects');
+            }
         }
 
         $project->load(['client.user', 'skills', 'milestones']);
-        $isClientPro = $project->client &&$project->client->isPro();
+        $isClientPro = $project->client && $project->client->isPro();
 
         return Inertia::render('Developer/ProjectDetail', [
             'project' => [
