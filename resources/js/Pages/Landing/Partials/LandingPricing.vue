@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import logoGuayaba from '@/Assets/guayabalogo.png';
 import { Link } from '@inertiajs/vue3';
 
 const audience = ref('client');
@@ -50,7 +51,9 @@ const squadPlans = [
     <footer class="border-t border-slate-200 bg-white py-8 px-6 pb-28">
         <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
             <div class="flex items-center gap-2">
-                <div class="w-6 h-6 bg-gradient-to-br from-[#E85D75] to-[#2D6A4F]" />
+                <div class="w-8 h-8 flex items-center justify-center shrink-0">
+                    <img :src="logoGuayaba" alt="Guayaba Logo" class="w-full h-full object-contain" />
+                </div>
                 <span class="text-slate-800 font-semibold">Guayaba</span>
             </div>
             <p>© {{ new Date().getFullYear() }} Guayaba — Marketplace de talento tecnológico.</p>

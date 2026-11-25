@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
+import logoGuayaba from '@/Assets/guayabalogo.png';
 import { Link } from '@inertiajs/vue3';
 
 const scrollProgress = ref(0);
@@ -35,8 +36,8 @@ onUnmounted(() => {
     <nav class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-3xl bg-white/85 backdrop-blur-xl border border-slate-200/80 px-4 py-2.5 shadow-xl shadow-slate-300/40">
         <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 shrink-0">
-                <div class="w-8 h-8 bg-gradient-to-br from-[#E85D75] to-[#2D6A4F] flex items-center justify-center text-white font-bold text-sm shadow-sm">
-                    G
+                <div class="w-8 h-8 flex items-center justify-center shrink-0">
+                    <img :src="logoGuayaba" alt="Guayaba Logo" class="w-full h-full object-contain" />
                 </div>
                 <span class="font-semibold text-slate-800 text-sm hidden sm:inline">Guayaba</span>
             </div>
