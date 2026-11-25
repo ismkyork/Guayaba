@@ -14,47 +14,60 @@ class ProjectSplitController extends Controller
      */
     public function proposeSplits(Request $request, Project $project)
     {
-        // 1. Validamos que envíen un array de splits: [{user_id: 1, percentage: 50}, {user_id: 2, percentage: 50}]
         $request->validate([
             'splits' => 'required|array',
             'splits.*.user_id' => 'required|exists:users,id',
-            'splits.*.percentage' => 'required|numeric|min:1|max:100',
+            'splits.*.percentage' => 'required|numeric|min:0|max:100',
         ]);
 
         $squad = $request->user()->ledSquad;
 
-        if (!$squad || $project->squad_id !== $squad->id) {
-            return response()->json(['error' => 'No tienes permiso para hacer esto.'], 403);
+        $hasMatch = $squad && $project->matches()
+            ->where('squad_id', $squad->id)
+            ->exists();
+
+        if (!$hasMatch) {
+            if ($request->expectsJson()) {
+                return response()->json(['error' => 'No tienes permiso para hacer esto.'], 403);
+            }
+            abort(403, 'No tienes permiso para hacer esto.');
         }
 
-        // 2. Validación Matemática: ¿Suma exactamente 100?
-        $suma = collect($request->splits)->sum('percentage');
-        
-        // Usamos round() por si mandan 33.33 + 33.33 + 33.34
+        // Filtramos miembros con porcentaje mayor a 0
+        $activeSplits = collect($request->splits)->filter(fn ($s) => $s['percentage'] > 0);
+        $suma = $activeSplits->sum('percentage');
+
         if (round($suma) != 100) {
-            return response()->json(['error' => "Los porcentajes suman {$suma}%. Deben sumar exactamente 100%."], 422);
+            $msg = "Los porcentajes suman {$suma}%. Deben sumar exactamente 100%.";
+            if ($request->expectsJson()) {
+                return response()->json(['error' => $msg], 422);
+            }
+            return redirect()->back()->with('error', $msg);
         }
 
-        DB::transaction(function () use ($request, $project, $squad) {
-            // Borramos propuestas viejas si el líder está recalculando
+        DB::transaction(function () use ($activeSplits, $project, $squad, $request) {
             ProjectSplit::where('project_id', $project->id)->delete();
 
-            // Insertamos las nuevas
-            foreach ($request->splits as $split) {
+            foreach ($activeSplits as $split) {
+                // Si el porcentaje es del propio líder, lo marcamos aceptado de una vez
+                $isLeaderSelf = (int) $split['user_id'] === (int) $request->user()->id;
+
                 ProjectSplit::create([
                     'project_id' => $project->id,
                     'squad_id' => $squad->id,
                     'user_id' => $split['user_id'],
                     'percentage' => $split['percentage'],
-                    'status' => 'pending'
+                    'status' => $isLeaderSelf ? 'accepted' : 'pending'
                 ]);
-
-                // OPCIONAL: Aquí puedes disparar una notificación a cada usuario
-                // User::find($split['user_id'])->notify(new SplitProposedNotification($project, $split['percentage']));
             }
         });
 
-        return response()->json(['success' => true, 'message' => 'Porcentajes asignados. Esperando confirmación del equipo.']);
+        $successMsg = 'Porcentajes asignados. Esperando confirmación del equipo.';
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'message' => $successMsg]);
+        }
+
+        return redirect()->back()->with('success', $successMsg);
     }
 
     /**
@@ -68,6 +81,10 @@ class ProjectSplitController extends Controller
 
         $split->update(['status' => 'accepted']);
 
-        return response()->json(['success' => true, 'message' => 'Has aceptado tu porcentaje.']);
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'message' => 'Has aceptado tu porcentaje.']);
+        }
+
+        return redirect()->back()->with('success', 'Has aceptado tu porcentaje.');
     }
 }

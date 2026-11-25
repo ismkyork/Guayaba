@@ -22,6 +22,7 @@ use App\Http\Controllers\MembershipController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\ClientDashboardController;
 use App\Http\Controllers\DeveloperDashboardController;
+use App\Http\Controllers\ProjectSplitController;
 
 Route::get('/', function () {
     return Inertia::render('Landing/Landing', [
@@ -190,14 +191,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
 
     //Rutas del chat de negociación
+    // Rutas del chat de negociación
     Route::get('/matches/{match}/chat', [ProjectMatchController::class, 'viewChat'])->name('chat.view');
+    Route::post('/matches/{match}/propose-terms', [ProjectMatchController::class, 'proposeTerms'])->name('matches.proposeTerms');
     Route::post('/matches/{match}/approve', [ProjectMatchController::class, 'approveStep'])->name('matches.approve');
+    Route::post('/projects/{project}/splits', [ProjectSplitController::class, 'store'])->name('projects.splits.store');
     Route::get('/api/matches/{match}/messages', [MatchChatController::class, 'show'])->name('api.matches.messages.show');
     Route::post('/api/matches/{match}/messages', [MatchChatController::class, 'store'])->name('api.matches.messages.store');
 
     // Rutas de Objetivos Dinámicos 
     Route::post('/projects/{project}/milestones', [MilestoneController::class, 'store'])->name('projects.milestones.store');
 
+    // Rutas de Splits (Reparto de porcentajes del Squad)
+    Route::post('/projects/{project}/splits', [ProjectSplitController::class, 'proposeSplits'])->name('projects.splits.store');
+    Route::post('/projects/{project}/splits/accept', [ProjectSplitController::class, 'acceptSplit'])->name('projects.splits.accept');
     
 });
  

@@ -1,4 +1,5 @@
 <script setup>
+import { Link } from '@inertiajs/vue3';
 import StatusBadge from './StatusBadge.vue';
 
 defineProps({
@@ -34,9 +35,12 @@ defineProps({
         </div>
         <div class="flex justify-between items-center">
             <p class="text-sm text-slate-500 font-bold uppercase tracking-wider">Próximo hito: {{ project.nextMilestone }}</p>
-            <button class="text-sm font-black text-[#2D6A4F] hover:text-[#1b4332] uppercase tracking-wider hover:underline transition-colors">
+            <Link 
+                :href="route('projects.show', project.id)" 
+                class="text-sm font-black text-[#2D6A4F] hover:text-[#1b4332] uppercase tracking-wider hover:underline transition-colors"
+            >
                 Ver detalles →
-            </button>
+            </Link>
         </div>
     </div>
 </template>

@@ -11,19 +11,21 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('kyc_profiles', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
-            $table->date('birth_date')->nullable();
-            $table->string('domicile')->nullable();
-            $table->string('city', 100)->nullable();
-            $table->string('postal_code', 20)->nullable();
-            $table->string('document_type', 50)->nullable();
-            $table->string('document_number', 50)->nullable()->index();
-            $table->string('document_photo_path')->nullable();
-            $table->string('face_photo_path')->nullable();
-            $table->timestamps();
-        });
+        if (!Schema::hasTable('kyc_profiles')) {
+            Schema::create('kyc_profiles', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
+                $table->date('birth_date')->nullable();
+                $table->string('domicile')->nullable();
+                $table->string('city', 100)->nullable();
+                $table->string('postal_code', 20)->nullable();
+                $table->string('document_type', 50)->nullable();
+                $table->string('document_number', 50)->nullable()->index();
+                $table->string('document_photo_path')->nullable();
+                $table->string('face_photo_path')->nullable();
+                $table->timestamps();
+            });
+        }
     }
 
     /**
