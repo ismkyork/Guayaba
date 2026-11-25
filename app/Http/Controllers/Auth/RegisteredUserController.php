@@ -54,12 +54,17 @@ class RegisteredUserController extends Controller
             ]);
 
             if ($finalRoleId === 2) {
-                Client::create([
+                $client = Client::create([
                     'user_id'      => $newUser->id,
                     'company_name' => $request->input('company_name', $data['name'] . ' Company'),
                     'client_type'  => $request->input('client_type', 'company'), // Seguro por defecto
                     'industry'     => $request->input('industry', 'Tecnología'),
                     'description'  => $request->input('description'),
+                ]);
+
+                $client->wallet()->create([
+                    'balance_available' => 0,
+                    'balance_held'      => 0,
                 ]);
             }
 
