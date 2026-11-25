@@ -52,6 +52,11 @@ class DatabaseSeeder extends Seeder
                 'description' => fake()->paragraph(),
             ]);
 
+            $client->wallet()->firstOrCreate([], [
+                'balance_available' => 0,
+                'balance_held' => 0,
+            ]);
+
             $clientes[] = [
                 'client_id' => $client->id,
                 'user_id' => $user->id,
