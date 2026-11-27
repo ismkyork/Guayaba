@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Project;
 use App\Models\Squad;
 use App\Models\User;
+use App\Models\ProjectMatch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -175,32 +176,87 @@ class AdminDashboardController extends Controller
         ]);
     
     }
+    
     /**
      * Muestra la vista de chat administrativo.
      */
+
     public function chat(): Response
     {
         return Inertia::render('Admin/Chat');
     }
+
     /**
      * Muestra el módulo de soporte para administradores.
      */
+
     public function support(): Response
     {
         return Inertia::render('Admin/Support');
     }
+
     /**
-     * Muestra el listado general de proyectos 
+     * Muestra el listado general de proyectos.
      */
-    public function projects(): Response
+    public function projects(Request $request): Response
     {
-        $projects = Project::with([
+        $query = Project::with([
             'client.user:id,name,last_name',
-            'squad' => fn ($query) => $query->withCount('members'),
+            // Forzamos a que busque el squad sin importar si está aceptado o firmado
+            'matches' => function($q) {
+                $q->whereIn('status', ['accepted', ProjectMatch::STATUS_CONTRACT_SIGNED])
+                  ->with('squad.members');
+            },
             'milestones:id,project_id,status,due_date',
-        ])
-            ->latest('id')
-            ->get();
+        ])->latest('id');
+
+        // 1. Búsqueda por título del proyecto o cliente
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhereHas('client.user', function ($cq) use ($search) {
+                      $cq->where('name', 'like', "%{$search}%")
+                         ->orWhere('last_name', 'like', "%{$search}%");
+                  })
+                  ->orWhereHas('client', function ($cq) use ($search) {
+                      $cq->where('company_name', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        // 2. Filtro por Estado
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        // 3. Filtro por Presupuesto
+        if ($request->filled('budget_range')) {
+            [$filterMin, $filterMax] = array_map('intval', explode('-', $request->budget_range));
+            
+            $projectMin = "CAST(REGEXP_SUBSTR(budget_range, '[0-9]+', 1, 1) AS UNSIGNED)";
+            $projectMax = "NULLIF(CAST(REGEXP_SUBSTR(budget_range, '[0-9]+', 1, 2) AS UNSIGNED), 0)";
+
+            $query->whereRaw("
+                {$projectMin} < ?
+                AND (
+                    {$projectMax} IS NULL
+                    OR {$projectMax} > ?
+                )
+            ", [$filterMax, $filterMin]);
+        }
+
+        // 4. Filtro por Miembros (contando el squad asociado)
+        if ($request->filled('members')) {
+            [$min, $max] = array_map('intval', explode('-', $request->members));
+            $query->whereHas('matches.squad', function ($q) use ($min, $max) {
+                $q->has('members', '>=', $min)
+                  ->has('members', '<=', $max);
+            });
+        }
+
+        // Paginamos de 10 en 10
+        $projects = $query->paginate(10)->withQueryString();
 
         $statusLabels = [
             'draft'       => 'BORRADOR',
@@ -210,7 +266,8 @@ class AdminDashboardController extends Controller
             'completed'   => 'COMPLETADO',
         ];
 
-        $allProjects = $projects->map(function (Project $project) use ($statusLabels) {
+        // Mapeamos la colección para el frontend
+        $projects->getCollection()->transform(function ($project) use ($statusLabels) {
             $totalMilestones = $project->milestones->count();
             $completedMilestones = $project->milestones->where('status', 'completed')->count();
 
@@ -229,35 +286,65 @@ class AdminDashboardController extends Controller
             $clientUser = $project->client?->user;
             $clientFullName = trim(($clientUser?->name ?? '') . ' ' . ($clientUser?->last_name ?? ''));
 
+            // Obtenemos el primer match (el squad asignado)
+            $match = $project->matches->first();
+            $squad = $match ? $match->squad : null;
+
             return [
                 'id' => $project->id,
                 'name' => mb_strtoupper($project->title ?? 'SIN TÍTULO', 'UTF-8'),
                 'client' => $project->client?->company_name ?: ($clientFullName ?: 'Cliente sin nombre'),
                 'budget' => $project->budget_range ?? 'N/A',
+                'status_key' => $project->status, // Útil para el filtro
                 'status' => $statusLabels[$project->status] ?? 'DESCONOCIDO',
                 'progress' => $progress,
-                'team' => $project->squad?->squad_name ?? 'Sin asignar',
+                'team' => $squad ? mb_strtoupper($squad->squad_name, 'UTF-8') : 'Sin asignar',
                 'deadline' => $project->milestones->max('due_date') ?? 'Por definir',
-                'members' => $project->squad ? ($project->squad->members_count + 1) : 0,
+                'members' => $squad ? ($squad->members->count()) : 0,
                 'priority' => $priority,
             ];
         });
 
         return Inertia::render('Admin/Projects', [
-            'allProjects' => $allProjects,
+            'allProjects' => $projects,
+            'filters'     => $request->only(['search', 'budget_range', 'status', 'members']),
         ]);
     }
+
     /**
      * Lista todos los usuarios registrados en la plataforma.
      */
-    public function users(): Response
+    public function users(Request $request): Response
     {
-        $users = User::select('id', 'name', 'last_name', 'email', 'role_id', 'kyc_status', 'created_at')
-            ->orderBy('id', 'desc')
-            ->get();
+        $query = User::select('id', 'name', 'last_name', 'email', 'role_id', 'kyc_status', 'created_at')
+            ->orderBy('id', 'desc');
+
+        // Búsqueda por nombre, apellido o email
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('last_name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        // Filtro por Rol
+        if ($request->filled('role_id')) {
+            $query->where('role_id', $request->role_id);
+        }
+
+        // Filtro por Estado KYC
+        if ($request->filled('kyc_status')) {
+            $query->where('kyc_status', $request->kyc_status);
+        }
+
+        // Paginamos de 10 en 10
+        $users = $query->paginate(10)->withQueryString();
 
         return Inertia::render('Admin/Users', [
             'users' => $users,
+            'filters' => $request->only(['search', 'role_id', 'kyc_status']),
         ]);
     }
     /**
@@ -313,17 +400,50 @@ class AdminDashboardController extends Controller
 
         return back()->with('success', __('messages.admin.success.user_deleted'));
     }
+
     /**
      * Muestra la lista de squads registrados para gestión administrativa.
      */
-    public function squads(): Response
+    public function squads(Request $request): Response
     {
-        $squads = Squad::with(['leader', 'members'])->orderBy('id', 'desc')->get();
+        $query = Squad::with(['leader', 'members'])->orderBy('id', 'desc');
+
+        // Búsqueda por nombre de squad, nombre/apellido del líder o correo del líder
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('squad_name', 'like', "%{$search}%")
+                  ->orWhereHas('leader', function ($leaderQuery) use ($search) {
+                      $leaderQuery->where('name', 'like', "%{$search}%")
+                                  ->orWhere('last_name', 'like', "%{$search}%")
+                                  ->orWhere('email', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        // Filtro por reputación (redondeando .5 hacia abajo como pediste antes)
+        if ($request->filled('reputation')) {
+            $reputation = (int) $request->reputation;
+            $query->whereRaw('ROUND(reputation_score, 0) = ?', [$reputation]);
+        }
+
+        // Filtro por cantidad de miembros (mismo rango que en el marketplace)
+        if ($request->filled('members')) {
+            [$min, $max] = array_map('intval', explode('-', $request->members));
+            // Al no tener una columna directa, usamos la relación conCount/has
+            $query->has('members', '>=', $min)->has('members', '<=', $max);
+        }
+
+        // Paginamos de 10 en 10
+        $squads = $query->paginate(10)->withQueryString();
+
+        // Para el modal, seguimos necesitando la lista completa de usuarios
         $users = User::select('id', 'name', 'last_name', 'email')->orderBy('name')->get();
 
         return Inertia::render('Admin/Squads', [
             'squads' => $squads,
             'users'  => $users,
+            'filters' => $request->only(['search', 'reputation', 'members']),
         ]);
     }
 
