@@ -287,6 +287,17 @@ const timeAgo = (dateString) => {
                             </template>
 
                         </template>
+                        
+                        <template v-else-if="notification.data?.type === 'split_proposed'">
+                            <button
+                                v-if="notification.data?.actions?.chat_url"
+                                type="button"
+                                @click.stop="openNotificationUrl(notification, notification.data.actions.chat_url)"
+                                class="px-4 py-2 bg-[#2D6A4F] hover:bg-[#1b4332] text-white font-bold text-xs uppercase tracking-widest transition-all flex items-center gap-1.5 shadow-sm cursor-pointer border-none"
+                            >
+                                Revisar y Aceptar Porcentaje →
+                            </button>
+                        </template>
 
                         <template v-else-if="notification.data?.type === 'match_accepted' || notification.data?.type === 'new_message'">
                             <Link 

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { Head, useForm, router, usePage } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
@@ -7,14 +7,19 @@ import DataTable from '@/Components/Dashboards/DataTable.vue';
 import StatusBadge from '@/Components/Dashboards/StatusBadge.vue';
 import ActionButton from '@/Components/ActionButton.vue';
 import UserModal from '@/Components/Dashboards/UserModal.vue';
+import SearchFilterBar from '@/Components/Dashboards/SearchFilterBar.vue';
 
 defineOptions({ layout: DashboardLayout });
 
-// Capturamos el ID que viene en ?highlight=ID desde la notificación
-const highlightedId = ref(null);
 const page = usePage();
 const currentUser = page.props.auth.user;
-const props = defineProps({ users: Array });
+
+const props = defineProps({ 
+    users: Object,
+    filters: { type: Object, default: () => ({}) }
+});
+
+const highlightedId = ref(null);
 
 onMounted(() => {
     const params = new URLSearchParams(window.location.search);
@@ -46,6 +51,48 @@ const kycMap = {
 const getRole = (id) => roleMap[id] || { name: 'DESCONOCIDO', color: 'border-slate-400 text-slate-500 bg-slate-50/60' };
 const getKyc = (status) => kycMap[status] || { label: 'NO INICIADO', color: 'border-slate-400 text-slate-500 bg-slate-50/60' };
 
+// Paginación
+const pagination = computed(() => ({
+    currentPage: props.users.current_page,
+    lastPage: props.users.last_page,
+    perPage: props.users.per_page,
+    total: props.users.total,
+}));
+
+const goToPage = (pageNumber) => {
+    if (pageNumber < 1 || pageNumber > pagination.value.lastPage) return;
+    router.get(route('admin.users'), {
+        page: pageNumber,
+        search: props.filters.search,
+        role_id: props.filters.role_id,
+        kyc_status: props.filters.kyc_status,
+    }, { preserveState: true, preserveScroll: true });
+};
+
+// Lógica de páginas limitada: 1, 2, 3... Última
+const displayedPages = () => {
+    const total = pagination.value.lastPage;
+    const current = pagination.value.currentPage;
+    
+    // Si hay 4 páginas o menos, mostramos todas
+    if (total <= 4) {
+        return Array.from({ length: total }, (_, i) => i + 1);
+    }
+    
+    // Si estamos en las primeras 3, mostramos 1, 2, 3, ... y la última
+    if (current <= 3) {
+        return [1, 2, 3, '...', total];
+    }
+    
+    // Si estamos cerca del final, mostramos la primera, ..., las últimas 3
+    if (current >= total - 2) {
+        return [1, '...', total - 2, total - 1, total];
+    }
+    
+    // Si estamos en el medio, mostramos la primera, ..., actual, ... y la última
+    return [1, '...', current - 1, current, current + 1, '...', total];
+};
+
 // Estado del modal
 const isModalOpen = ref(false);
 const editingId = ref(null);
@@ -68,7 +115,6 @@ const openModal = (user = null) => {
 };
 
 const handleSubmit = (form) => {
-    // Si editingId tiene valor, actualizamos; de lo contrario, creamos
     const url = editingId.value 
         ? route('admin.users.update', editingId.value) 
         : route('admin.users.store'); 
@@ -100,6 +146,20 @@ const deleteUser = (user) => {
         actionColor="rose"
         @action="openModal()"
     />
+
+    <SearchFilterBar
+        :filters="filters"
+        route-name="admin.users"
+        placeholder="Buscar por nombre, apellido o correo..."
+        :show-complexity="false"
+        :show-budget="false"
+        :show-reputation="false"
+        :show-completed-projects="false"
+        :show-members="false"
+        :show-role="true"
+        :show-kyc="true"
+    />
+
     <div v-if="page.props.errors.error" class="mb-6 p-4 bg-rose-50 border-l-4 border-rose-500 text-rose-700 rounded-r-lg shadow-sm flex items-center justify-between" role="alert">
         <div class="flex items-center gap-3">
             <svg class="w-5 h-5 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -113,8 +173,8 @@ const deleteUser = (user) => {
     <DataTable 
         title="Usuarios Registrados"
         :headers="headers"
-        :rows="users"
-        empty-message="No hay usuarios registrados"
+        :rows="users.data"
+        empty-message="No hay usuarios registrados que coincidan con los filtros"
     >
         <template #row="{ row: user }">
             <tr
@@ -164,6 +224,58 @@ const deleteUser = (user) => {
             </tr>
         </template>
     </DataTable>
+
+    <!-- Paginación -->
+    <div v-if="pagination.lastPage > 1" class="flex justify-center items-center gap-2 mt-8 pb-4">
+        <button
+            @click="goToPage(pagination.currentPage - 1)"
+            :disabled="pagination.currentPage === 1"
+            class="px-3 py-2 border-2 border-slate-300 text-slate-600 hover:border-[#E85D75] hover:text-[#E85D75] hover:bg-rose-50 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            type="button"
+        >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+        </button>
+
+        <div class="flex gap-1">
+            <button
+                v-for="page in displayedPages()"
+                :key="page"
+                @click="typeof page === 'number' ? goToPage(page) : null"
+                :disabled="typeof page !== 'number'"
+                class="min-w-[36px] h-10 px-2 border-2 font-bold text-sm transition-all"
+                :class="[
+                    typeof page === 'number' 
+                        ? page === pagination.currentPage
+                            ? 'border-[#E85D75] bg-[#E85D75] text-white cursor-default'
+                            : 'border-slate-300 text-slate-600 hover:border-[#E85D75] hover:text-[#E85D75] hover:bg-rose-50 cursor-pointer'
+                        : 'border-transparent text-slate-400 cursor-default'
+                ]"
+                type="button"
+            >
+                {{ page }}
+            </button>
+        </div>
+
+        <button
+            @click="goToPage(pagination.currentPage + 1)"
+            :disabled="pagination.currentPage === pagination.lastPage"
+            class="px-3 py-2 border-2 border-slate-300 text-slate-600 hover:border-[#E85D75] hover:text-[#E85D75] hover:bg-rose-50 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            type="button"
+        >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+            </svg>
+        </button>
+    </div>
+
+    <!-- Información de resultados -->
+    <div v-if="users.data.length > 0" class="text-center text-sm text-slate-500 font-bold mt-4">
+        Mostrando {{ ((pagination.currentPage - 1) * pagination.perPage) + 1 }} - 
+        {{ Math.min(pagination.currentPage * pagination.perPage, pagination.total) }} 
+        de {{ pagination.total }} usuarios
+    </div>
 
     <!-- Modal -->
     <UserModal

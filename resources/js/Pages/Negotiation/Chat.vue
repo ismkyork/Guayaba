@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
@@ -14,9 +14,12 @@ const props = defineProps({
     members: { type: Array, default: () => [] },
     isClient: { type: Boolean, default: false },
     isSquadLeader: { type: Boolean, default: false },
-    initialMilestoneId: { type: Number, default: null }
+    isSquadMember: { type: Boolean, default: false },
+    initialMilestoneId: { type: Number, default: null },
+    contractUrl: { type: String, default: '' }
 });
 
+const canNegotiate = computed(() => props.isClient || props.isSquadLeader);
 const page = usePage();
 const currentUser = computed(() => page.props.auth.user);
 
@@ -91,16 +94,25 @@ const squadMembers = computed(() => {
     return props.members.length ? props.members : (props.match.squad?.members || []);
 });
 
-const splitRows = ref(
+const buildSplitRows = () =>
     squadMembers.value.map(member => {
-        const existing = props.splits.find(s => s.user_id === member.id);
+        const existing = props.splits.find(s => Number(s.user_id) === Number(member.id));
         return {
             user_id: member.id,
             name: `${member.name} ${member.last_name || ''}`.trim(),
             percentage: existing ? Number(existing.percentage) : 0,
-            status: existing ? existing.status : 'pending'
+            status: existing ? existing.status : 'pending',
+            savedInDb: Boolean(existing)
         };
-    })
+    });
+const splitRows = ref(buildSplitRows());
+
+watch(
+    () => props.splits,
+    () => {
+        splitRows.value = buildSplitRows();
+    },
+    { deep: true }
 );
 
 const totalSplitPercentage = computed(() =>
@@ -119,6 +131,15 @@ const saveSplits = () => {
     }, {
         preserveScroll: true,
         onFinish: () => { savingSplits.value = false; }
+    });
+};
+
+const acceptingSplit = ref(false);
+const acceptMySplit = () => {
+    acceptingSplit.value = true;
+    router.post(route('projects.splits.accept', props.match.project_id), {}, {
+        preserveScroll: true,
+        onFinish: () => { acceptingSplit.value = false; }
     });
 };
 
@@ -147,7 +168,9 @@ const signContract = () => {
 
 onMounted(() => {
     scrollToBottom();
-    pollingInterval = setInterval(fetchMessages, 4000);
+    if (canNegotiate.value) {
+        pollingInterval = setInterval(fetchMessages, 4000);
+    }
 });
 
 onUnmounted(() => {
@@ -174,7 +197,7 @@ onUnmounted(() => {
         </div>
         <div class="flex flex-wrap gap-3">
             <a
-                :href="`${$page.props.ziggy?.url || '/guayaba/public'}/storage/contratos/match_${match.id}_contrato.pdf`"
+                :href="contractUrl || `/storage/contratos/match_${match.id}_contrato.pdf`"
                 target="_blank"
                 class="px-4 py-2.5 bg-white border-2 border-slate-300 hover:border-slate-500 text-slate-800 font-bold text-sm rounded-lg transition-colors"
             >
@@ -230,7 +253,7 @@ onUnmounted(() => {
             </div>
 
             <!-- INPUT DE MENSAJE -->
-            <form @submit.prevent="sendMessage" class="p-4 border-t-2 border-slate-100 bg-white flex gap-3">
+            <form @submit.prevent="sendMessage" v-if="canNegotiate" class="p-4 border-t-2 border-slate-100 bg-white flex gap-3">
                 <input
                     v-model="newMessage"
                     type="text"
@@ -263,7 +286,7 @@ onUnmounted(() => {
                                 type="number"
                                 step="0.01"
                                 min="1"
-                                :disabled="isContractSigned"
+                                :disabled="isContractSigned || !canNegotiate"
                                 required
                                 class="w-full rounded-lg border-slate-300 text-sm font-bold"
                             />
@@ -274,7 +297,7 @@ onUnmounted(() => {
                                 v-model="termsForm.proposed_duration_days"
                                 type="number"
                                 min="1"
-                                :disabled="isContractSigned"
+                                :disabled="isContractSigned || !canNegotiate"
                                 required
                                 class="w-full rounded-lg border-slate-300 text-sm font-bold"
                             />
@@ -282,7 +305,7 @@ onUnmounted(() => {
                     </div>
 
                     <button
-                        v-if="!isContractSigned"
+                        v-if="!isContractSigned && canNegotiate"
                         type="submit"
                         :disabled="savingTerms"
                         class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-wider rounded-lg transition-colors"
@@ -312,6 +335,15 @@ onUnmounted(() => {
                             <span class="text-[11px] uppercase font-bold" :class="row.status === 'accepted' ? 'text-emerald-600' : 'text-amber-600'">
                                 {{ row.status === 'accepted' ? 'Aceptado ✓' : 'Pendiente' }}
                             </span>
+                            <button
+                                v-if="!isContractSigned  && Number(row.user_id) === Number(currentUser?.id) && row.savedInDb && row.status !== 'accepted'"
+                                type="button"
+                                @click="acceptMySplit"
+                                :disabled="acceptingSplit"
+                                class="block mt-1.5 px-3 py-1 bg-[#2D6A4F] hover:bg-[#1b4332] disabled:opacity-50 text-white font-bold text-xs uppercase rounded transition-colors"
+                            >
+                                {{ acceptingSplit ? 'Aceptando...' : `Aceptar mi ${row.percentage}%` }}
+                            </button>
                         </div>
                         <div class="flex items-center gap-1">
                             <input

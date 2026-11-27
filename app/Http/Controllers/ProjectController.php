@@ -249,6 +249,8 @@ class ProjectController extends Controller
                 'description' => $m->description
                     ? mb_strtoupper($m->description, 'UTF-8')
                     : 'SIN DESCRIPCIÓN REGISTRADA.',
+                'status'      => $m->status,
+                'amount'      => $m->amount,    
                 'completed'   => $m->status === Milestone::STATUS_COMPLETED,
                 'date'        => $m->due_date
                     ? Carbon::parse($m->due_date)->format('d/m/Y')

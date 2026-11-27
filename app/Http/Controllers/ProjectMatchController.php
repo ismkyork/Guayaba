@@ -6,6 +6,7 @@ use App\Http\Requests\ApproveNegotiationStepRequest;
 use Illuminate\Http\Request;
 use App\Models\ProjectMatch;
 use App\Models\Project;
+use App\Models\ProjectSplit;
 use App\Models\Squad;
 use App\Http\Requests\InviteSquadRequest;
 use App\Http\Requests\ProcessInvitationRequest;
@@ -336,11 +337,9 @@ class ProjectMatchController extends Controller
     }
 
     // Carga la interfaz visual de la Sala de Negociación
-    // Carga la interfaz visual de la Sala de Negociación
     public function viewChat(Request $request, ProjectMatch $match)
     {
         $user = $request->user();
-        abort_unless($match->isParticipant($user), 403, __('messages.match.errors.unauthorized'));
 
         $match->loadMissing([
             'project.client.user',
@@ -349,18 +348,29 @@ class ProjectMatchController extends Controller
             'messages.sender',
         ]);
 
+        $isSquadMember = $match->squad && $match->squad->members->contains('id', $user->id);
+
+        abort_unless(
+            $match->isParticipant($user) || $isSquadMember,
+            403,
+            __('messages.match.errors.unauthorized')
+        );
+
         $client = $match->project->client;
         $isClientPro = $client && $client->isPro();
         $initialMilestone = $match->project->milestones()->orderBy('id')->first();
+        
 
         return Inertia::render('Negotiation/Chat', [
             'match' => $match,
             'messages' => $match->messages,
-            'splits' => \App\Models\ProjectSplit::where('project_id', $match->project_id)->get(),
+            'splits' => ProjectSplit::where('project_id', $match->project_id)->get(),
             'members' => $match->squad->members,
             'isClient' => $match->isClient($user),
             'isSquadLeader' => $match->isSquadLeader($user),
+            'isSquadMember' => $isSquadMember,
             'initialMilestoneId' => $initialMilestone?->id,
+            'contractUrl' => asset("storage/contratos/match_{$match->id}_contrato.pdf"),
             'membershipCapabilities' => [
                 'is_client_pro' => $isClientPro,
                 'can_use_realtime_chat' => $isClientPro,
