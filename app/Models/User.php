@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\Builder;
+use App\Models\KycProfile;
 
 
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
@@ -144,6 +145,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function scopeAdmins(Builder $query): Builder
     {
         return $query->whereHas('role', fn (Builder $q) => $q->where('name', 'admin'));
+    }
+
+    public function kycProfile()
+    {
+        return $this->hasOne(KycProfile::class);
     }
 
  

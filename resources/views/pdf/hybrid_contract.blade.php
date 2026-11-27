@@ -54,17 +54,29 @@
 
     <table style="width: 100%; margin-top: 40px; text-align: center;">
         <tr>
-            <td style="width: 50%;">
-                <p>___________________________________</p>
-                <p class="bold">Por EL CLIENTE</p>
-                <p>Parte Reveladora</p>
-                <p>Doc. Identidad / RIF: {{ $CLIENT_ID_DOC }}</p>
+            <td style="width: 50%; vertical-align: bottom; padding: 0 15px;">
+                <p style="font-family: 'Times New Roman', serif; font-style: italic; font-size: 18px; color: #1b4332; margin: 0 0 4px 0;">
+                    {{ $CLIENT_NAME }}
+                </p>
+                <p style="font-size: 9px; color: #2d6a4f; margin: 0 0 6px 0;">
+                    Firmado digitalmente vía Guayaba — {{ $CURRENT_DATE }}
+                </p>
+                <p style="margin: 0;">___________________________________</p>
+                <p class="bold" style="margin: 6px 0 2px 0;">Por EL CLIENTE</p>
+                <p style="margin: 2px 0;">{{ $CLIENT_NAME }} — Parte Reveladora</p>
+                <p style="margin: 2px 0;">Doc. Identidad / RIF: {{ $CLIENT_ID_DOC }}</p>
             </td>
-            <td style="width: 50%;">
-                <p>___________________________________</p>
-                <p class="bold">Por EL SQUAD</p>
-                <p>Parte Receptora (Líder / Responsable Solidario)</p>
-                <p>Doc. Identidad / RIF: {{ $SQUAD_LEADER_ID_DOC }}</p>
+            <td style="width: 50%; vertical-align: bottom; padding: 0 15px;">
+                <p style="font-family: 'Times New Roman', serif; font-style: italic; font-size: 18px; color: #1b4332; margin: 0 0 4px 0;">
+                    {{ $SQUAD_LEADER_NAME }}
+                </p>
+                <p style="font-size: 9px; color: #2d6a4f; margin: 0 0 6px 0;">
+                    Firmado digitalmente vía Guayaba — {{ $CURRENT_DATE }}
+                </p>
+                <p style="margin: 0;">___________________________________</p>
+                <p class="bold" style="margin: 6px 0 2px 0;">Por EL SQUAD</p>
+                <p style="margin: 2px 0;">{{ $SQUAD_LEADER_NAME }} (Líder / Responsable Solidario)</p>
+                <p style="margin: 2px 0;">Doc. Identidad / RIF: {{ $SQUAD_LEADER_ID_DOC }}</p>
             </td>
         </tr>
     </table>

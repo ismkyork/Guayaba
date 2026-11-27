@@ -147,29 +147,55 @@ class NegotiationService
      */
     private function generateHybridContract(ProjectMatch $match): void
     {
+        $match->loadMissing([
+            'project.client.user.kycProfile',
+            'squad.leader.kycProfile',
+        ]);
+
         Carbon::setLocale('es');
         $fechaActual = Carbon::now()->translatedFormat('d \d\e F \d\e Y');
 
         $leader = $match->squad->leader;
-        $leaderKyc = $leader->kycProfile;
+        $leaderKyc = $leader?->kycProfile;
         $clientProfile = $match->project->client;
+        $clientKyc = $clientProfile?->user?->kycProfile;
+
+        $formatKycAddress = static function ($kyc): ?string {
+            if (!$kyc) {
+                return null;
+            }
+            $addr = collect([$kyc->domicile, $kyc->city])->filter()->implode(', ');
+            return $addr !== '' ? $addr : null;
+        };
+
+        $formatKycDocument = static function ($kyc): ?string {
+            $num = trim((string) ($kyc?->document_number ?? ''));
+            if ($num === '') {
+                return null;
+            }
+            $type = strtoupper(trim((string) ($kyc?->document_type ?? '')));
+            if (in_array($type, ['V', 'E', 'J', 'G', 'P'], true) && !str_starts_with(strtoupper($num), $type)) {
+                return "{$type}-{$num}";
+            }
+            return $num;
+        };
 
         $data = [
-            'CLIENT_NAME' => $clientProfile->user->name . ' ' . $clientProfile->user->last_name,
+            'CLIENT_NAME' => trim(($clientProfile->user->name ?? '') . ' ' . ($clientProfile->user->last_name ?? '')),
             'CLIENT_NATIONALITY' => $clientProfile->nationality ?? 'Venezolana',
-            'CLIENT_ADDRESS' => $clientProfile->address ?? 'Domicilio no especificado',
-            'CLIENT_ID_DOC' => $clientProfile->id_document ?? 'No especificado',
+            'CLIENT_ADDRESS' => $clientProfile->address ?: ($formatKycAddress($clientKyc) ?? 'Domicilio no especificado'),
+            'CLIENT_ID_DOC' => $clientProfile->id_document ?: ($formatKycDocument($clientKyc) ?? 'No especificado'),
 
             'SQUAD_NAME' => $match->squad->squad_name ?? $match->squad->name,
-            'SQUAD_LEADER_NAME' => $leader->name . ' ' . $leader->last_name,
-            'SQUAD_LEADER_NATIONALITY' => $leaderKyc->nationality ?? 'Venezolana',
-            'SQUAD_LEADER_ADDRESS' => $leaderKyc->address ?? 'Domicilio no especificado',
-            'SQUAD_LEADER_ID_DOC' => $leaderKyc->id_document ?? 'No especificado',
+            'SQUAD_LEADER_NAME' => trim(($leader->name ?? '') . ' ' . ($leader->last_name ?? '')),
+            'SQUAD_LEADER_NATIONALITY' => 'Venezolana',
+            'SQUAD_LEADER_ADDRESS' => $formatKycAddress($leaderKyc) ?? 'Domicilio no especificado',
+            'SQUAD_LEADER_ID_DOC' => $formatKycDocument($leaderKyc) ?? 'No especificado',
 
             'PROJECT_TITLE' => $match->project->title,
-            'PROJECT_SCOPE_MARKDOWN' => $match->project->detailed_requirements,
+            'PROJECT_SCOPE_MARKDOWN' => $match->project->detailed_requirements ?: ($match->project->general_objective ?? 'Según alcance acordado en la plataforma.'),
 
-            'AGREED_AMOUNT' => $match->proposed_price,
+            'AGREED_AMOUNT' => number_format((float) $match->proposed_price, 2),
             'AGREED_DEADLINE' => Carbon::now()->addDays($match->proposed_duration_days)->format('d/m/Y'),
 
             'AI_PROJECT_IP_CLAUSE' => 'Todo código fuente, diseño, arquitectura, base de datos y modelo de negocio derivados exclusivamente de la ejecución de este proyecto, pertenecerán de forma absoluta y permanente a EL CLIENTE.',
