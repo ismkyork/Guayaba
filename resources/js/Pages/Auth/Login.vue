@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import logoGuayaba from '@/Assets/guayabalogo.png';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 
 // 1. Importamos los componentes 
@@ -65,9 +66,10 @@ const hasErrors = computed(() => Object.keys(form.errors).length > 0);
 
             <div class="relative bg-white w-full h-full p-8 sm:p-10 z-10 flex flex-col items-center">
                 
-                <div class="guayaba-logo-box">
-                    G
-                </div>
+                    <div class="w-20 h-20 mb-7 flex items-center justify-center shrink-0">
+                        <img :src="logoGuayaba" alt="Guayaba Logo" class="w-full h-full object-contain" />
+                    </div>
+
 
                 <h2 class="guayaba-title">
                     Bienvenido de vuelta
