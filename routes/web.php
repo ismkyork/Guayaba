@@ -123,13 +123,11 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     // Vista de Checkout de Pago de Hitos
     Route::get('/milestones/{milestone}/checkout', [EscrowController::class, 'checkout'])
         ->can('pay', 'milestone')
-        ->middleware('pro')
         ->name('milestones.checkout');
 
     // El cliente dispara el pago (Genera la orden y obtiene el link)
     Route::post('/milestones/{milestone}/pay', [EscrowController::class, 'payWithPayPal'])
         ->can('pay', 'milestone')
-        ->middleware('pro')
         ->name('paypal.pay');
     // PayPal devuelve al cliente aquí si el pago fue un éxito (Captura el dinero)
     Route::get('/milestones/{milestone}/paypal-success', [EscrowController::class, 'capturePayPalPayment'])
@@ -141,7 +139,8 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
         ->name('paypal.cancel');
     
     // Gestión de su Perfil de Cliente
-    Route::get('/client/profile', [ClientController::class, 'edit'])->name('client.profile.edit');
+    Route::get('/client/profile', fn () => redirect()->route('profile.edit', ['tab' => 'info']))
+        ->name('client.profile.edit');
     Route::post('/client/profile', [ClientController::class, 'store'])->name('client.profile.store');
 
     //Gestión de Matches
@@ -156,7 +155,30 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
 // GRUPO DE RUTAS GENERALES 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/chatbot/message', [ChatbotController::class, 'sendMessage'])->name('chatbot.message');
-    Route::get('/membership', [MembershipController::class, 'index'])->name('membership.index');
+    Route::get('/membership', fn () => redirect()->route('client.pricing'))->name('membership.index');
+
+    Route::get('/messages', function (\Illuminate\Http\Request $request) {
+        $user = $request->user();
+
+        $match = \App\Models\ProjectMatch::whereHas('project.client', fn ($q) => $q->where('user_id', $user->id))
+            ->orWhereHas('squad', fn ($q) => $q->where('leader_id', $user->id))
+            ->latest('id')
+            ->first();
+
+        if ($match) {
+            return redirect()->route('chat.view', $match->id);
+        }
+
+        if ($user->client) {
+            return redirect()->route('client.chat');
+        }
+
+        if ($user->developer || $user->ledSquad) {
+            return redirect()->route('dev.chat');
+        }
+
+        return redirect()->route('dashboard');
+    })->name('messages.index');
     Route::post('/membership/upgrade', [MembershipController::class, 'upgrade'])->name('membership.upgrade');
     Route::post('/membership/downgrade', [MembershipController::class, 'downgrade'])->name('membership.downgrade');
     // Vista de Membresías / Upsell (Plan Pro)
@@ -201,6 +223,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Rutas de Objetivos Dinámicos 
     Route::post('/projects/{project}/milestones', [MilestoneController::class, 'store'])->name('projects.milestones.store');
+    Route::post('/milestones/{milestone}/submit', [MilestoneController::class, 'submit'])->name('milestones.submit');
+    Route::post('/milestones/{milestone}/approve', [MilestoneController::class, 'approve'])->name('milestones.approve');
+
+    // Rutas de Splits (Reparto de porcentajes del Squad)
 
     // Rutas de Splits (Reparto de porcentajes del Squad)
     Route::post('/projects/{project}/splits', [ProjectSplitController::class, 'proposeSplits'])->name('projects.splits.store');
