@@ -89,7 +89,8 @@ class DiditController extends Controller
                 $user = User::find($userId);
 
                 if ($user) {
-                    $user->kyc_verified = true; // Guardamos el 1
+                    $user->kyc_verified = true;
+                    $user->kyc_status   = 'verified';
                     $user->save();
                     Log::info("User {$userId} KYC verified via Didit webhook.");
                 } else {

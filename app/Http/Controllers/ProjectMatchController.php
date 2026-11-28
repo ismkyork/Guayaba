@@ -180,12 +180,26 @@ class ProjectMatchController extends Controller
     }
 
     // El líder del squad aplica a un proyecto
-    public function apply(Request $request, Project $project){
+    public function apply(Request $request, Project $project)
+    {
+        $user = $request->user();
+        $squad = $user->ledSquad;
 
-        $squad = $request->user()->ledSquad;
+        if (!$squad) {
+            if (!$user->kyc_verified && $user->kyc_status !== 'verified') {
+                return redirect()->back()->with('error', 'Debes completar tu verificación KYC antes de postular a un proyecto.');
+            }
 
-        if (!$squad){
-            abort(403, __('messages.match.errors.not_a_leader'));
+            $squad = \App\Models\Squad::create([
+                'leader_user_id' => $user->id,
+                'squad_name'     => $user->name . ' (Independiente)',
+                'specialty'      => $user->developer?->specialty ?? 'Full Stack Development',
+                'max_capacity'   => 100,
+                'plan_type'      => \App\Models\Squad::PLAN_ESENCIAL,
+            ]);
+
+            $squad->members()->syncWithoutDetaching([$user->id => ['accepted' => true]]);
+            $squad->wallet()->firstOrCreate([], ['balance_held' => 0, 'balance_available' => 0]);
         }
 
         // Comparamos los puntos disponibles del squad contra el peso del proyecto
