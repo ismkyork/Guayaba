@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, nextTick } from 'vue';
+import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
@@ -15,12 +15,27 @@ const messages = ref([]);
 const newMessage = ref('');
 const chatBody = ref(null);
 
+let ticketsPolling = null;
+let messagesPolling = null;
+
 const fetchTickets = async () => {
     try {
         const response = await axios.get('/api/support-tickets');
-        tickets.value = response.data;
+        tickets.value = Array.isArray(response.data) ? response.data : [];
     } catch (error) {
         console.error('Error fetching tickets:', error);
+    }
+};
+
+const fetchMessages = async (ticketId) => {
+    try {
+        const response = await axios.get(`/support-tickets/${ticketId}`);
+        if (Array.isArray(response.data) && response.data.length !== messages.value.length) {
+            messages.value = response.data;
+            scrollToBottom();
+        }
+    } catch (error) {
+        console.error('Error fetching messages:', error);
     }
 };
 
@@ -30,24 +45,31 @@ const selectTicket = async (ticket) => {
     }
 
     selectedTicket.value = ticket;
-    
-    try {
-        const response = await axios.get(`/support-tickets/${ticket.id}`);
-        messages.value = response.data;
-        scrollToBottom();
+    messages.value = [];
 
-        if (window.Echo) {
-            window.Echo.private(`support-ticket.${ticket.id}`)
-                .listen('TicketMessageCreated', (e) => {
-                    if (e.message.role !== 'support') {
-                        messages.value.push(e.message);
-                        scrollToBottom();
-                    }
-                });
-        }
-    } catch (error) {
-        console.error('Error fetching messages:', error);
+    if (messagesPolling) {
+        clearInterval(messagesPolling);
+        messagesPolling = null;
     }
+
+    await fetchMessages(ticket.id);
+
+    if (window.Echo) {
+        window.Echo.private(`support-ticket.${ticket.id}`)
+            .listen('TicketMessageCreated', (e) => {
+                if (e.message.role !== 'support') {
+                    messages.value.push(e.message);
+                    scrollToBottom();
+                }
+            });
+    }
+
+    // Polling cada 3 segundos para entornos cPanel sin Reverb
+    messagesPolling = setInterval(() => {
+        if (selectedTicket.value) {
+            fetchMessages(selectedTicket.value.id);
+        }
+    }, 3000);
 };
 
 const scrollToBottom = async () => {
@@ -76,16 +98,16 @@ const sendMessage = async () => {
 
 const closeTicket = async () => {
     if (!selectedTicket.value || selectedTicket.value.status === 'closed') return;
-    
+
     if (!confirm('¿Estás seguro de que quieres cerrar este ticket?')) return;
 
     try {
         const response = await axios.post(`/support-tickets/${selectedTicket.value.id}/close`);
-        
+
         selectedTicket.value.status = 'closed';
         const tIndex = tickets.value.findIndex(t => t.id === selectedTicket.value.id);
         if (tIndex !== -1) tickets.value[tIndex].status = 'closed';
-        
+
         messages.value.push(response.data.message);
         scrollToBottom();
     } catch (error) {
@@ -95,6 +117,12 @@ const closeTicket = async () => {
 
 onMounted(() => {
     fetchTickets();
+    ticketsPolling = setInterval(fetchTickets, 5000);
+});
+
+onUnmounted(() => {
+    if (ticketsPolling) clearInterval(ticketsPolling);
+    if (messagesPolling) clearInterval(messagesPolling);
 });
 </script>
 
@@ -112,7 +140,6 @@ onMounted(() => {
             <div class="bg-slate-900 border-b-2 border-slate-300 p-4">
                 <h2 class="text-white font-bold text-xl tracking-tighter uppercase">Tickets Activos</h2>
             </div>
-            <!-- ✅ Contenedor con flex y items-center para centrar verticalmente -->
             <div class="flex-1 overflow-y-auto p-4 space-y-2 bg-slate-50/30 flex flex-col">
                 <div v-if="tickets.length === 0" class="flex-1 flex items-center justify-center">
                     <p class="text-slate-500 font-black uppercase tracking-wider text-center">No hay tickets</p>

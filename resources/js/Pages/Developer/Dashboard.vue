@@ -31,7 +31,7 @@ const props = defineProps({
     }
 });
 
-const isLeader = computed(() => props.managedSquadId !== null);
+const isLeader = computed(() => props.isSquadLeader);
 
 // Fallback para no romper la tarjeta si el usuario aún no tiene proyecto asignado.
 const projectData = computed(() => props.activeProject ?? {

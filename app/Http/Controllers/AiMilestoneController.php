@@ -14,7 +14,7 @@ class AiMilestoneController extends Controller
         $requisitos = $project->detailed_requirements;
         $complejidad = $project->complexity_score;
         
-        $gemini_key = env('GEMINI_API_KEY'); // O config('services.gemini.key') si lo cambiaste
+        $gemini_key = config('services.gemini.api_key'); // O config('services.gemini.key') si lo cambiaste
 
         // 2. El Prompt específico para Hitos
         $prompt = "Actúa como un Project Manager Técnico y Ágil.

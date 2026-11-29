@@ -196,14 +196,13 @@ onUnmounted(() => {
             <p class="text-sm text-slate-600">El contrato legal PDF ya fue generado. El cliente debe depositar el anticipo del 50% en Escrow para iniciar.</p>
         </div>
         <div class="flex flex-wrap gap-3">
-            <a
-                :href="contractUrl || `/storage/contratos/match_${match.id}_contrato.pdf`"
-                target="_blank"
-                class="px-4 py-2.5 bg-white border-2 border-slate-300 hover:border-slate-500 text-slate-800 font-bold text-sm rounded-lg transition-colors"
-            >
-                Descargar Contrato PDF
-            </a>
-            <a
+                    <a
+                        :href="route('matches.contract.download', match.id)"
+                        target="_blank"
+                        class="inline-flex items-center px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition">
+                        Ver / Descargar Contrato PDF
+                    </a>
+                <a
                 v-if="isClient && initialMilestoneId"
                 :href="route('milestones.checkout', initialMilestoneId)"
                 class="px-5 py-2.5 bg-[#2D6A4F] hover:bg-[#1b4332] text-white font-black text-sm rounded-lg shadow transition-colors"

@@ -165,7 +165,9 @@ class SquadMemberController extends Controller
         }
 
         // Agrega el squad al usuario
-        $user->squads()->syncWithoutDetaching([$invitation->squad_id]);
+        $user->squads()->syncWithoutDetaching([
+            $invitation->squad_id => ['accepted' => true]
+            ]);
 
         // Marca la invitación como utilizada
         $invitation->update(['status' => 'accepted']);
