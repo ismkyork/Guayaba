@@ -103,4 +103,4 @@ class DiditController extends Controller
 
         return response()->json(['status' => 'success']);
     }
-      }
+}

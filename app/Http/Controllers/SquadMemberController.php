@@ -6,7 +6,6 @@ use App\Models\Squad;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\SquadInvitationMail;
@@ -14,11 +13,9 @@ use App\Models\SquadInvitation;
 use \App\Notifications\SquadInvitationRejectedNotification;
 use \App\Notifications\SquadInvitationAcceptedNotification;
 use \App\Notifications\SquadMemberExpelledNotification;
-use Illuminate\Notifications\DatabaseNotification;
 use App\Notifications\SquadInvitationNotification;
 use App\Http\Requests\StoreSquadInvitationRequest;
-use App\Http\Requests\DestroySquadMemberRequest;
-use App\Http\Requests\UpdateSquadRoleRequest;
+
 
 class SquadMemberController extends Controller
 {
@@ -28,6 +25,11 @@ class SquadMemberController extends Controller
     {
         $data = $request->validated();
         $squad = Squad::findOrFail($data['squad_id']);
+
+        // CANDADO: Solo el líder del squad puede invitar
+        if ($squad->leader_user_id !== Auth::id()) {
+            abort(403, 'Acceso denegado: Solo el líder del escuadrón puede invitar miembros.');
+        }
 
         // 1. Buscamos si el correo ya pertenece a un usuario de Guayaba
         $targetUser = User::where('email', $data['email'])->first();
@@ -78,7 +80,7 @@ class SquadMemberController extends Controller
 
         // La campanita de la app se toca SOLO si el usuario existe:
         if ($targetUser) {
-            $targetUser->notify(new \App\Notifications\SquadInvitationNotification($squad, $request->user(), $token));
+            $targetUser->notify(new SquadInvitationNotification($squad, $request->user(), $token));
         }
 
         return back()->with('success', __('messages.squads.invitation_sent'));
@@ -199,7 +201,7 @@ class SquadMemberController extends Controller
     public function destroy(Squad $squad, User $user)
     {
         // Solo el líder puede expulsar
-        if ($squad->leader_user_id !== auth()->id()) {
+        if ($squad->leader_user_id !== Auth::id()) {
             abort(403, 'Acceso denegado: Solo el líder puede expulsar miembros.');
         }
 
@@ -221,7 +223,7 @@ class SquadMemberController extends Controller
     public function update(Request $request, Squad $squad, User $user)
     {
         //  Solo el líder puede cambiar roles
-        if ($squad->leader_user_id !== auth()->id()) {
+        if ($squad->leader_user_id !== Auth::id()) {
             abort(403, 'Acceso denegado: Solo el líder puede modificar roles.');
         }
 
@@ -255,6 +257,9 @@ class SquadMemberController extends Controller
         // =========================================================
         // HIGIENE MODERNA: Tatuamos 'outcome' también al rechazar
         // =========================================================
+        
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
         $notification = $user->notifications()
             ->where('data->type', 'squad_invitation')
             ->where('data->payload->squad_id', $squad->id)
@@ -276,8 +281,8 @@ class SquadMemberController extends Controller
     }
     public function acceptTerms(Request $request, int $squadId)
     {   
-      
-        $user = auth()->user();
+        /** @var \App\Models\User $user */
+        $user = $request->user();
 
         // Validar que el usuario realmente sea parte del squad antes de intentar actualizar
         if (!$user->squads()->where('squad_id', $squadId)->exists()) {

@@ -8,6 +8,7 @@ use App\Models\SupportTicket;
 use App\Models\TicketMessage;
 use App\Events\TicketMessageCreated;
 use Illuminate\Support\Facades\Auth;
+use App\Models\User;
 
 class SupportTicketController extends Controller
 {
@@ -41,12 +42,15 @@ class SupportTicketController extends Controller
             'text' => 'required|string',
         ]);
 
+        /** @var User $user */
+        $user = Auth::user();
+
         // Asegurarse de que el usuario tiene acceso
-        if ($ticket->user_id !== Auth::id() && !Auth::user()->hasRole('admin')) {
+        if ($ticket->user_id !== $user->id && !$user->hasRole('admin')) {
             abort(403);
         }
 
-        $role = Auth::user()->hasRole('admin') ? 'support' : 'user';
+        $role = $user->hasRole('admin') ? 'support' : 'user';
 
         $message = TicketMessage::create([
             'support_ticket_id' => $ticket->id,
@@ -61,8 +65,11 @@ class SupportTicketController extends Controller
 
     public function closeTicket(SupportTicket $ticket)
     {
+        /** @var User $user */
+        $user = Auth::user();
+
         // Solo los admins pueden cerrar tickets
-        if (!Auth::user()->hasRole('admin')) {
+        if (!$user->hasRole('admin')) {
             abort(403);
         }
 
@@ -73,7 +80,7 @@ class SupportTicketController extends Controller
         $message = TicketMessage::create([
             'support_ticket_id' => $ticket->id,
             'role' => 'system',
-            'text' => 'El administrador ha cerrado este ticket de soporte. Puedes limpiar el chat para iniciar uno nuevo.',
+            'text' => __('messages.support.ticket_closed'),
         ]);
 
         // Avisarle al cliente por WebSockets usando el mismo evento que ya tenemos
@@ -90,8 +97,11 @@ class SupportTicketController extends Controller
 
     public function show(SupportTicket $ticket)
     {
+        /** @var User $user */
+        $user = Auth::user();
+
         // Asegurarse de que el usuario tiene acceso
-        if ($ticket->user_id !== Auth::id() && !Auth::user()->hasRole('admin')) {
+        if ($ticket->user_id !== $user->id && !$user->hasRole('admin')) {
             abort(403);
         }
 

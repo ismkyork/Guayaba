@@ -15,11 +15,12 @@ class NotificationController extends Controller
     {
         $user = $request->user();
 
-        // LA ESCOBA DE 24 HORAS:
+        // elimina notificaciones con más de 24 horas desde su última actualización
         $user->notifications()
             ->where('updated_at', '<', now()->subHours(24))
             ->delete();
 
+        // Retorna la vista con las notificaciones restantes ordenadas de la más reciente a la más antigua
         return Inertia::render('Notifications/Index', [
             'notifications' => $request->user()->notifications()->latest()->get()
         ]);
@@ -32,9 +33,11 @@ class NotificationController extends Controller
         
         return back()->with('success', __('messages.notifications.all_read'));
     }
-
+    
+    // Marca una notificación específica como leída.
     public function markAsRead(Request $request, string $id): RedirectResponse
-    {
+    {   
+        // Busca la notificación filtrada por el usuario actual
         $notification = $request->user()->notifications()->findOrFail($id);
         $notification->markAsRead();
 
