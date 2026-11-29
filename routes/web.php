@@ -161,7 +161,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         $user = $request->user();
 
         $match = \App\Models\ProjectMatch::whereHas('project.client', fn ($q) => $q->where('user_id', $user->id))
-            ->orWhereHas('squad', fn ($q) => $q->where('leader_id', $user->id))
+            ->orWhereHas('squad', fn ($q) => $q->where('leader_user_id', $user->id))
             ->latest('id')
             ->first();
 
@@ -169,11 +169,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
             return redirect()->route('chat.view', $match->id);
         }
 
-        if ($user->client) {
+        if ($user->clientProfile) {
             return redirect()->route('client.chat');
         }
 
-        if ($user->developer || $user->ledSquad) {
+        if ($user->developerProfile || $user->ledSquad) {
             return redirect()->route('dev.chat');
         }
 
@@ -220,6 +220,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/projects/{project}/splits', [ProjectSplitController::class, 'store'])->name('projects.splits.store');
     Route::get('/api/matches/{match}/messages', [MatchChatController::class, 'show'])->name('api.matches.messages.show');
     Route::post('/api/matches/{match}/messages', [MatchChatController::class, 'store'])->name('api.matches.messages.store');
+    Route::get('/matches/{match}/contract/download', [ProjectMatchController::class, 'downloadContract'])->name('matches.contract.download');
 
     // Rutas de Objetivos Dinámicos 
     Route::post('/projects/{project}/milestones', [MilestoneController::class, 'store'])->name('projects.milestones.store');

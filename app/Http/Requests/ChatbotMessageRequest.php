@@ -16,7 +16,7 @@ class ChatbotMessageRequest extends FormRequest
         return [
             'message' => 'required|string|min:1',
             'history' => 'nullable|array',
-            'history.*.role' => 'required|in:user,model',
+            'history.*.role' => 'required|in:user,model,system',
             'history.*.text' => 'required|string',
         ];
     }

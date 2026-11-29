@@ -30,7 +30,7 @@ class AiGeneratorController extends Controller
         ]);
 
         $idea = $validated['client_idea'];
-        $geminiKey = config('services.gemini.key', env('GEMINI_API_KEY')); // Configuración segura
+        $geminiKey = config('services.gemini.key', config('services.gemini.api_key')); // Configuración segura
 
 
         // 3. Petición a Google Gemini construyendo el prompt según el nivel del plan (Básico o Pro)

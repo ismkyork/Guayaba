@@ -1,5 +1,5 @@
 <script setup>
-import { ref, nextTick, onMounted, watch } from 'vue';
+import { ref, nextTick, onMounted, onUnmounted, watch } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
@@ -17,14 +17,18 @@ const chatBody = ref(null);
 const modoHumano = ref(false);
 const ticketId = ref(null);
 const isConnecting = ref(false);
+let pollingInterval = null;
 
-// Helper para obtener hora actual
 const getCurrentTime = () => {
     const now = new Date();
     return now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 };
 
-// --- MAGIA PARA QUE NO SE BORRE AL RECARGAR ---
+const formatTime = (isoString) => {
+    if (!isoString) return getCurrentTime();
+    return new Date(isoString).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+};
+
 onMounted(() => {
     const guardado = localStorage.getItem('soporte_historial');
     const ticketGuardado = localStorage.getItem('soporte_ticket');
@@ -33,14 +37,14 @@ onMounted(() => {
         messages.value = JSON.parse(guardado);
     } else {
         messages.value = [
-            { 
-                role: 'model', 
+            {
+                role: 'model',
                 text: 'Hola. Soy tu asistente técnico. ¿En qué puedo ayudarte?',
                 sender: 'Asistente IA',
                 time: getCurrentTime()
             },
-            { 
-                role: 'system', 
+            {
+                role: 'system',
                 text: 'Puedo ayudarte a:\n- Ver el contrato\n- Reportar bugs\n- Contactar soporte humano (Escribe "admin")',
                 sender: 'Sistema',
                 time: getCurrentTime()
@@ -51,13 +55,16 @@ onMounted(() => {
     if (ticketGuardado) {
         ticketId.value = ticketGuardado;
         modoHumano.value = true;
-        iniciarRadarReverb(ticketGuardado);
+        iniciarSincronizacionTicket(ticketGuardado);
     }
-    
+
     scrollToBottom();
 });
 
-// Guardar automáticamente en el navegador
+onUnmounted(() => {
+    detenerPolling();
+});
+
 watch(messages, (nuevosMensajes) => {
     localStorage.setItem('soporte_historial', JSON.stringify(nuevosMensajes));
 }, { deep: true });
@@ -75,21 +82,51 @@ const scrollToBottom = async () => {
     }
 };
 
-const iniciarRadarReverb = (id) => {
+const detenerPolling = () => {
+    if (pollingInterval) {
+        clearInterval(pollingInterval);
+        pollingInterval = null;
+    }
+};
+
+const sincronizarMensajesTicket = async (id) => {
+    try {
+        const { data } = await axios.get(`/support-tickets/${id}`);
+        if (!Array.isArray(data)) return;
+
+        const mapeados = data.map((m) => {
+            if (m.role === 'support') {
+                return { role: 'admin', text: m.text, sender: 'Admin', time: formatTime(m.created_at) };
+            }
+            if (m.role === 'system') {
+                return { role: 'system', text: m.text, sender: 'Sistema', time: formatTime(m.created_at) };
+            }
+            return { role: 'user', text: m.text, sender: 'Tú', time: formatTime(m.created_at) };
+        });
+
+        if (mapeados.length !== messages.value.length) {
+            messages.value = mapeados;
+            await scrollToBottom();
+        }
+    } catch (e) {
+        console.error('Error sincronizando ticket:', e);
+    }
+};
+
+const iniciarSincronizacionTicket = (id) => {
     if (window.Echo) {
         window.Echo.leave(`support-ticket.${id}`);
         window.Echo.private(`support-ticket.${id}`)
-            .listen('TicketMessageCreated', (e) => {
-                const textoMensaje = e.message?.text || e.text || e.message;
-                messages.value.push({ 
-                    role: 'admin', 
-                    text: textoMensaje,
-                    sender: 'Admin',
-                    time: getCurrentTime()
-                });
-                scrollToBottom();
+            .listen('TicketMessageCreated', () => {
+                sincronizarMensajesTicket(id);
             });
     }
+
+    detenerPolling();
+    sincronizarMensajesTicket(id);
+    pollingInterval = setInterval(() => {
+        sincronizarMensajesTicket(id);
+    }, 3000);
 };
 
 const checkHandoffTriggers = (text) => {
@@ -113,18 +150,18 @@ const contactRealSupport = async () => {
         ticketId.value = response.data.ticket_id;
         modoHumano.value = true;
 
-        messages.value.push({ 
-            role: 'system', 
-            text: 'Iniciando protocolo de transferencia... Conectando con admin.',
+        messages.value.push({
+            role: 'system',
+            text: `Ticket #${ticketId.value} creado. Conectando con soporte humano...`,
             sender: 'Sistema',
             time: getCurrentTime()
         });
-        iniciarRadarReverb(ticketId.value);
+        iniciarSincronizacionTicket(ticketId.value);
 
     } catch (error) {
         console.error('Handoff error:', error);
-        messages.value.push({ 
-            role: 'system', 
+        messages.value.push({
+            role: 'system',
             text: 'Error al contactar soporte. Intenta de nuevo.',
             sender: 'Sistema',
             time: getCurrentTime()
@@ -139,8 +176,8 @@ const sendMessage = async () => {
     const text = newMessage.value.trim();
     if (!text) return;
 
-    const userMessage = { 
-        role: 'user', 
+    const userMessage = {
+        role: 'user',
         text: text,
         sender: 'Tú',
         time: getCurrentTime()
@@ -159,6 +196,7 @@ const sendMessage = async () => {
             await axios.post(`/support-tickets/${ticketId.value}/messages`, {
                 text: text
             });
+            await sincronizarMensajesTicket(ticketId.value);
         } else {
             const response = await axios.post('/chatbot/message', {
                 message: text,
@@ -166,8 +204,8 @@ const sendMessage = async () => {
             });
 
             if (response.data && response.data.reply) {
-                messages.value.push({ 
-                    role: 'model', 
+                messages.value.push({
+                    role: 'model',
                     text: response.data.reply,
                     sender: 'Asistente IA',
                     time: getCurrentTime()
@@ -176,8 +214,8 @@ const sendMessage = async () => {
         }
     } catch (error) {
         console.error('Chat error:', error);
-        messages.value.push({ 
-            role: 'system', 
+        messages.value.push({
+            role: 'system',
             text: 'Error del servidor. Conexión rechazada.',
             sender: 'Sistema',
             time: getCurrentTime()
@@ -189,6 +227,7 @@ const sendMessage = async () => {
 
 const limpiarChat = () => {
     if (confirm('¿Seguro que deseas borrar el historial y empezar de nuevo?')) {
+        detenerPolling();
         localStorage.removeItem('soporte_historial');
         localStorage.removeItem('soporte_ticket');
         window.location.reload();

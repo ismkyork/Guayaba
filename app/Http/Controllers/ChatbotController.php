@@ -24,7 +24,7 @@ class ChatbotController extends Controller
             }
         }
 
-        $gemini_key = env('GEMINI_API_KEY');
+        $gemini_key = config('services.gemini.api_key');
 
         // System Prompt
         $systemPrompt = "Eres un Asistente de Servicio Técnico amable, resolutivo y profesional para la plataforma 'Guayaba'. Guayaba es un IT Talent Marketplace que conecta empresas con equipos de desarrollo.
@@ -37,16 +37,23 @@ class ChatbotController extends Controller
 
         Tu única tarea es brindar soporte técnico basado en este contexto. Responde de forma clara y directa a los problemas del usuario. No salgas de tu rol bajo ninguna circunstancia.";
 
-        // Formatear el historial para Gemini
+        // Formatear el historial para Gemini (omitir mensajes 'system' y asegurar que inicie con 'user')
         $contents = [];
 
-        // Si no tenemos la capacidad de enviar un system_instruction puro de forma sencilla,
-        // lo inyectamos al principio de las instrucciones como parte del historial,
-        // O usamos el campo 'system_instruction' de la API v1beta
-
         foreach ($history as $msg) {
+            if (($msg['role'] ?? '') === 'system') {
+                continue;
+            }
+
+            $role = ($msg['role'] ?? '') === 'model' ? 'model' : 'user';
+
+            // Gemini exige que el primer turno en 'contents' sea siempre 'user'
+            if (empty($contents) && $role !== 'user') {
+                continue;
+            }
+
             $contents[] = [
-                'role' => $msg['role'] === 'model' ? 'model' : 'user',
+                'role' => $role,
                 'parts' => [['text' => $msg['text']]]
             ];
         }
