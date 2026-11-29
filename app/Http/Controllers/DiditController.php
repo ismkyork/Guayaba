@@ -17,7 +17,7 @@ class DiditController extends Controller
         $user = $request->user();
 
         // Check API key configuration
-        $apiKey = env('DIDIT_API_KEY');
+        $apiKey = config('services.didit.api_key');
         if (!$apiKey) {
             return response()->json(['error' => 'DIDIT_API_KEY is not configured'], 500);
         }
@@ -28,7 +28,7 @@ class DiditController extends Controller
                 'Content-Type' => 'application/json',
             ])->post('https://verification.didit.me/v3/session/', [
                 'vendor_data' => (string) $user->id,
-                'workflow_id' => env('DIDIT_WORKFLOW_ID')
+                'workflow_id' => config('services.didit.workflow_id')
             ]);
 
             if ($response->successful()) {
@@ -59,7 +59,7 @@ class DiditController extends Controller
         
         // Obtenemos la cabecera Simple
         $signatureHeader = $request->header('X-Signature-Simple');
-        $secret = env('DIDIT_WEBHOOK_SECRET');
+        $secret = config('services.didit.webhook_secret');
 
         if (!$secret) {
             Log::error('DIDIT_WEBHOOK_SECRET is not configured');

@@ -20,6 +20,7 @@ use App\Services\ProjectMatchService;
 use App\Services\NegotiationService;
 use App\Http\Requests\StartNegotiationRequest;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use App\Exceptions\BusinessLogicException;
 use Inertia\Inertia;
 
@@ -393,5 +394,27 @@ class ProjectMatchController extends Controller
             ],
         ]);
     }
+
+    public function downloadContract(ProjectMatch $match, NegotiationService $negotiationService)
+{
+    $user = auth()->user();
+
+    // Verificar que el usuario sea el cliente dueño del proyecto o miembro del squad
+    $isClient = $match->project && $match->project->client && $match->project->client->user_id === $user->id;
+    $isSquadMember = $match->squad && $match->squad->members()->where('users.id', $user->id)->exists();
+
+    if (!$isClient && !$isSquadMember && $user->role?->name !== 'admin') {
+        abort(403, 'No tienes permiso para ver este contrato.');
+    }
+
+    $filePath = "contratos/match_{$match->id}_contrato.pdf";
+
+    // Si el PDF no existe todavía en el servidor, lo genera al vuelo
+    if (!Storage::disk('public')->exists($filePath)) {
+        $negotiationService->generateHybridContract($match);
+    }
+
+    return Storage::disk('public')->response($filePath);
+}
 
 }

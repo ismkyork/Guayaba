@@ -16,7 +16,7 @@ const form = useForm({
 });
 
 const updateStack = () => {
-    form.patch(route('profile.update.stack'), {
+    form.patch(route('profile.update'), {
         preserveScroll: true,
         onSuccess: () => {
             // Cuando se guarda con éxito, cerramos el formulario automáticamente
