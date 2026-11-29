@@ -69,10 +69,33 @@ const saveAboutSection = () => {
     });
 };
 
-// Aviso inline para "+ Proyecto"
-const portfolioNotice = ref(false);
-const handleAddPortfolioClick = () => {
-    portfolioNotice.value = true;
+// Modal de Portafolio
+const isPortfolioModalOpen = ref(false);
+const portfolioForm = useForm({
+    title: '',
+    live_url: '',
+    description: '',
+});
+const openPortfolioModal = () => {
+    portfolioForm.clearErrors();
+    isPortfolioModalOpen.value = true;
+};
+const deletePortfolioProject = (projectId) => {
+    if (confirm('¿Seguro que deseas eliminar este proyecto del portafolio?')) {
+        router.delete(route('squads.portfolio.destroy', { squad: props.squad.id, squadProject: projectId }), {
+            preserveScroll: true,
+        });
+    }
+};
+
+const submitPortfolioProject = () => {
+    portfolioForm.post(route('squads.portfolio.store', props.squad.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            portfolioForm.reset();
+            isPortfolioModalOpen.value = false;
+        },
+    });
 };
 
 // Invite modal
@@ -237,31 +260,52 @@ const removeMember = (userId) => {
                             label="+ Proyecto"
                             color="rose"
                             size="sm"
-                            @click="handleAddPortfolioClick"
+                            @click="openPortfolioModal"
                         />
                     </div>
 
-                    <div
-                        v-if="portfolioNotice"
-                        class="mb-4 p-3 bg-amber-50 border-2 border-amber-200 text-amber-800 text-xs font-bold flex items-center justify-between gap-2 rounded"
-                    >
-                        <span>El módulo para cargar proyectos al portafolio estará disponible próximamente.</span>
-                        <button
-                            type="button"
-                            @click="portfolioNotice = false"
-                            class="text-amber-700 hover:text-amber-900 font-black cursor-pointer bg-transparent border-none"
-                        >
-                            ✕
-                        </button>
-                    </div>
-
                     <div v-if="portfolio.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <!-- Items del portafolio -->
+                        <div
+                            v-for="item in portfolio"
+                            :key="item.id"
+                            class="p-4 bg-slate-50 border-2 border-slate-200 rounded-lg flex flex-col justify-between gap-3"
+                        >
+                            <div>
+                                <div class="flex items-start justify-between gap-2">
+                                    <h4 class="text-sm font-black text-slate-900 leading-snug">{{ item.title }}</h4>
+                                    <button
+                                        v-if="isLeader"
+                                        type="button"
+                                        @click="deletePortfolioProject(item.id)"
+                                        class="text-slate-400 hover:text-rose-600 text-xs font-black bg-transparent border-none cursor-pointer"
+                                        title="Eliminar proyecto"
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+                                <p v-if="item.description" class="text-xs text-slate-600 font-medium mt-1.5 leading-relaxed">
+                                    {{ item.description }}
+                                </p>
+                            </div>
+
+                            <a
+                                v-if="item.live_url"
+                                :href="item.live_url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex items-center gap-1.5 text-xs font-bold text-[#2D6A4F] hover:underline break-all"
+                            >
+                                <span>Ver proyecto</span>
+                                <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                </svg>
+                            </a>
+                        </div>
                     </div>
 
                     <div v-else class="p-8 text-center bg-slate-50 border-2 border-dashed border-slate-200 rounded-lg">
                         <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Sin proyectos cargados</p>
-                        <p class="text-xs text-slate-400 mt-1 font-medium">Sube capturas de tus mejores desarrollos para ganar reputación.</p>
+                        <p class="text-xs text-slate-400 mt-1 font-medium">Agrega los enlaces de tus mejores desarrollos para ganar reputación.</p>
                     </div>
                 </div>
 
@@ -382,4 +426,64 @@ const removeMember = (userId) => {
             </form>
         </div>
     </div>
+    <!-- Modal de Portafolio -->
+    <div v-if="isLeader && isPortfolioModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white border-2 border-slate-300 w-full max-w-md shadow-xl rounded-lg">
+            <div class="bg-slate-900 border-b-2 border-slate-300 p-4 flex justify-between items-center">
+                <h3 class="text-white font-bold text-lg tracking-tight">Agregar al Portafolio</h3>
+                <button type="button" @click="isPortfolioModalOpen = false" class="text-slate-400 hover:text-rose-400 transition-colors border-none bg-transparent cursor-pointer">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form @submit.prevent="submitPortfolioProject" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Nombre del Proyecto</label>
+                    <input
+                        v-model="portfolioForm.title"
+                        type="text"
+                        placeholder="Ej: Plataforma E-commerce"
+                        class="w-full bg-white border-2 border-slate-200 text-slate-900 px-3 py-2 focus:outline-none focus:border-[#E85D75] text-sm"
+                        required
+                    >
+                    <p v-if="portfolioForm.errors.title" class="text-rose-500 text-xs mt-1 font-bold">{{ portfolioForm.errors.title }}</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Enlace del Proyecto (URL)</label>
+                    <input
+                        v-model="portfolioForm.live_url"
+                        type="url"
+                        placeholder="https://github.com/tu-usuario/proyecto"
+                        class="w-full bg-white border-2 border-slate-200 text-slate-900 px-3 py-2 focus:outline-none focus:border-[#E85D75] text-sm"
+                        required
+                    >
+                    <p v-if="portfolioForm.errors.live_url" class="text-rose-500 text-xs mt-1 font-bold">{{ portfolioForm.errors.live_url }}</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Descripción (Opcional)</label>
+                    <textarea
+                        v-model="portfolioForm.description"
+                        rows="3"
+                        placeholder="Breve resumen del proyecto o tecnologías usadas..."
+                        class="w-full bg-white border-2 border-slate-200 text-slate-900 px-3 py-2 focus:outline-none focus:border-[#E85D75] text-sm"
+                    ></textarea>
+                    <p v-if="portfolioForm.errors.description" class="text-rose-500 text-xs mt-1 font-bold">{{ portfolioForm.errors.description }}</p>
+                </div>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="button" @click="isPortfolioModalOpen = false" class="flex-1 px-4 py-2 border-2 border-slate-200 text-slate-600 font-bold hover:border-slate-300 hover:bg-slate-50 transition text-sm uppercase tracking-wider cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="submit" :disabled="portfolioForm.processing" class="flex-1 px-4 py-2 bg-[#E85D75] text-white font-bold border-2 border-[#E85D75] hover:bg-[#D94F6A] transition text-sm uppercase tracking-wider disabled:opacity-50 cursor-pointer">
+                        {{ portfolioForm.processing ? 'Guardando...' : 'Guardar' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
 </template>

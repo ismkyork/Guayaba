@@ -101,6 +101,9 @@ Route::middleware(['auth', 'verified', 'role:squad_member', 'check_invitation'])
     Route::delete('/squads/{squad}/members/{user}', [SquadMemberController::class, 'destroy'])->name('squads.members.destroy');
     // Carga del logo ruta
     Route::post('/squads/{squad}/logo', [SquadController::class, 'updateLogo'])->name('squads.logo.update');
+    // Portafolio del escuadrón (agregar y eliminar proyectos)
+    Route::post('/squads/{squad}/portfolio', [SquadController::class, 'storePortfolioProject'])->name('squads.portfolio.store');
+    Route::delete('/squads/{squad}/portfolio/{squadProject}', [SquadController::class, 'destroyPortfolioProject'])->name('squads.portfolio.destroy');
 
     //Solicitar match
     Route::post('/projects/{project}/apply', [ProjectMatchController::class, 'apply'])->name('projects.apply');

@@ -15,6 +15,9 @@ return [
         'logo_updated' => 'Logo del equipo actualizado correctamente.',
         'invitation_declined' => 'Has rechazado la invitación del squad',
         'updated' => 'Información del escuadrón actualizada correctamente.',
+        'only_leader_manage' => 'Acceso denegado. Solo el líder puede administrar este equipo.',
+        'portfolio_added'    => 'Proyecto agregado al portafolio correctamente.',
+        'portfolio_deleted'  => 'Proyecto eliminado del portafolio.',
     ],
     'ai' => [
         'errors' => [

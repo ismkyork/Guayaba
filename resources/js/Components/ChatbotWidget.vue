@@ -34,9 +34,6 @@
       </div>
     </div>
 
-    <button v-else class="floating-btn" @click="toggleChat">
-      馃挰
-    </button>
   </div>
 </template>
 
