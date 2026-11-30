@@ -117,9 +117,14 @@ onMounted(() => {
         </DataTable>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Proyectos Completados -->
-        <ListCard title="Proyectos Completados" color="green" empty-message="No hay proyectos completados">
+        <ListCard
+            title="Proyectos Completados"
+            color="green"
+            :is-empty="completedProjects.length === 0"
+            empty-message="No tienes proyectos completados"
+        >
             <CompletedProjectCard 
                 v-for="project in completedProjects" 
                 :key="project.id"
@@ -128,7 +133,12 @@ onMounted(() => {
         </ListCard>
 
         <!-- Facturas Recientes -->
-        <ListCard title="Facturas Recientes" color="amber" empty-message="No hay facturas recientes">
+        <ListCard
+            title="Facturas Recientes"
+            color="amber"
+            :is-empty="invoices.length === 0"
+            empty-message="No tienes facturas recientes"
+        >
             <InvoiceCard 
                 v-for="invoice in invoices" 
                 :key="invoice.id"

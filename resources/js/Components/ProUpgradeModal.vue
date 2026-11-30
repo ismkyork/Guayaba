@@ -63,17 +63,18 @@ const goToPlans = () => {
                     <!-- Botones usando tu ActionButton -->
                     <div class="flex flex-col gap-3">
                         <ActionButton 
-                            label="Ver Planes y Precios" 
+                            label="Únete" 
                             color="rose" 
                             size="lg"
-                            variant="solid"
+                            variant="fill"
                             @click="goToPlans"
                         />
                         <ActionButton 
-                            label="Quizás luego" 
-                            color="slate" 
+                            label="Después" 
+                            color="violet" 
                             size="lg"
                             variant="outline"
+                            class="!border-slate-300 !text-slate-500 hover:!border-violet-500 hover:!text-violet-600 hover:!bg-violet-50"
                             @click="emit('close')"
                         />
                     </div>

@@ -12,7 +12,7 @@ use Inertia\Response;
 
 class ClientDashboardController extends Controller
 {
-    /**
+/**
      * Muestra el panel principal del cliente.
      */
     public function index(Request $request): Response
@@ -40,14 +40,6 @@ class ClientDashboardController extends Controller
                     ->sortBy('due_date')
                     ->first();
 
-                $score = (int) ($project->complexity_score ?? 0);
-                $priority = match (true) {
-                    $score >= 76 => 'CRITICA',
-                    $score >= 51 => 'ALTA',
-                    $score >= 26 => 'MEDIA',
-                    default      => 'BAJA',
-                };
-
                 return [
                     'id'            => $project->id,
                     'name'          => mb_strtoupper($project->title, 'UTF-8'),
@@ -57,7 +49,7 @@ class ClientDashboardController extends Controller
                     'nextMilestone' => $nextMilestone
                         ? mb_strtoupper($nextMilestone->title, 'UTF-8')
                         : 'SIN HITOS ASIGNADOS',
-                    'priority'      => $priority,
+                    'priority'      => $project->priorityLabel(),
                 ];
             });
 
@@ -119,7 +111,6 @@ class ClientDashboardController extends Controller
             'invoices'          => $invoices,
         ]);
     }
-
     /**
      * Muestra los proyectos del cliente con su progreso real basado en hitos.
      */
@@ -175,7 +166,7 @@ class ClientDashboardController extends Controller
                 'nextMilestone' => $milestoneText,
                 'dueDate'       => $dueDate,
                 'status'        => $statusLabels[$project->status] ?? mb_strtoupper($project->status, 'UTF-8'),
-                'priority'      => ($project->complexity_score && $project->complexity_score > 7) ? 'ALTA' : 'NORMAL',
+                'priority'      => $project->priorityLabel(),
                 'skills'        => $project->skills ?? [],
             ];
         };
