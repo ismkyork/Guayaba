@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import gsap from 'gsap';
 
 const props = defineProps({
@@ -57,11 +57,22 @@ const colorMap = {
     }
 };
 
-const colors = colorMap[props.color] || colorMap.green;
+const colors = computed(() => colorMap[props.color] || colorMap.green);
+
+// Determina si el cambio es negativo para pintar la alerta de rojo
+const isNegative = computed(() => {
+    return props.change && props.change.startsWith('-');
+});
+
+const badgeClass = computed(() => {
+    if (isNegative.value) {
+        return 'border-rose-500 text-rose-600 group-hover:border-rose-500 group-hover:text-rose-600';
+    }
+    return colors.value.badge;
+});
 
 // ========== ANIMACIONES GSAP ==========
 const animateCard = () => {
-    // Animación de entrada de la tarjeta
     gsap.fromTo(cardRef.value,
         { opacity: 0, y: 40, scale: 0.95 },
         { 
@@ -74,7 +85,6 @@ const animateCard = () => {
         }
     );
     
-    // Animación del valor (contador)
     if (valueRef.value) {
         const targetValue = props.value;
         const numericValue = parseFloat(String(targetValue).replace(/[$,]/g, ''));
@@ -82,48 +92,26 @@ const animateCard = () => {
         if (!isNaN(numericValue)) {
             gsap.fromTo(valueRef.value,
                 { opacity: 0, scale: 0.8 },
-                { 
-                    opacity: 1, 
-                    scale: 1, 
-                    duration: 0.8, 
-                    ease: 'back.out(0.6)',
-                    delay: 0.3
-                }
+                { opacity: 1, scale: 1, duration: 0.8, ease: 'back.out(0.6)', delay: 0.3 }
             );
         }
     }
     
-    // Animación del icono
     if (iconRef.value) {
         gsap.fromTo(iconRef.value,
             { rotation: -30, scale: 0.5, opacity: 0 },
-            { 
-                rotation: 0, 
-                scale: 1, 
-                opacity: 1, 
-                duration: 0.7, 
-                ease: 'back.out(0.5)',
-                delay: 0.4
-            }
+            { rotation: 0, scale: 1, opacity: 1, duration: 0.7, ease: 'back.out(0.5)', delay: 0.4 }
         );
     }
     
-    // Animación del badge
     if (badgeRef.value) {
         gsap.fromTo(badgeRef.value,
             { x: 20, opacity: 0 },
-            { 
-                x: 0, 
-                opacity: 1, 
-                duration: 0.5, 
-                ease: 'power2.out',
-                delay: 0.5
-            }
+            { x: 0, opacity: 1, duration: 0.5, ease: 'power2.out', delay: 0.5 }
         );
     }
 };
 
-// Animación de hover con GSAP
 const animateHover = (isEntering) => {
     if (!cardRef.value) return;
     
@@ -158,8 +146,10 @@ onMounted(() => {
                 <p class="text-slate-500 text-xs font-bold uppercase tracking-wider transition-colors duration-300 ease-out"
                    :class="[colors.hoverText]">{{ label }}</p>
                 <p ref="valueRef" class="text-slate-900 text-4xl font-bold mt-1 tracking-tighter">{{ value }}</p>
-                <span ref="badgeRef" class="text-xs font-bold mt-2 inline-block border-2 px-2 py-0.5 transition-all duration-300 ease-out"
-                      :class="[colors.badge]">{{ change }}</span>
+                
+                <!-- Renderizado condicional para evitar el "cuadrito" vacío -->
+                <span v-if="change" ref="badgeRef" class="text-xs font-bold mt-2 inline-block border-2 px-2 py-0.5 transition-all duration-300 ease-out"
+                      :class="[badgeClass]">{{ change }}</span>
             </div>
             <div ref="iconRef" class="w-12 h-12 border-2 flex items-center justify-center transition-all duration-300 ease-out"
                  :class="[colors.iconBorder, colors.iconBg]">
