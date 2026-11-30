@@ -134,8 +134,16 @@ class DeveloperDashboardController extends Controller
 
         // Calculadora de porcentajes instantáneos
         $calcInstantChange = function ($current, $previous) {
-            if ($previous == 0) return $current > 0 ? '+100%' : '0%';
+            // Si el valor anterior era 0, mostramos el número absoluto (ej. +1)
+            if ($previous == 0) {
+                return $current > 0 ? "+{$current}" : '0%';
+            }
+            
             $percent = round((($current - $previous) / $previous) * 100);
+            
+            // Si no hubo cambios, mostramos 0%
+            if ($percent == 0) return '0%';
+            
             return ($percent > 0 ? '+' : '') . $percent . '%';
         };
 

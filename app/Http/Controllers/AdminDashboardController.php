@@ -37,36 +37,46 @@ public function index(): Response
         ? '$' . number_format($totalBudgetAmount / 1000, 1) . 'K'
         : '$' . number_format($totalBudgetAmount, 0);
 
-    // --- Cálculo de Variaciones (Mes actual vs Mes anterior) ---
-    $thisMonthStart = now()->startOfMonth();
-    $lastMonthStart = now()->subMonth()->startOfMonth();
-    $lastMonthEnd = now()->subMonth()->endOfMonth();
+    // --- Cálculo de Variaciones Instantáneas ---
+    // En lugar de comparar contra el mes pasado, comparamos el total actual
+    // contra el total que existía justo antes de la última creación/modificación.
 
     $calcChange = function ($thisMonth, $lastMonth) {
-        if ($lastMonth == 0) return $thisMonth > 0 ? '+100%' : '0%';
+        // Si el valor anterior era 0, mostramos el número absoluto (ej. +1)
+        if ($lastMonth == 0) {
+            return $thisMonth > 0 ? "+{$thisMonth}" : '0%';
+        }
+        
         $percent = round((($thisMonth - $lastMonth) / $lastMonth) * 100);
+        
+        // Si no hubo cambios, mostramos 0%
+        if ($percent == 0) return '0%';
+        
         return ($percent > 0 ? '+' : '') . $percent . '%';
     };
 
-    // Proyectos
-    $thisMonthProjects = Project::where('created_at', '>=', $thisMonthStart)->count();
-    $lastMonthProjects = Project::whereBetween('created_at', [$lastMonthStart, $lastMonthEnd])->count();
-    $projectChange = $calcChange($thisMonthProjects, $lastMonthProjects);
+    // 1. Proyectos (comparando el total actual contra el total de hace 1 segundo antes de la última creación)
+    // Simplificación: Restamos 1 al total si el último proyecto se creó hoy
+    $lastProject = Project::latest('created_at')->first();
+    $prevProjects = ($lastProject && $lastProject->created_at->isToday()) ? $totalProjects - 1 : $totalProjects;
+    $projectChange = $calcChange($totalProjects, $prevProjects);
 
-    // Usuarios
-    $thisMonthUsers = User::where('created_at', '>=', $thisMonthStart)->count();
-    $lastMonthUsers = User::whereBetween('created_at', [$lastMonthStart, $lastMonthEnd])->count();
-    $userChange = $calcChange($thisMonthUsers, $lastMonthUsers);
+    // 2. Usuarios (igual lógica)
+    $lastUser = User::latest('created_at')->first();
+    $prevUsers = ($lastUser && $lastUser->created_at->isToday()) ? $totalUsers - 1 : $totalUsers;
+    $userChange = $calcChange($totalUsers, $prevUsers);
 
-    // Presupuesto (Hitos)
-    $thisMonthBudget = (float) Milestone::where('status', 'funded')->where('updated_at', '>=', $thisMonthStart)->sum('amount');
-    $lastMonthBudget = (float) Milestone::where('status', 'funded')->whereBetween('updated_at', [$lastMonthStart, $lastMonthEnd])->sum('amount');
-    $budgetChange = $calcChange($thisMonthBudget, $lastMonthBudget);
+    // 3. Presupuesto (Hitos) - Aquí sí usamos montos, no cantidades
+    $lastMilestone = Milestone::where('status', 'funded')->latest('updated_at')->first();
+    $prevBudget = ($lastMilestone && $lastMilestone->updated_at->isToday()) 
+        ? $totalBudgetAmount - (float) $lastMilestone->amount 
+        : $totalBudgetAmount;
+    $budgetChange = $calcChange($totalBudgetAmount, $prevBudget);
 
-    // Completados (calculamos variación de completados este mes vs mes pasado)
-    $thisMonthCompleted = Project::where('status', 'completed')->where('updated_at', '>=', $thisMonthStart)->count();
-    $lastMonthCompleted = Project::where('status', 'completed')->whereBetween('updated_at', [$lastMonthStart, $lastMonthEnd])->count();
-    $completedChange = $calcChange($thisMonthCompleted, $lastMonthCompleted);
+    // 4. Completados
+    $lastCompleted = Project::where('status', 'completed')->latest('updated_at')->first();
+    $prevCompleted = ($lastCompleted && $lastCompleted->updated_at->isToday()) ? $completedProjects - 1 : $completedProjects;
+    $completedChange = $calcChange($completedProjects, $prevCompleted);
     // -----------------------------------------------------------
 
     $statusLabels = [
@@ -200,7 +210,7 @@ public function index(): Response
             'activeUsers'       => $totalUsers,
             'totalSquads'       => $totalSquads,
             'pendingMilestones' => $pendingMilestones,
-            // Nuevas variaciones enviadas al frontend
+            // Nuevas variaciones instantáneas
             'projectChange'     => $projectChange,
             'completedChange'   => $completedChange,
             'budgetChange'      => $budgetChange,
