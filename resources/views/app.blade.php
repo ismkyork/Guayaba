@@ -15,20 +15,6 @@
         @inertiaHead
     </head>
     <body class="font-sans antialiased">
-        
         @inertia
-
-        @auth
-        <div style="position: fixed; bottom: 20px; right: 20px; z-index: 9999;">
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" 
-                        style="background-color: #ef4444; color: white; padding: 12px 24px; border-radius: 8px; font-weight: bold; border: none; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.3);">
-                    🚪 Cerrar Sesión (Test)
-                </button>
-            </form>
-        </div>
-        @endauth
-
     </body>
 </html>

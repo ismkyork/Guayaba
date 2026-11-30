@@ -14,6 +14,7 @@ use Inertia\Response;
 use Illuminate\Support\Facades\Auth;
 use App\Models\User;
 use App\Http\Requests\UpdateSquadRequest;
+use App\Models\SquadProject;
 
 class SquadController extends Controller
 {
@@ -228,4 +229,43 @@ class SquadController extends Controller
 
         return Inertia::render('Developer/Squads/Show', $this->buildSquadViewData($squad, true, $user));
     }
+    /**
+     * Registra un nuevo proyecto con su enlace en el portafolio del escuadrón (solo líder).
+     */
+    public function storePortfolioProject(Request $request, Squad $squad): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_if($squad->leader_user_id !== $user->id, 403, __('messages.squads.only_leader_manage'));
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:120'],
+            'live_url' => ['required', 'url', 'max:500'],
+            'description' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $squad->portfolioProjects()->create([
+            'title' => $validated['title'],
+            'live_url' => $validated['live_url'],
+            'description' => $validated['description'] ?? null,
+        ]);
+
+        return back()->with('success', __('messages.squads.portfolio_added'));
+    }
+
+    /**
+     * Elimina un proyecto del portafolio del escuadrón (solo líder).
+     */
+    public function destroyPortfolioProject(Request $request, Squad $squad, SquadProject $squadProject): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_if($squad->leader_user_id !== $user->id, 403, __('messages.squads.only_leader_manage'));
+        abort_if($squadProject->squad_id !== $squad->id, 404);
+
+        $squadProject->delete();
+
+        return back()->with('success', __('messages.squads.portfolio_deleted'));
+    }
+
 }

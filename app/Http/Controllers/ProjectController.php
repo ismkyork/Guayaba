@@ -35,8 +35,8 @@ class ProjectController extends Controller
         
         $validatedData = $request->validated();
 
-        // REGLA FREEMIUM: Si el cliente está en el plan 'esencial', la publicación es genérica
-        // Solo los clientes 'pro' pueden desplegar los requisitos técnicos detallados bajo NDA
+        // Regla Freemium: solo los clientes Pro pueden publicar requisitos técnicos detallados;
+        // en el plan Esencial se guarda null para mantener la publicación genérica
         $detailedRequirements = $clientProfile->isPro()
             ? ($validatedData['detailed_requirements'] ?? null)
             : null;
@@ -53,14 +53,14 @@ class ProjectController extends Controller
                 'status' => $validatedData['status'] ?? 'open',
             ]);
 
-            //  NUEVO: Conectamos las Skills a la tabla pivote 'project_skill'
+            // Asociamos las habilidades sugeridas existentes en la tabla pivote 'project_skill'
             if (!empty($validatedData['suggested_skills'])) {
                     $skillIds = Skill::whereIn('name', $validatedData['suggested_skills'])->pluck('id');
                     $project->skills()->sync($skillIds);
                 }
         });
 
-        // Redirigimos al frontend al estilo Inertia
+        // Redirigimos al panel principal enviando mensaje flash de confirmación a Inertia
         return redirect()->route('dashboard')
             ->with('success', __('messages.project.success.created'));
     }
@@ -70,6 +70,7 @@ class ProjectController extends Controller
      */
     public function index(Request $request): Response
     {
+        // Consulta base: proyectos abiertos con carga anticipada (eager loading) del cliente para evitar consultas N+1
         $query = Project::query()
             ->with(['client.user:id,name,last_name', 'client'])
             ->where('status', 'open');
@@ -109,29 +110,33 @@ class ProjectController extends Controller
                 )
             ", [$filterMax, $filterMin]);
         }
-
+        // Priorizamos clientes Pro mediante el scope del modelo, ordenamos del más reciente al más antiguo
         $projects = $query->prioritizeProClients()->latest()->paginate(6)->withQueryString();
 
         // Transformamos la colección al formato esperado por la vista del Marketplace
         $formattedProjects = $projects->getCollection()->map(function ($project) {
+            $noRequirements = __('messages.project.fallbacks.no_requirements');
+            $toBeAgreed = __('messages.project.fallbacks.to_be_agreed');
+
             return [
                 'id'                    => $project->id,
                 'title'                 => $project->title,
                 'general_objective'     => $project->general_objective,
-                'objective'             => $project->general_objective ?? 'Sin objetivo definido',
-                'detailed_requirements' => $project->detailed_requirements ?? 'Sin requisitos detallados',
-                'description'           => $project->detailed_requirements ?? 'Sin requisitos detallados',
-                'budget'                => $project->budget_range ?? 'A convenir',
-                'budget_range'          => $project->budget_range ?? 'A convenir',
-                'company'               => $project->client?->company_name ?? $project->client?->user?->name ?? 'Cliente independiente',
-                'clientName'            => $project->client?->user?->name ?? 'Anónimo',
-                'industry'              => $project->client?->industry ?? 'Tecnología',
+                'objective'             => $project->general_objective ?? __('messages.project.fallbacks.no_objective'),
+                'detailed_requirements' => $project->detailed_requirements ?? $noRequirements,
+                'description'           => $project->detailed_requirements ?? $noRequirements,
+                'budget'                => $project->budget_range ?? $toBeAgreed,
+                'budget_range'          => $project->budget_range ?? $toBeAgreed,
+                'company'               => $project->client?->company_name ?? $project->client?->user?->name ?? __('messages.project.fallbacks.independent_client'),
+                'clientName'            => $project->client?->user?->name ?? __('messages.project.fallbacks.anonymous'),
+                'industry'              => $project->client?->industry ?? __('messages.project.fallbacks.default_industry'),
                 'status'                => $project->status,
                 'created_at'            => $project->created_at,
                 'complexity_score'      => $project->complexity_score,
             ];
         });
 
+        // Reemplazamos la colección interna del paginador sin perder los metadatos de paginación
         $projects->setCollection($formattedProjects);
 
         return Inertia::render('Developer/MarketPlace', [
@@ -156,6 +161,7 @@ class ProjectController extends Controller
             ->orWhereHas('members', fn ($query) => $query->where('users.id', $user->id))
             ->pluck('id');
 
+        // Si el desarrollador no pertenece a ningún squad, devolvemos la vista en estado vacío
         if ($userSquadIds->isEmpty()) {
             return Inertia::render('Developer/Projects', [
                 'activeProject'     => null,
@@ -232,6 +238,7 @@ class ProjectController extends Controller
             }
 
             foreach ($projectSquad->members as $member) {
+                // Evitamos duplicar al líder si también existe como registro en la tabla pivote squad_user
                 if ($member->id === ($projectSquad->leader?->id)) {
                     continue;
                 }
@@ -257,7 +264,7 @@ class ProjectController extends Controller
                     : 'POR DEFINIR',
             ]);
 
-        // Progreso derivado de hitos (mismo criterio que ya usas en clientProjects)
+        // Calculamos el porcentaje de avance del proyecto a partir de los hitos completados
         $totalMilestones = $project->milestones->count();
         $completedMilestones = $project->milestones->where('status', Milestone::STATUS_COMPLETED)->count();
         $progress = $totalMilestones > 0
@@ -267,7 +274,7 @@ class ProjectController extends Controller
         $clientName = $project->client
             ? ($project->client->company_name ?: optional($project->client->user)->name)
             : 'Cliente no asignado';
-
+        // Consolidamos toda la ficha del proyecto activo para el panel del desarrollador
        $activeProject = [
             'id'          => $project->id,
             'name'        => mb_strtoupper($project->title ?? 'PROYECTO SIN TÍTULO', 'UTF-8'),
@@ -302,7 +309,7 @@ class ProjectController extends Controller
                 return redirect()->route('client.projects');
             }
         }
-
+        // Cargamos las relaciones necesarias para el detalle del proyecto
         $project->load(['client.user', 'skills', 'milestones']);
         $isClientPro = $project->client && $project->client->isPro();
 
@@ -314,7 +321,7 @@ class ProjectController extends Controller
                 // Regla Freemium: Solo mostramos el despliegue técnico completo si el cliente es Pro
                 'detailed_requirements' => $isClientPro
                     ? $project->detailed_requirements
-                    : 'Detalle técnico protegido. El cliente se encuentra en el Plan Esencial.',
+                    : __('messages.project.freemium.protected_requirements'),
                 'budget_range'  => $project->budget_range,
                 'complexity_score'  => $project->complexity_score,
                 'status' => $project->status,

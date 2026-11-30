@@ -3,6 +3,9 @@
 return [
     'duplicate_invite' => 'Ya existe una invitación pendiente',
     'no_self_invite' => 'No puedes invitarte a ti mismo',
+    'support' => [
+        'ticket_closed' => 'El administrador ha cerrado este ticket de soporte. Puedes limpiar el chat para iniciar uno nuevo.',
+    ],
     'squads' => [
         'invitation_sent' => 'Invitación enviada exitosamente.',
         'invitation_invalid' => 'La invitación es inválida o ya expiró.',
@@ -12,6 +15,9 @@ return [
         'logo_updated' => 'Logo del equipo actualizado correctamente.',
         'invitation_declined' => 'Has rechazado la invitación del squad',
         'updated' => 'Información del escuadrón actualizada correctamente.',
+        'only_leader_manage' => 'Acceso denegado. Solo el líder puede administrar este equipo.',
+        'portfolio_added'    => 'Proyecto agregado al portafolio correctamente.',
+        'portfolio_deleted'  => 'Proyecto eliminado del portafolio.',
     ],
     'ai' => [
         'errors' => [
@@ -106,6 +112,32 @@ return [
         ],
         'errors' => [
             'corrupt_client_profile' => 'Tu perfil de cliente está incompleto o corrupto. Contacta a soporte.',
+        ],
+        'fallbacks' => [
+            'unspecified'        => 'No especificado',
+            'no_objective'       => 'Sin objetivo definido',
+            'no_requirements'    => 'Sin requisitos detallados',
+            'to_be_agreed'       => 'A convenir',
+            'independent_client' => 'Cliente independiente',
+            'anonymous'          => 'Anónimo',
+            'default_industry'   => 'Tecnología',
+            'no_squad'           => 'Sin squad',
+            'untitled_project'   => 'Proyecto sin título',
+            'no_name'            => 'Sin nombre',
+            'untitled_milestone' => 'Hito sin título',
+            'no_description'     => 'Sin descripción registrada.',
+            'tbd'                => 'Por definir',
+            'unassigned_client'  => 'Cliente no asignado',
+            'unassigned'         => 'Sin asignar',
+            'unknown'            => 'Desconocido',
+        ],
+        'roles' => [
+            'tech_leader' => 'LÍDER TÉCNICO',
+            'member'      => 'MIEMBRO',
+        ],
+
+        'freemium' => [
+            'protected_requirements' => 'Detalle técnico protegido. El cliente se encuentra en el Plan Esencial.',
         ],
     ],
     'pro_middleware' => [
@@ -214,10 +246,12 @@ return [
     'skills' => [
         'available' => 'Habilidad técnica disponible en el catálogo.',
     ],
-
     'project_skills' => [
         'attached'  => 'Habilidad asociada al proyecto correctamente.',
         'detached'  => 'Habilidad removida del proyecto correctamente.',
         'not_found' => 'La habilidad indicada no está asociada a este proyecto.',
     ],
+    'profile' => [
+        'active_commitments_error' => 'No puedes eliminar tu cuenta mientras tengas proyectos, contratos o pagos en curso.',
+    ]
 ];
