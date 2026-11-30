@@ -150,18 +150,17 @@ class ProjectController extends Controller
      * de todos los squads donde el desarrollador es líder o miembro.
      */
     }
-        public function devProjects(Request $request): Response
-    {   
+    public function devProjects(Request $request): Response
+    {
+
         /** @var \App\Models\User $user */
         $user = Auth::user();
 
-        // Obtenemos en una sola consulta todos los IDs de squads donde el usuario es líder o miembro
         $userSquadIds = Squad::query()
             ->where('leader_user_id', $user->id)
             ->orWhereHas('members', fn ($query) => $query->where('users.id', $user->id))
             ->pluck('id');
 
-        // Si el desarrollador no pertenece a ningún squad, devolvemos la vista en estado vacío
         if ($userSquadIds->isEmpty()) {
             return Inertia::render('Developer/Projects', [
                 'activeProject'     => null,
@@ -169,7 +168,6 @@ class ProjectController extends Controller
             ]);
         }
 
-        // Traemos todos los proyectos activos vinculados a cualquiera de los squads del usuario
         $projects = Project::query()
             ->whereHas('matches', function ($query) use ($userSquadIds) {
                 $query->whereIn('squad_id', $userSquadIds)
@@ -182,12 +180,12 @@ class ProjectController extends Controller
                 'matches' => function ($query) use ($userSquadIds) {
                     $query->whereIn('squad_id', $userSquadIds)
                         ->where('status', ProjectMatch::STATUS_CONTRACT_SIGNED)
-                        ->with('squad:id,squad_name,leader_user_id');
+                        ->with('squad');
                 },
             ])
             ->latest('id')
             ->get();
-        
+
         if ($projects->isEmpty()) {
             return Inertia::render('Developer/Projects', [
                 'activeProject'     => null,
@@ -195,24 +193,21 @@ class ProjectController extends Controller
             ]);
         }
 
-        // Opciones para el selector de proyectos en el frontend (Proyecto + Squad asignado)
         $availableProjects = $projects->map(function (Project $item): array {
             $squadName = $item->matches->first()?->squad?->squad_name ?? 'Sin squad';
 
             return [
-                'id' => $item->id,
-                'name'  => mb_strtoupper($item->title ?? 'PROYECTO SIN TÍTULO', 'UTF-8'),
+                'id'         => $item->id,
+                'name'       => mb_strtoupper($item->title ?? 'PROYECTO SIN TÍTULO', 'UTF-8'),
                 'squad_name' => mb_strtoupper($squadName, 'UTF-8'),
             ];
         })->values();
 
-        // Elegimos el proyecto pedido por ?project=ID solo si pertenece al usuario; si no, el más reciente
         $requestedProjectId = $request->integer('project');
         $project = $requestedProjectId
             ? ($projects->firstWhere('id', $requestedProjectId) ?? $projects->first())
             : $projects->first();
 
-        // Cargamos líder y miembros únicamente del squad dueño del proyecto seleccionado
         $projectSquad = $project->matches->first()?->squad;
         $team = [];
 
@@ -238,7 +233,6 @@ class ProjectController extends Controller
             }
 
             foreach ($projectSquad->members as $member) {
-                // Evitamos duplicar al líder si también existe como registro en la tabla pivote squad_user
                 if ($member->id === ($projectSquad->leader?->id)) {
                     continue;
                 }
@@ -246,7 +240,6 @@ class ProjectController extends Controller
             }
         }
 
-        // Ordenamos y formateamos los hitos por fecha de entrega
         $milestones = $project->milestones
             ->sortBy(fn ($m) => $m->due_date ? Carbon::parse($m->due_date)->timestamp : PHP_INT_MAX)
             ->values()
@@ -257,14 +250,13 @@ class ProjectController extends Controller
                     ? mb_strtoupper($m->description, 'UTF-8')
                     : 'SIN DESCRIPCIÓN REGISTRADA.',
                 'status'      => $m->status,
-                'amount'      => $m->amount,    
+                'amount'      => $m->amount,
                 'completed'   => $m->status === Milestone::STATUS_COMPLETED,
                 'date'        => $m->due_date
                     ? Carbon::parse($m->due_date)->format('d/m/Y')
                     : 'POR DEFINIR',
             ]);
 
-        // Calculamos el porcentaje de avance del proyecto a partir de los hitos completados
         $totalMilestones = $project->milestones->count();
         $completedMilestones = $project->milestones->where('status', Milestone::STATUS_COMPLETED)->count();
         $progress = $totalMilestones > 0
@@ -274,24 +266,132 @@ class ProjectController extends Controller
         $clientName = $project->client
             ? ($project->client->company_name ?: optional($project->client->user)->name)
             : 'Cliente no asignado';
-        // Consolidamos toda la ficha del proyecto activo para el panel del desarrollador
-       $activeProject = [
-            'id'          => $project->id,
-            'name'        => mb_strtoupper($project->title ?? 'PROYECTO SIN TÍTULO', 'UTF-8'),
-            'squad_name'  => mb_strtoupper($projectSquad?->squad_name ?? 'SIN ASIGNAR', 'UTF-8'),
-            'client'      => mb_strtoupper($clientName ?? 'DESCONOCIDO', 'UTF-8'),
-            'budget'      => $project->budget_range ? '$' . $project->budget_range : 'A CONVENIR',
-            'description' => $project->general_objective
+
+        $isClientPro = (bool) ($project->client?->isPro() ?? false);
+        $isSquadPro = (bool) ($projectSquad?->isPro() ?? false);
+
+        $activeProject = [
+            'id'                   => $project->id,
+            'name'                 => mb_strtoupper($project->title ?? 'PROYECTO SIN TÍTULO', 'UTF-8'),
+            'squad_name'           => mb_strtoupper($projectSquad?->squad_name ?? 'SIN ASIGNAR', 'UTF-8'),
+            'client'               => mb_strtoupper($clientName ?? 'DESCONOCIDO', 'UTF-8'),
+            'budget'               => $project->budget_range ? '$' . $project->budget_range : 'A CONVENIR',
+            'description'          => $project->general_objective
                 ? mb_strtoupper($project->general_objective, 'UTF-8')
                 : 'SIN DESCRIPCIÓN REGISTRADA.',
-            'progress'    => $progress,
-            'milestones'  => $milestones,
-            'team'        => $team,
+            'isClientPro'          => $isClientPro,
+            'isSquadPro'           => $isSquadPro,
+            'detailedRequirements' => ($isClientPro && $project->detailed_requirements)
+                ? $project->detailed_requirements
+                : null,
+            'progress'             => $progress,
+            'milestones'           => $milestones,
+            'team'                 => $team,
         ];
 
         return Inertia::render('Developer/Projects', [
             'activeProject'     => $activeProject,
             'availableProjects' => $availableProjects,
+        ]);
+    }
+    /**
+     * Muestra el detalle del proyecto seleccionado y el listado de proyectos activos
+     * de todos los squads donde el desarrollador es líder o miembro PERO PARA LOS CLIENTES.
+     */
+    public function clientProjectDetail(Project $project): Response
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        $client = $user->clientProfile;
+
+        // Evita que un cliente vea proyectos de otro cliente
+        abort_unless($client && (int) $project->client_id === (int) $client->id, 403);
+
+        $project->load([
+            'client.user:id,name,last_name',
+            'milestones',
+            'matches' => fn ($q) => $q->latest('id')->with([
+                'squad',
+                'squad.leader:id,name,last_name',
+                'squad.members:id,name,last_name',
+            ]),
+        ]);
+
+        $projectSquad = $project->matches->first()?->squad;
+        $team = [];
+
+        if ($projectSquad) {
+            $formatMember = function ($member, string $roleLabel): array {
+                $fullName = trim(($member->name ?? '') . ' ' . ($member->last_name ?? ''));
+
+                return [
+                    'id'     => $member->id,
+                    'name'   => $fullName ?: 'Sin nombre',
+                    'role'   => $roleLabel,
+                    'avatar' => mb_strtoupper(mb_substr($member->name ?? 'U', 0, 1, 'UTF-8'), 'UTF-8'),
+                ];
+            };
+
+            if ($projectSquad->leader) {
+                $team[] = $formatMember($projectSquad->leader, 'LÍDER TÉCNICO');
+            }
+
+            foreach ($projectSquad->members as $member) {
+                if ($member->id === ($projectSquad->leader?->id)) {
+                    continue;
+                }
+                $team[] = $formatMember($member, 'MIEMBRO');
+            }
+        }
+
+        $milestones = $project->milestones
+            ->sortBy(fn ($m) => $m->due_date ? Carbon::parse($m->due_date)->timestamp : PHP_INT_MAX)
+            ->values()
+            ->map(fn ($m): array => [
+                'id'          => $m->id,
+                'name'        => mb_strtoupper($m->title ?? 'HITO SIN TÍTULO', 'UTF-8'),
+                'description' => $m->description
+                    ? mb_strtoupper($m->description, 'UTF-8')
+                    : 'SIN DESCRIPCIÓN REGISTRADA.',
+                'status'      => $m->status,
+                'amount'      => $m->amount,
+                'completed'   => $m->status === Milestone::STATUS_COMPLETED,
+                'date'        => $m->due_date
+                    ? Carbon::parse($m->due_date)->format('d/m/Y')
+                    : 'POR DEFINIR',
+            ]);
+
+        $totalMilestones = $project->milestones->count();
+        $completedMilestones = $project->milestones->where('status', Milestone::STATUS_COMPLETED)->count();
+        $progress = $totalMilestones > 0
+            ? (int) round(($completedMilestones / $totalMilestones) * 100)
+            : 0;
+
+        $isClientPro = (bool) ($client->isPro() ?? false);
+        $clientName = $client->company_name ?: optional($project->client?->user)->name ?: 'Cliente';
+
+        $activeProject = [
+            'id'                   => $project->id,
+            'name'                 => mb_strtoupper($project->title ?? 'PROYECTO SIN TÍTULO', 'UTF-8'),
+            'squad_name'           => mb_strtoupper($projectSquad?->squad_name ?? 'SIN ASIGNAR', 'UTF-8'),
+            'client'               => mb_strtoupper($clientName, 'UTF-8'),
+            'budget'               => $project->budget_range ? '$' . $project->budget_range : 'A CONVENIR',
+            'description'          => $project->general_objective
+                ? mb_strtoupper($project->general_objective, 'UTF-8')
+                : 'SIN DESCRIPCIÓN REGISTRADA.',
+            'isClientPro'          => $isClientPro,
+            'isSquadPro'           => $isClientPro,
+            'detailedRequirements' => ($isClientPro && $project->detailed_requirements)
+                ? $project->detailed_requirements
+                : null,
+            'progress'             => $progress,
+            'milestones'           => $milestones,
+            'team'                 => $team,
+        ];
+
+        return Inertia::render('Developer/Projects', [
+            'activeProject'     => $activeProject,
+            'availableProjects' => [],
         ]);
     }
     /**

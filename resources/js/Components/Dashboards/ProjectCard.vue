@@ -36,7 +36,7 @@ defineProps({
         <div class="flex justify-between items-center">
             <p class="text-sm text-slate-500 font-bold uppercase tracking-wider">Próximo hito: {{ project.nextMilestone }}</p>
             <Link 
-                :href="route('projects.show', project.id)" 
+                :href="route('client.projects.show', { project: project.id })" 
                 class="text-sm font-black text-[#2D6A4F] hover:text-[#1b4332] uppercase tracking-wider hover:underline transition-colors"
             >
                 Ver detalles →

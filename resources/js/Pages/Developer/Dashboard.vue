@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { computed, onMounted } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import gsap from 'gsap';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
@@ -13,27 +13,28 @@ import TaskItem from '@/Components/Dashboards/TaskItem.vue';
 defineOptions({ layout: DashboardLayout });
 
 const props = defineProps({
-    managedSquadId: {
-        type: Number,
-        default: null
-    },
-    squadMembers: {
-        type: Array,
-        default: () => []
-    },
-    isSquadLeader: {
-        type: Boolean,
-        default: false
-    },
-    activeProject: {
-        type: Object,
-        default: null
+    managedSquadId: { type: Number, default: null },
+    squadMembers: { type: Array, default: () => [] },
+    isSquadLeader: { type: Boolean, default: false },
+    activeProject: { type: Object, default: null },
+    tasks: { type: Array, default: () => [] },
+    summary: { 
+        type: Object, 
+        default: () => ({ 
+            earnings: '$0', 
+            inProgress: '$0', 
+            activeProjects: 0, 
+            pendingTasks: 0,
+            earningsChange: '0%', 
+            inProgressChange: '0%', 
+            projectsChange: '0%', 
+            tasksChange: '0%'
+        }) 
     }
 });
 
 const isLeader = computed(() => props.isSquadLeader);
 
-// Fallback para no romper la tarjeta si el usuario aún no tiene proyecto asignado.
 const projectData = computed(() => props.activeProject ?? {
     name: 'SIN PROYECTO ACTIVO',
     client: 'SIN ASIGNAR',
@@ -42,25 +43,39 @@ const projectData = computed(() => props.activeProject ?? {
     progress: 0,
 });
 
-// Las tareas siguen mockeadas hasta conectar milestones.
-const tasks = ref([
-    { id: 1, name: 'DISENAR COMPONENTES PRINCIPALES', completed: true, dueDate: '2026-05-20' },
-    { id: 2, name: 'IMPLEMENTAR AUTENTICACION', completed: true, dueDate: '2026-05-22' },
-    { id: 3, name: 'CREAR API DE PRODUCTOS', completed: false, dueDate: '2026-05-28' },
-    { id: 4, name: 'INTEGRAR PASARELA DE PAGOS', completed: false, dueDate: '2026-06-02' },
-    { id: 5, name: 'PRUEBAS DE RENDIMIENTO', completed: false, dueDate: '2026-06-08' }
-]);
-
-const stats = ref([
-    { label: 'GANANCIAS', value: '342,5k $', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', color: 'green' },
-    { label: 'EN PROCESO', value: '128,2K $', icon: 'M12 8v4l3 3M12 2a10 10 0 100 20 10 10 0 000-20z', color: 'amber' },
-    { label: 'PROYECTOS ACTIVOS', value: '2', icon: 'M8 9l3 3-3 3m5-6h4', color: 'violet' },
-    { label: 'PENDIENTES', value: '4', icon: 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15', color: 'rose' }
+const stats = computed(() => [
+    { 
+        label: 'GANANCIAS', 
+        value: props.summary.earnings, 
+        change: props.summary.earningsChange, 
+        icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', 
+        color: 'green' 
+    },
+    { 
+        label: 'EN PROCESO', 
+        value: props.summary.inProgress, 
+        change: props.summary.inProgressChange, 
+        icon: 'M12 8v4l3 3M12 2a10 10 0 100 20 10 10 0 000-20z', 
+        color: 'amber' 
+    },
+    { 
+        label: 'PROYECTOS ACTIVOS', 
+        value: String(props.summary.activeProjects), 
+        change: props.summary.projectsChange, 
+        icon: 'M8 9l3 3-3 3m5-6h4', 
+        color: 'violet' 
+    },
+    { 
+        label: 'PENDIENTES', 
+        value: String(props.summary.pendingTasks), 
+        change: props.summary.tasksChange, 
+        icon: 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15', 
+        color: 'rose' 
+    }
 ]);
 
 const markTask = (taskId) => {
-    const task = tasks.value.find(t => t.id === taskId);
-    if (task) task.completed = true;
+    // Lógica para marcar la tarea como completada
 };
 
 onMounted(() => {
@@ -85,7 +100,7 @@ onMounted(() => {
             :key="stat.label"
             :label="stat.label"
             :value="stat.value"
-            :change="undefined"
+            :change="stat.change"
             :icon="stat.icon"
             :color="stat.color"
         />
@@ -103,13 +118,23 @@ onMounted(() => {
         />
     </div>
 
-    <ListCard title="Mis Tareas" color="green" empty-message="No tienes tareas pendientes">
+    <ListCard title="Mis Tareas" color="green">
+        <!-- Mostramos las tareas si existen -->
         <TaskItem
             v-for="task in tasks"
             :key="task.id"
             :task="task"
             @markTask="markTask"
         />
+        
+        <!-- Mensaje si no hay tareas asignadas -->
+        <div v-if="tasks.length === 0" class="text-center py-10 border-2 border-dashed border-slate-300 bg-slate-50">
+            <svg class="w-12 h-12 text-slate-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            <p class="text-slate-500 font-black uppercase tracking-wider text-sm">No tienes tareas pendientes</p>
+            <p class="text-slate-400 text-xs font-bold mt-1 uppercase">Disfruta tu día libre</p>
+        </div>
     </ListCard>
 </template>
 

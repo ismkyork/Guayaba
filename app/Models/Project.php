@@ -14,6 +14,18 @@ class Project extends Model
     public const STATUS_OPEN = 'open';
     public const STATUS_MATCHED = 'matched';
 
+    public function priorityLabel(): string
+    {
+        $score = (int) ($this->complexity_score ?? 0);
+
+        return match (true) {
+            $score >= 76 => 'CRITICA',
+            $score >= 51 => 'ALTA',
+            $score >= 26 => 'MEDIA',
+            default      => 'BAJA',
+        };
+    }
+
     // Protegemos las columnas contra asignación masiva -MB
     protected $fillable = [
         'client_id',

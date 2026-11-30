@@ -37,6 +37,12 @@ const roleConfig = computed(() => {
     };
 });
 
+// --- Lógica para saber si es Pro ---
+const isProPlan = computed(() => {
+    return page.props.auth?.user?.is_pro === true;
+});
+// ------------------------------------------------
+
 // ========== MENÚ DINÁMICO POR ROL ==========
 const menuOptions = computed(() => {
     const notificationsItem = { 
@@ -292,8 +298,16 @@ onUnmounted(() => {
                         <img :src="logoGuayaba" alt="Guayaba Logo" class="w-full h-full object-contain" />
                     </div>
                     <h1 class="text-slate-800 font-black text-xl tracking-tight">{{ roleConfig.title }}</h1>
+                    
                     <div :class="['px-3 py-1 text-xs font-bold uppercase tracking-wider border-2', roleConfig.badgeClass]">
                         {{ roleConfig.badge }}
+                    </div>
+
+                    <div v-if="isProPlan" class="px-3 py-1 text-xs font-black uppercase tracking-wider border-2 bg-amber-100 text-amber-700 border-amber-300 shadow-sm flex items-center gap-1">
+                        <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 2l2.5 5.5L18 8.5l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-1L10 2z" clip-rule="evenodd" />
+                        </svg>
+                        PRO
                     </div>
                 </div>
 

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import logoGuayaba from '@/Assets/guayabalogo.png';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 
 // Importamos nuestro UI Kit autolimpiable
@@ -117,7 +118,9 @@ const submit = () => {
 
         <div class="guayaba-card !max-w-[500px] mt-10 transition-all duration-300">
             
-            <div class="guayaba-logo-box">G</div>
+                    <div class="w-20 h-20 mb-7 flex items-center justify-center shrink-0">
+                        <img :src="logoGuayaba" alt="Guayaba Logo" class="w-full h-full object-contain" />
+                    </div>
             <h2 class="guayaba-title">Crea tu cuenta</h2>
             <p class="guayaba-subtitle">Únete a Guayaba como Empresa o Squad</p>
 

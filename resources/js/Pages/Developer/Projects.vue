@@ -1,24 +1,28 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
 import ListCard from '@/Components/Dashboards/ListCard.vue';
 import SquadMembersList from '@/Components/Dashboards/SquadMembersList.vue';
 import ProjectMilestone from '@/Components/Dashboards/ProjectMilestone.vue';
+import ProUpgradeModal from '@/Components/ProUpgradeModal.vue';
 
 defineOptions({ layout: DashboardLayout });
 
 const props = defineProps({
     activeProject: {
         type: Object,
-        default: null
+        default: null,
     },
     availableProjects: {
         type: Array,
         default: () => [],
     },
 });
+
+const isUpgradeModalOpen = ref(false);
+const showDetailedRequirements = ref(false);
 
 // Fallback para no romper la vista cuando el developer aún no tiene proyecto asignado.
 const project = computed(() => props.activeProject ?? {
@@ -28,10 +32,22 @@ const project = computed(() => props.activeProject ?? {
     client: 'SIN ASIGNAR',
     budget: 'A CONVENIR',
     description: 'AÚN NO TIENES UN PROYECTO ASIGNADO A TU ESCUADRÓN.',
+    isClientPro: false,
+    isSquadPro: false,
+    detailedRequirements: null,
     progress: 0,
     milestones: [],
     team: [],
 });
+
+const handleRequirementsClick = () => {
+    if (!project.value.isSquadPro) {
+        isUpgradeModalOpen.value = true;
+        return;
+    }
+
+    showDetailedRequirements.value = !showDetailedRequirements.value;
+};
 
 const completedMilestones = computed(
     () => project.value.milestones.filter(m => m.completed).length
@@ -56,10 +72,10 @@ const selectProject = (event) => {
         :subtitle="`${project.name} - ${project.client}`"
     >
         <template #actions v-if="availableProjects.length > 0">
-            <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <div class="flex flex-col items-end gap-1 w-full sm:w-80 lg:w-[24.5rem]">
                 <label
                     for="dev-project-selector"
-                    class="text-[10px] font-black text-slate-500 uppercase tracking-widest whitespace-nowrap"
+                    class="w-full text-[10px] font-black text-slate-500 uppercase tracking-widest"
                 >
                     Proyecto ({{ availableProjects.length }}):
                 </label>
@@ -67,7 +83,7 @@ const selectProject = (event) => {
                     id="dev-project-selector"
                     :value="project.id"
                     @change="selectProject"
-                    class="bg-white border-2 border-slate-300 text-slate-900 text-xs font-bold uppercase px-3 py-2 focus:outline-none focus:border-[#E85D75] min-w-[240px] max-w-xs cursor-pointer shadow-sm"
+                    class="w-full truncate bg-white border-2 border-slate-300 text-slate-900 text-xs font-bold uppercase pl-3 pr-8 py-2.5 focus:outline-none focus:ring-0 focus:border-[#E85D75] cursor-pointer shadow-sm"
                 >
                     <option
                         v-for="item in availableProjects"
@@ -82,8 +98,49 @@ const selectProject = (event) => {
     </SectionTitle>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Hitos del Proyecto -->
-        <div class="lg:col-span-2">
+        <!-- Columna principal: Descripción e Hitos -->
+        <div class="lg:col-span-2 space-y-6">
+            <ListCard title="Descripción" color="violet">
+                <p class="text-sm text-slate-700 font-medium leading-relaxed whitespace-pre-line">
+                    {{ project.description }}
+                </p>
+
+                <div class="mt-4 pt-4 border-t-2 border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <span class="text-[11px] font-black text-slate-500 uppercase tracking-widest">
+                        Requisitos Técnicos Detallados
+                    </span>
+
+                    <button
+                        type="button"
+                        @click="handleRequirementsClick"
+                        class="px-3 py-1.5 text-xs font-black uppercase tracking-wider border-2 transition-colors cursor-pointer"
+                        :class="project.isSquadPro
+                            ? 'bg-slate-900 text-white border-slate-900 hover:bg-[#E85D75] hover:border-[#E85D75]'
+                            : 'bg-rose-50 text-[#E85D75] border-[#E85D75] hover:bg-[#E85D75] hover:text-white'"
+                    >
+                        {{ project.isSquadPro
+                            ? (showDetailedRequirements ? 'Ocultar Requisitos' : 'Ver Requisitos Técnicos')
+                            : 'Desbloquear con Plan Pro'
+                        }}
+                    </button>
+                </div>
+
+                <div
+                    v-if="project.isSquadPro && showDetailedRequirements"
+                    class="mt-3 p-4 bg-slate-50 border-2 border-slate-200"
+                >
+                    <p
+                        v-if="project.isClientPro && project.detailedRequirements"
+                        class="text-sm text-slate-700 font-medium leading-relaxed whitespace-pre-line"
+                    >
+                        {{ project.detailedRequirements }}
+                    </p>
+                    <p v-else class="text-sm text-slate-500 font-medium">
+                        El cliente aún no ha cargado requisitos técnicos detallados (o no cuenta con Plan Pro).
+                    </p>
+                </div>
+            </ListCard>
+
             <ListCard title="Hitos del Proyecto" color="green">
                 <ProjectMilestone
                     v-for="(milestone, idx) in project.milestones"
@@ -92,8 +149,10 @@ const selectProject = (event) => {
                     :index="idx"
                 />
 
-                <div v-if="project.milestones.length === 0"
-                     class="p-10 text-center border-2 border-dashed border-slate-200 flex flex-col items-center justify-center gap-2">
+                <div
+                    v-if="project.milestones.length === 0"
+                    class="p-10 text-center border-2 border-dashed border-slate-200 flex flex-col items-center justify-center gap-2"
+                >
                     <p class="text-lg font-black text-slate-700 uppercase tracking-wider">Sin hitos registrados</p>
                     <p class="text-sm text-slate-500 font-medium">El cliente aún no ha definido los hitos de este proyecto.</p>
                 </div>
@@ -139,4 +198,11 @@ const selectProject = (event) => {
             </div>
         </div>
     </div>
+
+    <ProUpgradeModal
+        :is-open="isUpgradeModalOpen"
+        feature-name="Requisitos Técnicos Detallados"
+        route-name="client.pricing"
+        @close="isUpgradeModalOpen = false"
+    />
 </template>

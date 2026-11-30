@@ -35,16 +35,34 @@ class HandleInertiaRequests extends Middleware
             
             // Datos del usuario, rol y sus proyectos disponibles
             'auth' => [
-                'user' => $request->user(),
-                'role' => $request->user() && $request->user()->role ? $request->user()->role->name : null,
-                
-                // INYECTADO: Alimenta el botón inteligente de SquadCard.vue
-                'client_projects' => fn () => ($request->user() && (int) $request->user()->role_id === 2)
-                    ? \App\Models\Project::where('client_id', $request->user()->clientProfile?->id ?? 0)
-                        ->where('status', 'open') // Solo proyectos que buscan escuadrón
-                        ->select('id', 'title')
-                        ->get()
-                    : [],
+                    'user' => $request->user() ? [
+                    'id' => $request->user()->id,
+                    'name' => $request->user()->name,
+                    'last_name' => $request->user()->last_name,
+                    'email' => $request->user()->email,
+                    'role_id' => $request->user()->role_id,
+                    'role' => $request->user()->role,
+                    
+                    // Lógica corregida para Client y Developer
+                    'is_pro' => (function() use ($request) {
+                        $user = $request->user();
+                        
+                        // Si es Cliente
+                        if ($user->role_id === 2 && $user->clientProfile) {
+                            return $user->clientProfile->isPro();
+                        }
+                        
+                        // Si es Developer
+                        if ($user->role_id === 3) {
+                            // Buscamos el squad donde es líder, o el primero al que pertenece como miembro
+                            $squad = $user->ledSquad ?? $user->squads()->first();
+                            return $squad ? $squad->isPro() : false;
+                        }
+                        
+                        // Admin no tiene plan Pro (no le importa)
+                        return false;
+                    })(),
+                ] : null,
             ],
 
             // Mensajes flash
