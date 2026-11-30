@@ -115,6 +115,8 @@ Route::middleware(['auth', 'verified', 'role:squad_member', 'check_invitation'])
 Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     // Su dashboard principal
     Route::get('/client/dashboard', [ClientDashboardController::class, 'index'])->name('client.dashboard');
+    Route::get('/client/projects/{project}', [ProjectController::class, 'clientProjectDetail'])
+    ->name('client.projects.show');
     Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::post('/api/ai/generate-project', [AiGeneratorController::class, 'generateProjectDetails'])->name('ai.generate-project');
     Route::get('/client/projects', [ClientDashboardController::class, 'projects'])->name('client.projects');

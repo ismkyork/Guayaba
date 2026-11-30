@@ -5,6 +5,10 @@ const props = defineProps({
         type: String,
         default: 'No hay elementos disponibles'
     },
+    isEmpty: {
+        type: Boolean,
+        default: false
+    },
     color: {
         type: String,
         default: 'green',
@@ -46,7 +50,7 @@ const colors = colorMap[props.color] || colorMap.green;
         </div>
         <div class="p-4 space-y-3">
             <slot />
-            <div v-if="$slots.default && !$slots.default().length" 
+            <div v-if="isEmpty" 
                  class="text-center py-8 text-slate-500 font-black uppercase tracking-wider">
                 {{ emptyMessage }}
             </div>
