@@ -128,59 +128,64 @@ class ClientDashboardController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $projects = $user->projects()
+        $allProjects = $user->projects()
             ->with(['skills', 'squad', 'milestones'])
             ->latest('projects.created_at')
-            ->get()
-            ->map(function ($project) {
-                $totalMilestones = $project->milestones->count();
-                $completedMilestones = $project->milestones->where('status', 'completed')->count();
+            ->get();
 
-                $progressPercentage = $project->status === 'completed'
-                    ? 100
-                    : ($totalMilestones > 0 ? (int) round(($completedMilestones / $totalMilestones) * 100) : 0);
+        $statusLabels = [
+            'draft'       => 'BORRADOR',
+            'open'        => 'ABIERTO',
+            'matched'     => 'SQUAD ASIGNADO',
+            'in_progress' => 'EN DESARROLLO',
+            'completed'   => 'COMPLETADO',
+        ];
 
-                $nextMilestone = $project->status === 'completed'
-                    ? null
-                    : $project->milestones
-                        ->where('status', '!=', 'completed')
-                        ->sortBy('due_date')
-                        ->first();
+        $formatProject = function ($project) use ($statusLabels) {
+            $totalMilestones = $project->milestones->count();
+            $completedMilestones = $project->milestones->where('status', 'completed')->count();
 
-                $squad = $project->squad;
+            $progressPercentage = $project->status === 'completed'
+                ? 100
+                : ($totalMilestones > 0 ? (int) round(($completedMilestones / $totalMilestones) * 100) : 0);
 
-                $dueDate = ($nextMilestone && $nextMilestone->due_date)
-                    ? Carbon::parse($nextMilestone->due_date)->format('d/m/Y')
-                    : 'POR DEFINIR';
+            $nextMilestone = $project->status === 'completed'
+                ? null
+                : $project->milestones
+                    ->where('status', '!=', 'completed')
+                    ->sortBy('due_date')
+                    ->first();
 
-                $milestoneText = $nextMilestone
-                    ? mb_strtoupper($nextMilestone->title, 'UTF-8')
-                    : ($totalMilestones > 0 ? 'TODOS LOS HITOS COMPLETADOS' : 'SIN HITOS ASIGNADOS');
+            $squad = $project->squad;
 
-                $statusLabels = [
-                    'draft'       => 'BORRADOR',
-                    'open'        => 'ABIERTO',
-                    'matched'     => 'SQUAD ASIGNADO',
-                    'in_progress' => 'EN DESARROLLO',
-                    'completed'   => 'COMPLETADO',
-                ];
+            $dueDate = ($nextMilestone && $nextMilestone->due_date)
+                ? Carbon::parse($nextMilestone->due_date)->format('d/m/Y')
+                : 'POR DEFINIR';
 
-                return [
-                    'id'            => $project->id,
-                    'name'          => mb_strtoupper($project->title, 'UTF-8'),
-                    'squad'         => $squad ? $squad->squad_name : 'SIN ASIGNAR',
-                    'budget'        => $project->budget_range ? '$' . $project->budget_range : 'A CONVENIR',
-                    'progress'      => $progressPercentage,
-                    'nextMilestone' => $milestoneText,
-                    'dueDate'       => $dueDate,
-                    'status'        => $statusLabels[$project->status] ?? mb_strtoupper($project->status, 'UTF-8'),
-                    'priority'      => ($project->complexity_score && $project->complexity_score > 7) ? 'ALTA' : 'NORMAL',
-                    'skills'        => $project->skills ?? [],
-                ];
-            });
+            $milestoneText = $nextMilestone
+                ? mb_strtoupper($nextMilestone->title, 'UTF-8')
+                : ($totalMilestones > 0 ? 'TODOS LOS HITOS COMPLETADOS' : 'SIN HITOS ASIGNADOS');
+
+            return [
+                'id'            => $project->id,
+                'name'          => mb_strtoupper($project->title, 'UTF-8'),
+                'squad'         => $squad ? $squad->squad_name : 'SIN ASIGNAR',
+                'budget'        => $project->budget_range ? '$' . $project->budget_range : 'A CONVENIR',
+                'progress'      => $progressPercentage,
+                'nextMilestone' => $milestoneText,
+                'dueDate'       => $dueDate,
+                'status'        => $statusLabels[$project->status] ?? mb_strtoupper($project->status, 'UTF-8'),
+                'priority'      => ($project->complexity_score && $project->complexity_score > 7) ? 'ALTA' : 'NORMAL',
+                'skills'        => $project->skills ?? [],
+            ];
+        };
+
+        $activeProjects = $allProjects->where('status', '!=', 'completed')->map($formatProject)->values();
+        $completedProjects = $allProjects->where('status', 'completed')->map($formatProject)->values();
 
         return Inertia::render('Client/Projects', [
-            'projects' => $projects,
+            'activeProjects'    => $activeProjects,
+            'completedProjects' => $completedProjects,
         ]);
     }
     /**
