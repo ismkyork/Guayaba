@@ -16,7 +16,8 @@ const props = defineProps({
     isLeader: { type: Boolean, default: false },
     pendingInvitations: { type: Array, default: () => [] },
     logo_url: String,
-    portfolio: { type: Array, default: () => [] }
+    portfolio: { type: Array, default: () => [] },
+    isSquadPro: { type: Boolean, default: false },
 });
 
 const page = usePage();
@@ -31,6 +32,7 @@ const allSquadUsers = computed(() => {
 });
 
 const totalMembers = computed(() => allSquadUsers.value.length);
+const hasReachedPortfolioLimit = computed(() => !props.isSquadPro && props.portfolio.length >= 1);
 
 // Logo upload
 const logoFileInput = ref(null);
@@ -256,12 +258,19 @@ const removeMember = (userId) => {
                             <p class="text-xs text-slate-500 font-medium">Proyectos terminados y enlaces en vivo</p>
                         </div>
                         <ActionButton
-                            v-if="isLeader"
+                            v-if="isLeader && !hasReachedPortfolioLimit"
                             label="+ Proyecto"
                             color="rose"
                             size="sm"
                             @click="openPortfolioModal"
                         />
+                        <Link
+                            v-else-if="isLeader && hasReachedPortfolioLimit"
+                            :href="route('client.pricing')"
+                            class="px-3 py-1.5 bg-amber-50 border-2 border-amber-300 text-amber-800 text-[11px] font-black uppercase tracking-wider rounded hover:bg-amber-100 transition-colors"
+                        >
+                            Límite Esencial (1/1) • Subir a Pro
+                        </Link>
                     </div>
 
                     <div v-if="portfolio.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -31,7 +31,7 @@ class SquadController extends Controller
             }])
             ->get()
             ->map(function ($squad) {
-                $pendingRequests = \App\Models\SquadInvitation::where('squad_id', $squad->id)
+                $pendingRequests = SquadInvitation::where('squad_id', $squad->id)
                                     ->where('status', 'pending')
                                     ->count();
 
@@ -199,14 +199,15 @@ class SquadController extends Controller
         $portfolio = $portfolioQuery->get();
 
         return [
-            'squad'              => $squad,
-            'leader'             => $leader,
-            'members'            => $members,
-            'isLeader'           => $isLeader,
+            'squad'    => $squad,
+            'leader'    => $leader,
+            'members'  => $members,
+            'isLeader'   => $isLeader,
             'pendingInvitations' => $pendingInvitations,
-            'logo_url'           => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
-            'portfolio'             => $portfolio,
+            'logo_url'  => $squad->logo_path ? asset('storage/squads/' . $squad->logo_path) : null,
+            'portfolio' => $portfolio,
             'isPortfolioRestricted' => $isRestrictedClient,
+            'isSquadPro' => $squad->isPro(),
         ];
     }
 
@@ -237,6 +238,13 @@ class SquadController extends Controller
         /** @var User $user */
         $user = $request->user();
         abort_if($squad->leader_user_id !== $user->id, 403, __('messages.squads.only_leader_manage'));
+
+        // Regla Freemium: El Plan Esencial permite máximo 1 proyecto en el portafolio; el Plan Pro es ilimitado
+        if (!$squad->isPro() && $squad->portfolioProjects()->count() >= 1) {
+            return back()->withErrors([
+                'live_url' => __('messages.squads.portfolio_limit_esencial'),
+            ]);
+        }
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:120'],
