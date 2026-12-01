@@ -1,10 +1,18 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
+import ProUpgradeModal from '@/Components/ProUpgradeModal.vue';
+import { useProGate } from '@/Composables/useProGate';
 import { router, Link, usePage } from '@inertiajs/vue3';
 import logoGuayaba from '@/Assets/guayabalogo.png';
 import gsap from 'gsap';
 
 const page = usePage();
+const {
+    isUpgradeModalOpen,
+    modalFeatureName,
+    modalRouteName,
+    closeUpgradeModal,
+} = useProGate();
 const userRole = computed(() => page.props.auth.user.role_id);
 const userName = computed(() => page.props.auth.user.name);
 
@@ -432,6 +440,12 @@ onUnmounted(() => {
             </main>
         </div>
         <ChatbotWidget />
+        <ProUpgradeModal
+            :is-open="isUpgradeModalOpen"
+            :feature-name="modalFeatureName"
+            :route-name="modalRouteName"
+            @close="closeUpgradeModal"
+        />
     </div>
 </template>
 

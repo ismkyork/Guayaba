@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
+import { useProGate } from '@/Composables/useProGate';
 import { Head, Link, useForm, usePage, router } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
@@ -20,6 +21,7 @@ const props = defineProps({
     isSquadPro: { type: Boolean, default: false },
 });
 
+const { guardProFeature } = useProGate();
 const page = usePage();
 const currentUser = page.props.auth.user;
 
@@ -32,7 +34,7 @@ const allSquadUsers = computed(() => {
 });
 
 const totalMembers = computed(() => allSquadUsers.value.length);
-const hasReachedPortfolioLimit = computed(() => !props.isSquadPro && props.portfolio.length >= 1);
+
 
 // Logo upload
 const logoFileInput = ref(null);
@@ -79,8 +81,12 @@ const portfolioForm = useForm({
     description: '',
 });
 const openPortfolioModal = () => {
-    portfolioForm.clearErrors();
-    isPortfolioModalOpen.value = true;
+    const canAddProject = props.isSquadPro || props.portfolio.length < 1;
+
+    guardProFeature(canAddProject, 'proyectos ilimitados en el portafolio', () => {
+        portfolioForm.clearErrors();
+        isPortfolioModalOpen.value = true;
+    });
 };
 const deletePortfolioProject = (projectId) => {
     if (confirm('¿Seguro que deseas eliminar este proyecto del portafolio?')) {
@@ -258,19 +264,12 @@ const removeMember = (userId) => {
                             <p class="text-xs text-slate-500 font-medium">Proyectos terminados y enlaces en vivo</p>
                         </div>
                         <ActionButton
-                            v-if="isLeader && !hasReachedPortfolioLimit"
+                            v-if="isLeader"
                             label="+ Proyecto"
                             color="rose"
                             size="sm"
                             @click="openPortfolioModal"
                         />
-                        <Link
-                            v-else-if="isLeader && hasReachedPortfolioLimit"
-                            :href="route('client.pricing')"
-                            class="px-3 py-1.5 bg-amber-50 border-2 border-amber-300 text-amber-800 text-[11px] font-black uppercase tracking-wider rounded hover:bg-amber-100 transition-colors"
-                        >
-                            Límite Esencial (1/1) • Subir a Pro
-                        </Link>
                     </div>
 
                     <div v-if="portfolio.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -121,6 +121,13 @@ class Squad extends Model
                      ->orderByDesc('reputation_score');
     }
 
+    protected function casts(): array
+    {
+        return [
+            'pro_ends_at' => 'datetime',
+        ];
+    }
+
     // Devuelve las capacidades y experiencia de navegación del Squad según su plan.
      
     public function getPlanCapabilities(): array

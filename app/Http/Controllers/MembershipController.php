@@ -418,4 +418,118 @@ class MembershipController extends Controller
         return back()->with('success', __('messages.membership.success.squad_downgraded'));
     }
 
+    /**
+     * Evalúa si el usuario cumple las condiciones para desplegar el componente
+     * ProUpgradeModal según su rol, plan actual y la función solicitada.
+     */
+    public static function evaluateProUpgradeConditions(User $user, ?string $feature = null): array
+    {
+        $roleName = $user->role?->name;
+
+        // Catálogo de etiquetas listas para pasar directo a ProUpgradeModal.vue (prop featureName)
+        $featureLabels = [
+            'squad_portfolio'        => 'proyectos ilimitados en el portafolio',
+            'technical_requirements' => 'requisitos técnicos detallados',
+            'full_portfolio'         => 'el portafolio completo del squad',
+            'realtime_chat'          => 'el chat directo en tiempo real',
+            'full_contract'          => 'el contrato completo',
+        ];
+
+        $featureName = $featureLabels[$feature] ?? 'esta función';
+
+        // Los administradores no están sujetos a restricciones ni upsell
+        if ($roleName === 'admin') {
+            return [
+                'is_pro'              => false,
+                'allowed'             => true,
+                'should_show_upgrade' => false,
+                'can_upgrade'         => false,
+                'feature_name'        => $featureName,
+                'route_name'          => 'client.pricing',
+                'reason'              => null,
+                'meta'                => [],
+            ];
+        }
+
+        // Evaluación para Cliente
+        if ($roleName === 'client') {
+            $client = $user->clientProfile;
+            $isPro = (bool) $client?->isPro();
+
+            return [
+                'is_pro'              => $isPro,
+                'allowed'             => $isPro,
+                'should_show_upgrade' => !$isPro,
+                'can_upgrade'         => $client !== null,
+                'feature_name'        => $featureName,
+                'route_name'          => 'client.pricing',
+                'reason'              => $isPro ? null : 'requires_pro_plan',
+                'meta'                => [
+                    'entity_type' => 'client',
+                    'plan_type'   => $client?->plan_type ?? Client::PLAN_ESENCIAL,
+                ],
+            ];
+        }
+
+        // Evaluación para Desarrollador / Squad
+        $squad = Squad::where('leader_user_id', $user->id)->first()
+            ?? $user->squads()->first();
+        $isLeader = $squad !== null && (int) $squad->leader_user_id === (int) $user->id;
+        $isPro = (bool) $squad?->isPro();
+        $portfolioCount = $squad ? $squad->portfolioProjects()->count() : 0;
+
+        // Regla específica del portafolio: Plan Esencial permite 1 proyecto; a partir del segundo exige Pro
+        if ($feature === 'squad_portfolio') {
+            $allowed = $isPro || $portfolioCount < 1;
+
+            return [
+                'is_pro'  => $isPro,
+                'allowed'  => $allowed,
+                'should_show_upgrade' => !$allowed,
+                'can_upgrade' => $isLeader,
+                'feature_name'  => $featureName,
+                'route_name'  => 'client.pricing',
+                'reason'     => $allowed ? null : 'portfolio_limit_reached',
+                'meta'    => [
+                    'entity_type'  => 'squad',
+                    'plan_type'  => $squad?->plan_type ?? Squad::PLAN_ESENCIAL,
+                    'portfolio_count' => $portfolioCount,
+                    'portfolio_limit' => $isPro ? null : 1,
+                ],
+            ];
+        }
+
+        return [
+            'is_pro'  => $isPro,
+            'allowed'  => $isPro,
+            'should_show_upgrade' => !$isPro,
+            'can_upgrade' => $isLeader,
+            'feature_name' => $featureName,
+            'route_name'   => 'client.pricing',
+            'reason'   => $isPro ? null : 'requires_pro_plan',
+            'meta'  => [
+                'entity_type' => 'squad',
+                'plan_type'   => $squad?->plan_type ?? Squad::PLAN_ESENCIAL,
+            ],
+        ];
+    }
+
+    /**
+     * Endpoint JSON para consultar desde Vue/Axios si debe abrirse el ProUpgradeModal.
+     * 
+     */
+    public function checkProUpgradeConditions(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'feature' => ['nullable', 'string', 'max:60'],
+        ]);
+
+        return response()->json(
+            self::evaluateProUpgradeConditions(
+                $request->user(),
+                $validated['feature'] ?? null
+            )
+        );
+    }
+
 }

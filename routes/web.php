@@ -115,14 +115,15 @@ Route::middleware(['auth', 'verified', 'role:squad_member', 'check_invitation'])
 Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     // Su dashboard principal
     Route::get('/client/dashboard', [ClientDashboardController::class, 'index'])->name('client.dashboard');
+    Route::get('/client/projects', [ClientDashboardController::class, 'projects'])->name('client.projects');
+    Route::get('/client/projects/create', [ClientDashboardController::class, 'createProject'])->name('client.projects.create');
     Route::get('/client/projects/{project}', [ProjectController::class, 'clientProjectDetail'])
-    ->name('client.projects.show');
+        ->whereNumber('project')
+        ->name('client.projects.show');
     Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::post('/api/ai/generate-project', [AiGeneratorController::class, 'generateProjectDetails'])->name('ai.generate-project');
-    Route::get('/client/projects', [ClientDashboardController::class, 'projects'])->name('client.projects');
     Route::get('/client/support', [ClientDashboardController::class, 'support'])->name('client.support');
     Route::get('/client/chat', [ClientDashboardController::class, 'chat'])->name('client.chat');
-    Route::get('/client/projects/create', [ClientDashboardController::class, 'createProject'])->name('client.projects.create');
     Route::get('/client/marketplace', [ClientDashboardController::class, 'marketplace'])->name('client.marketplace');
 
     // Vista de Checkout de Pago de Hitos
@@ -186,6 +187,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     })->name('messages.index');
     Route::post('/membership/upgrade', [MembershipController::class, 'upgrade'])->name('membership.upgrade');
     Route::post('/membership/downgrade', [MembershipController::class, 'downgrade'])->name('membership.downgrade');
+    Route::get('/membership/pro-gate', [MembershipController::class, 'checkProUpgradeConditions'])
+        ->name('membership.pro-gate');
     // Vista de Membresías / Upsell (Plan Pro)
     Route::get('/client/pricing', [MembershipController::class, 'pricing'])->name('client.pricing');
     Route::post('/subscription/create', [MembershipController::class, 'createPayPalSubscription'])->name('subscription.create');
