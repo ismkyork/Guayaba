@@ -244,7 +244,7 @@ onBeforeUnmount(() => {
                 </button>
                 <span class="text-slate-800 font-semibold">Guayaba</span>
             </div>
-            <p>© {{ new Date().getFullYear() }} Guayaba — Marketplace de talento tecnológico.</p>
+            <p>© {{ new Date().getFullYear() }} Guayaba — Marketplace de talento tecnológico. En Honor a Jesus Molina, Gran Frontend y gran amigo.</p>
         </div>
     </footer>
 

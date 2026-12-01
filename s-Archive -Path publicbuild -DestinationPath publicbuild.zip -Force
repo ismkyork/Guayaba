@@ -1,0 +1,55 @@
+[33mcommit cc8d44a6ab4b2ddd666a90dd91a48be3493c95ed[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mMaykel[m[33m, [m[1;31morigin/Maykel[m[33m)[m
+Author: Maykel Blanco <maykelyork@gmail.com>
+Date:   Mon Nov 30 21:48:48 2026 -0400
+
+    Final guayaba
+
+ app/Http/Controllers/AiGeneratorController.php  | 49 [32m+++++++[m[31m------[m
+ app/Http/Controllers/MatchChatController.php    |  5 [32m+[m[31m-[m
+ app/Http/Controllers/ProjectController.php      | 73 [32m+++++++++[m[31m----------[m
+ app/Http/Controllers/ProjectMatchController.php | 11 [32m++[m[31m-[m
+ app/Http/Controllers/SquadController.php        |  5 [32m+[m[31m-[m
+ app/Http/Middleware/HandleInertiaRequests.php   |  3 [32m+[m[31m-[m
+ resources/js/Layouts/AuthenticatedLayout.vue    | 29 [32m+++++++[m[31m-[m
+ resources/js/Layouts/DashboardLayout.vue        | 45 [32m++++++++[m[31m----[m
+ resources/js/Pages/Client/CreateProject.vue     | 30 [32m++++++[m[31m--[m
+ resources/js/Pages/Negotiation/Chat.vue         | 93 [32m++++++++++++++++++++++[m[31m---[m
+ routes/web.php                                  | 20 [32m+++[m[31m---[m
+ 11 files changed, 250 insertions(+), 113 deletions(-)
+
+[33mcommit f1a1322ea08db3a7abae7741877565c844c18238[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+Merge: 80a4c9a 3bacd4c
+Author: Maykel Blanco <110444177+ismkyork@users.noreply.github.com>
+Date:   Mon Nov 30 20:53:28 2026 -0400
+
+    Merge pull request #93 from ismkyork/luna
+    
+    Portafolio con limitación PRO
+
+[33mcommit 3bacd4cb4b9fecb924f03c2f9948dc03f924b080[m
+Author: Josvely Luna <josvelyluna29@gmail.com>
+Date:   Mon Nov 30 20:11:20 2026 -0400
+
+    Nuevo botón de membresía Pro y arreglo de un botón
+
+ app/Http/Controllers/MembershipController.php | 114 [32m++++++++++++++++++++++++++[m
+ app/Models/Squad.php                          |   7 [32m++[m
+ resources/js/Layouts/DashboardLayout.vue      |  14 [32m++++[m
+ resources/js/Pages/Developer/Projects.vue     |  14 [32m+++[m[31m-[m
+ resources/js/Pages/Developer/Squads/Show.vue  |  21 [32m+++[m[31m--[m
+ routes/web.php                                |   9 [32m+[m[31m-[m
+ 6 files changed, 161 insertions(+), 18 deletions(-)
+
+[33mcommit 1ce93cbb14be40c7532fec938410e0bd9a940116[m
+Merge: f64724b d1e77b3
+Author: Josvely Luna <josvelyluna29@gmail.com>
+Date:   Mon Nov 30 19:02:48 2026 -0400
+
+    Merge remote-tracking branch 'origin/fernandito' into luna
+
+[33mcommit f64724b7a75963e281082b8aa0c132547b4fc1ae[m
+Merge: e94f83b 80a4c9a
+Author: Josvely Luna <josvelyluna29@gmail.com>
+Date:   Mon Nov 30 19:02:24 2026 -0400
+
+    Merge remote-tracking branch 'origin/main' into luna

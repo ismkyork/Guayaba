@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
 import ListCard from '@/Components/Dashboards/ListCard.vue';
@@ -23,9 +23,14 @@ const props = defineProps({
 
 const isUpgradeModalOpen = ref(false);
 const showDetailedRequirements = ref(false);
+const submittingMilestoneId = ref(null);
 
 const page = usePage();
-const isUserPro = computed(() => page.props.auth?.user?.is_pro === true);
+const authUser = computed(() => page.props.auth?.user ?? null);
+const isUserPro = computed(() => authUser.value?.is_pro === true);
+const isClientView = computed(() => page.url.startsWith('/client/'));
+const flashSuccess = computed(() => page.props.flash?.success ?? null);
+const flashError = computed(() => page.props.flash?.error ?? null);
 
 // Fallback para no romper la vista cuando el developer aún no tiene proyecto asignado.
 const project = computed(() => props.activeProject ?? {
@@ -42,6 +47,47 @@ const project = computed(() => props.activeProject ?? {
     milestones: [],
     team: [],
 });
+
+const createMilestoneForm = useForm({
+    title: '',
+    amount: '',
+});
+
+const submitMilestoneForm = useForm({
+    delivery_notes: '',
+    delivery_url: '',
+});
+
+const createMilestone = () => {
+    if (!project.value.id) return;
+
+    createMilestoneForm.post(route('projects.milestones.store', project.value.id), {
+        preserveScroll: true,
+        onSuccess: () => createMilestoneForm.reset(),
+    });
+};
+
+const openSubmitBox = (milestoneId) => {
+    submittingMilestoneId.value = submittingMilestoneId.value === milestoneId ? null : milestoneId;
+    submitMilestoneForm.reset();
+    submitMilestoneForm.clearErrors();
+};
+
+const sendMilestoneDelivery = (milestoneId) => {
+    submitMilestoneForm.post(route('milestones.submit', milestoneId), {
+        preserveScroll: true,
+        onSuccess: () => {
+            submittingMilestoneId.value = null;
+            submitMilestoneForm.reset();
+        },
+    });
+};
+
+const approveMilestone = (milestoneId) => {
+    router.post(route('milestones.approve', milestoneId), {}, {
+        preserveScroll: true,
+    });
+};
 
 const handleRequirementsClick = () => {
     if (!project.value.isSquadPro) {
@@ -68,7 +114,7 @@ const selectProject = (event) => {
 </script>
 
 <template>
-    <Head title="Proyectos | Developer" />
+    <Head :title="isClientView ? 'Proyecto | Cliente' : 'Proyectos | Developer'" />
 
     <SectionTitle
         :title="'Detalle del Proyecto'"
@@ -99,6 +145,14 @@ const selectProject = (event) => {
             </div>
         </template>
     </SectionTitle>
+
+    <div v-if="flashSuccess" class="mb-6 p-4 bg-emerald-50 border-2 border-[#2D6A4F] text-[#2D6A4F] text-xs font-black uppercase tracking-wider">
+        {{ flashSuccess }}
+    </div>
+
+    <div v-if="flashError" class="mb-6 p-4 bg-rose-50 border-2 border-[#E85D75] text-[#E85D75] text-xs font-black uppercase tracking-wider">
+        {{ flashError }}
+    </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Columna principal: Descripción e Hitos -->
@@ -148,12 +202,127 @@ const selectProject = (event) => {
             </ListCard>
 
             <ListCard title="Hitos del Proyecto" color="green">
-                <ProjectMilestone
-                    v-for="(milestone, idx) in project.milestones"
-                    :key="milestone.id ?? idx"
-                    :milestone="milestone"
-                    :index="idx"
-                />
+                <!-- Formulario rápido para que el Cliente agregue hitos / objetivos -->
+                <form
+                    v-if="isClientView && project.id"
+                    @submit.prevent="createMilestone"
+                    class="mb-5 p-4 bg-slate-50 border-2 border-slate-300 space-y-3"
+                >
+                    <p class="text-[11px] font-black text-slate-700 uppercase tracking-widest">
+                        + Agregar Objetivo / Hito al Proyecto
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input
+                            v-model="createMilestoneForm.title"
+                            type="text"
+                            required
+                            placeholder="Ej: Módulo de Nómina v1"
+                            class="sm:col-span-2 bg-white border-2 border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#2D6A4F]"
+                        />
+                        <input
+                            v-model="createMilestoneForm.amount"
+                            type="number"
+                            step="0.01"
+                            min="1"
+                            required
+                            placeholder="Monto USD (Ej: 500)"
+                            class="bg-white border-2 border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#2D6A4F]"
+                        />
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span v-if="createMilestoneForm.errors.title || createMilestoneForm.errors.amount" class="text-xs font-bold text-[#E85D75]">
+                            {{ createMilestoneForm.errors.title || createMilestoneForm.errors.amount }}
+                        </span>
+                        <button
+                            type="submit"
+                            :disabled="createMilestoneForm.processing"
+                            class="ml-auto px-4 py-2 bg-slate-900 text-white text-xs font-black uppercase tracking-wider hover:bg-[#2D6A4F] transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                            {{ createMilestoneForm.processing ? 'Guardando...' : 'Crear Hito' }}
+                        </button>
+                    </div>
+                </form>
+
+                <div class="space-y-4">
+                    <div
+                        v-for="(milestone, idx) in project.milestones"
+                        :key="milestone.id ?? idx"
+                        class="space-y-2"
+                    >
+                        <ProjectMilestone
+                            :milestone="milestone"
+                            :index="idx"
+                        />
+
+                        <!-- Barra de acciones según rol y estado del hito -->
+                        <div class="flex flex-wrap items-center justify-end gap-2 px-1">
+                            <!-- DEVELOPER (Líder): Entregar hito fondeado -->
+                            <button
+                                v-if="!isClientView && milestone.status === 'funded'"
+                                type="button"
+                                @click="openSubmitBox(milestone.id)"
+                                class="px-3 py-1.5 bg-[#2D6A4F] text-white text-xs font-black uppercase tracking-wider hover:bg-slate-900 transition-colors cursor-pointer"
+                            >
+                                {{ submittingMilestoneId === milestone.id ? 'Cancelar' : 'Entregar Avance / Solicitar Revisión' }}
+                            </button>
+
+                            <!-- CLIENTE: Pagar hito si está locked/pending -->
+                            <a
+                                v-if="isClientView && ['locked', 'pending'].includes(milestone.status)"
+                                :href="route('milestones.checkout', milestone.id)"
+                                class="px-3 py-1.5 bg-amber-500 text-slate-950 text-xs font-black uppercase tracking-wider hover:bg-amber-400 transition-colors"
+                            >
+                                Financiar Hito (Escrow)
+                            </a>
+
+                            <!-- CLIENTE: Aprobar y liberar fondos si está en revisión o fondeado -->
+                            <button
+                                v-if="isClientView && ['in_review', 'funded'].includes(milestone.status)"
+                                type="button"
+                                @click="approveMilestone(milestone.id)"
+                                class="px-3 py-1.5 bg-[#2D6A4F] text-white text-xs font-black uppercase tracking-wider hover:bg-slate-900 transition-colors cursor-pointer"
+                            >
+                                Aprobar y Liberar Fondos
+                            </button>
+                        </div>
+
+                        <!-- Caja desplegable de entrega para el Developer -->
+                        <form
+                            v-if="!isClientView && submittingMilestoneId === milestone.id"
+                            @submit.prevent="sendMilestoneDelivery(milestone.id)"
+                            class="p-4 bg-emerald-50/60 border-2 border-[#2D6A4F] space-y-3"
+                        >
+                            <p class="text-[11px] font-black text-[#2D6A4F] uppercase tracking-widest">
+                                Reportar Entrega del Hito
+                            </p>
+                            <textarea
+                                v-model="submitMilestoneForm.delivery_notes"
+                                rows="2"
+                                required
+                                placeholder="Describe qué completaste en este hito..."
+                                class="w-full bg-white border-2 border-slate-300 px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-[#2D6A4F]"
+                            />
+                            <input
+                                v-model="submitMilestoneForm.delivery_url"
+                                type="url"
+                                placeholder="URL del repositorio, demo o evidencia (opcional)"
+                                class="w-full bg-white border-2 border-slate-300 px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-[#2D6A4F]"
+                            />
+                            <div class="flex items-center justify-between">
+                                <span v-if="submitMilestoneForm.errors.delivery_notes || submitMilestoneForm.errors.delivery_url" class="text-xs font-bold text-[#E85D75]">
+                                    {{ submitMilestoneForm.errors.delivery_notes || submitMilestoneForm.errors.delivery_url }}
+                                </span>
+                                <button
+                                    type="submit"
+                                    :disabled="submitMilestoneForm.processing"
+                                    class="ml-auto px-4 py-2 bg-[#2D6A4F] text-white text-xs font-black uppercase tracking-wider hover:bg-slate-900 transition-colors cursor-pointer disabled:opacity-50"
+                                >
+                                    {{ submitMilestoneForm.processing ? 'Enviando...' : 'Confirmar Entrega' }}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
 
                 <div
                     v-if="project.milestones.length === 0"
