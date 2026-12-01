@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
 import ListCard from '@/Components/Dashboards/ListCard.vue';
@@ -24,6 +24,9 @@ const props = defineProps({
 const isUpgradeModalOpen = ref(false);
 const showDetailedRequirements = ref(false);
 
+const page = usePage();
+const isUserPro = computed(() => page.props.auth?.user?.is_pro === true);
+
 // Fallback para no romper la vista cuando el developer aún no tiene proyecto asignado.
 const project = computed(() => props.activeProject ?? {
     id: null,
@@ -33,7 +36,7 @@ const project = computed(() => props.activeProject ?? {
     budget: 'A CONVENIR',
     description: 'AÚN NO TIENES UN PROYECTO ASIGNADO A TU ESCUADRÓN.',
     isClientPro: false,
-    isSquadPro: false,
+    isSquadPro: isUserPro.value,
     detailedRequirements: null,
     progress: 0,
     milestones: [],
@@ -105,7 +108,10 @@ const selectProject = (event) => {
                     {{ project.description }}
                 </p>
 
-                <div class="mt-4 pt-4 border-t-2 border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div
+                    v-if="project.id || !project.isSquadPro"
+                    class="mt-4 pt-4 border-t-2 border-slate-200 flex flex-wrap items-center justify-between gap-3"
+                >
                     <span class="text-[11px] font-black text-slate-500 uppercase tracking-widest">
                         Requisitos Técnicos Detallados
                     </span>
@@ -126,7 +132,7 @@ const selectProject = (event) => {
                 </div>
 
                 <div
-                    v-if="project.isSquadPro && showDetailedRequirements"
+                    v-if="project.id && project.isSquadPro && showDetailedRequirements"
                     class="mt-3 p-4 bg-slate-50 border-2 border-slate-200"
                 >
                     <p

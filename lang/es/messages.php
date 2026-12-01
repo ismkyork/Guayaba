@@ -18,6 +18,7 @@ return [
         'only_leader_manage' => 'Acceso denegado. Solo el líder puede administrar este equipo.',
         'portfolio_added'    => 'Proyecto agregado al portafolio correctamente.',
         'portfolio_deleted'  => 'Proyecto eliminado del portafolio.',
+        'portfolio_limit_esencial' => 'El Plan Esencial permite cargar máximo 1 proyecto en el portafolio. Actualiza al Plan Pro para agregar proyectos ilimitados.',
     ],
     'ai' => [
         'errors' => [

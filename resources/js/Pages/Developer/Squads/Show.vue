@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
+import { useProGate } from '@/Composables/useProGate';
 import { Head, Link, useForm, usePage, router } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
@@ -16,9 +17,11 @@ const props = defineProps({
     isLeader: { type: Boolean, default: false },
     pendingInvitations: { type: Array, default: () => [] },
     logo_url: String,
-    portfolio: { type: Array, default: () => [] }
+    portfolio: { type: Array, default: () => [] },
+    isSquadPro: { type: Boolean, default: false },
 });
 
+const { guardProFeature } = useProGate();
 const page = usePage();
 const currentUser = page.props.auth.user;
 
@@ -31,6 +34,7 @@ const allSquadUsers = computed(() => {
 });
 
 const totalMembers = computed(() => allSquadUsers.value.length);
+
 
 // Logo upload
 const logoFileInput = ref(null);
@@ -77,8 +81,12 @@ const portfolioForm = useForm({
     description: '',
 });
 const openPortfolioModal = () => {
-    portfolioForm.clearErrors();
-    isPortfolioModalOpen.value = true;
+    const canAddProject = props.isSquadPro || props.portfolio.length < 1;
+
+    guardProFeature(canAddProject, 'proyectos ilimitados en el portafolio', () => {
+        portfolioForm.clearErrors();
+        isPortfolioModalOpen.value = true;
+    });
 };
 const deletePortfolioProject = (projectId) => {
     if (confirm('¿Seguro que deseas eliminar este proyecto del portafolio?')) {

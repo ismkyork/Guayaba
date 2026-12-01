@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 class Squad extends Model
 {
@@ -120,6 +121,13 @@ class Squad extends Model
                      ->orderByDesc('reputation_score');
     }
 
+    protected function casts(): array
+    {
+        return [
+            'pro_ends_at' => 'datetime',
+        ];
+    }
+
     // Devuelve las capacidades y experiencia de navegación del Squad según su plan.
      
     public function getPlanCapabilities(): array
@@ -132,5 +140,13 @@ class Squad extends Model
             'show_ads' => !$isPro, // true en esencial (con anuncios), false en pro (100% libre de anuncios)
             'featured_visibility' => $isPro, // Posicionamiento prioritario en marketplace
         ];
+    }
+    /**
+     * Verifica si el escuadrón mantiene un ciclo de facturación Pro vigente.
+     */
+    public function hasActiveBillingCycle(): bool
+    {
+        return !empty($this->pro_ends_at)
+            && Carbon::parse($this->pro_ends_at)->isFuture();
     }
 }
