@@ -51,7 +51,7 @@ class MilestoneController extends Controller
         $project->milestones()->create([
             'title' => $validated['title'],
             'amount' => $validated['amount'],
-            'status' => 'locked' // Queda bloqueado hasta que se pague el anticipo
+            'status' => 'pending' // Queda bloqueado hasta que se pague el anticipo
         ]);
 
         return redirect()->back()->with('success', __('messages.milestones.success.created'));
