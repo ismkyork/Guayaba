@@ -77,7 +77,7 @@ Route::middleware(['auth', 'verified', 'role:squad_member', 'check_invitation'])
     Route::get('/developer/projects', [DeveloperDashboardController::class, 'projects'])->name('dev.projects');
     Route::get('/developer/marketplace', [ProjectController::class, 'index'])->name('dev.marketplace');
     Route::get('/developer/support', [DeveloperDashboardController::class, 'support'])->name('dev.support');
-    Route::get('/developer/chat', [DeveloperDashboardController::class, 'chat'])->name('dev.chat');
+    Route::get('/developer/chat', fn () => redirect()->route('messages.index'))->name('dev.chat');
     
     // Rutas de Invitaciones y Miembros
     Route::post('/squads/join', [SquadMemberController::class, 'store'])->name('squads.join');
@@ -123,7 +123,7 @@ Route::middleware(['auth', 'verified', 'role:client'])->group(function () {
     Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::post('/api/ai/generate-project', [AiGeneratorController::class, 'generateProjectDetails'])->name('ai.generate-project');
     Route::get('/client/support', [ClientDashboardController::class, 'support'])->name('client.support');
-    Route::get('/client/chat', [ClientDashboardController::class, 'chat'])->name('client.chat');
+    Route::get('/client/chat', fn () => redirect()->route('messages.index'))->name('client.chat');
     Route::get('/client/marketplace', [ClientDashboardController::class, 'marketplace'])->name('client.marketplace');
 
     // Vista de Checkout de Pago de Hitos
@@ -167,7 +167,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         $user = $request->user();
 
         $match = \App\Models\ProjectMatch::whereHas('project.client', fn ($q) => $q->where('user_id', $user->id))
-            ->orWhereHas('squad', fn ($q) => $q->where('leader_user_id', $user->id))
+            ->orWhereHas('squad', fn ($q) => $q->where('leader_user_id', $user->id)
+                ->orWhereHas('members', fn ($m) => $m->where('users.id', $user->id)))
             ->latest('id')
             ->first();
 
@@ -176,11 +177,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         }
 
         if ($user->clientProfile) {
-            return redirect()->route('client.chat');
+            return redirect()->route('client.projects')
+                ->with('error', 'Aún no tienes una sala de negociación activa.');
         }
 
         if ($user->developerProfile || $user->ledSquad) {
-            return redirect()->route('dev.chat');
+            return redirect()->route('dev.projects')
+                ->with('error', 'Aún no tienes una sala de negociación activa.');
         }
 
         return redirect()->route('dashboard');
@@ -220,12 +223,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.markAllRead');
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
 
-    //Rutas del chat de negociación
     // Rutas del chat de negociación
     Route::get('/matches/{match}/chat', [ProjectMatchController::class, 'viewChat'])->name('chat.view');
     Route::post('/matches/{match}/propose-terms', [ProjectMatchController::class, 'proposeTerms'])->name('matches.proposeTerms');
     Route::post('/matches/{match}/approve', [ProjectMatchController::class, 'approveStep'])->name('matches.approve');
-    Route::post('/projects/{project}/splits', [ProjectSplitController::class, 'store'])->name('projects.splits.store');
     Route::get('/api/matches/{match}/messages', [MatchChatController::class, 'show'])->name('api.matches.messages.show');
     Route::post('/api/matches/{match}/messages', [MatchChatController::class, 'store'])->name('api.matches.messages.store');
     Route::get('/matches/{match}/contract/download', [ProjectMatchController::class, 'downloadContract'])->name('matches.contract.download');
@@ -234,8 +235,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/projects/{project}/milestones', [MilestoneController::class, 'store'])->name('projects.milestones.store');
     Route::post('/milestones/{milestone}/submit', [MilestoneController::class, 'submit'])->name('milestones.submit');
     Route::post('/milestones/{milestone}/approve', [MilestoneController::class, 'approve'])->name('milestones.approve');
-
-    // Rutas de Splits (Reparto de porcentajes del Squad)
 
     // Rutas de Splits (Reparto de porcentajes del Squad)
     Route::post('/projects/{project}/splits', [ProjectSplitController::class, 'proposeSplits'])->name('projects.splits.store');
@@ -253,4 +252,3 @@ Route::middleware('auth')->group(function () {
 
 // EL ARCHIVO DE AUTENTICACIÓN
 require __DIR__.'/auth.php';
-

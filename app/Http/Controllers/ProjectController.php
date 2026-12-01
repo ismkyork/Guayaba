@@ -32,11 +32,14 @@ class ProjectController extends Controller
                 'error' => __('messages.project.errors.corrupt_client_profile'),
             ]);
         }
-        
+
         $validatedData = $request->validated();
 
-        // Regla Freemium: solo los clientes Pro pueden publicar requisitos técnicos detallados;
-        // en el plan Esencial se guarda null para mantener la publicación genérica
+        // Regla Freemium: si un cliente básico envía requisitos técnicos detallados, disparamos el pop-up Pro
+        if (!$clientProfile->isPro() && !empty($validatedData['detailed_requirements'])) {
+            return back()->with('upgrade_required', 'requisitos técnicos detallados');
+        }
+
         $detailedRequirements = $clientProfile->isPro()
             ? ($validatedData['detailed_requirements'] ?? null)
             : null;
@@ -44,20 +47,20 @@ class ProjectController extends Controller
         // Ejecutamos la creación del proyecto y el enlace de tecnologías dentro de una transacción
         DB::transaction(function () use ($clientProfile, $validatedData, $detailedRequirements) {
             $project = Project::create([
-                'client_id' => $clientProfile->id,
-                'title' => $validatedData['title'],
-                'general_objective' => $validatedData['general_objective'],
+                'client_id'             => $clientProfile->id,
+                'title'                 => $validatedData['title'],
+                'general_objective'     => $validatedData['general_objective'],
                 'detailed_requirements' => $detailedRequirements,
-                'complexity_score' => $validatedData['complexity_score'] ?? null,
-                'budget_range' => $validatedData['budget_range'] ?? 'No especificado',
-                'status' => $validatedData['status'] ?? 'open',
+                'complexity_score'      => $validatedData['complexity_score'] ?? null,
+                'budget_range'          => $validatedData['budget_range'] ?? 'No especificado',
+                'status'                => $validatedData['status'] ?? 'open',
             ]);
 
             // Asociamos las habilidades sugeridas existentes en la tabla pivote 'project_skill'
             if (!empty($validatedData['suggested_skills'])) {
-                    $skillIds = Skill::whereIn('name', $validatedData['suggested_skills'])->pluck('id');
-                    $project->skills()->sync($skillIds);
-                }
+                $skillIds = Skill::whereIn('name', $validatedData['suggested_skills'])->pluck('id');
+                $project->skills()->sync($skillIds);
+            }
         });
 
         // Redirigimos al panel principal enviando mensaje flash de confirmación a Inertia
@@ -70,32 +73,28 @@ class ProjectController extends Controller
      */
     public function index(Request $request): Response
     {
-        // Consulta base: proyectos abiertos con carga anticipada (eager loading) del cliente para evitar consultas N+1
         $query = Project::query()
             ->with(['client.user:id,name,last_name', 'client'])
             ->where('status', 'open');
 
-        // Filtro de búsqueda por título u objetivo
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                ->orWhere('general_objective', 'like', "%{$search}%");
+                  ->orWhere('general_objective', 'like', "%{$search}%");
             });
         }
 
-        // Filtro por complejidad
         if ($request->filled('complexity_score')) {
             $complexity = $request->complexity_score;
             if (str_contains($complexity, '-')) {
                 [$min, $max] = explode('-', $complexity);
-                $query->whereBetween('complexity_score', [(int)$min, (int)$max]);
+                $query->whereBetween('complexity_score', [(int) $min, (int) $max]);
             } else {
-                $query->where('complexity_score', (int)$complexity);
+                $query->where('complexity_score', (int) $complexity);
             }
         }
 
-        // Filtro por presupuesto (rangos semiabiertos [min, max) para evitar solapamientos)
         if ($request->filled('budget_range')) {
             [$filterMin, $filterMax] = array_map('intval', explode('-', $request->budget_range));
 
@@ -110,10 +109,9 @@ class ProjectController extends Controller
                 )
             ", [$filterMax, $filterMin]);
         }
-        // Priorizamos clientes Pro mediante el scope del modelo, ordenamos del más reciente al más antiguo
+
         $projects = $query->prioritizeProClients()->latest()->paginate(6)->withQueryString();
 
-        // Transformamos la colección al formato esperado por la vista del Marketplace
         $formattedProjects = $projects->getCollection()->map(function ($project) {
             $noRequirements = __('messages.project.fallbacks.no_requirements');
             $toBeAgreed = __('messages.project.fallbacks.to_be_agreed');
@@ -136,23 +134,20 @@ class ProjectController extends Controller
             ];
         });
 
-        // Reemplazamos la colección interna del paginador sin perder los metadatos de paginación
         $projects->setCollection($formattedProjects);
 
         return Inertia::render('Developer/MarketPlace', [
             'projects' => $projects,
-            'filters' => $request->only(['search', 'complexity_score', 'budget_range']),
+            'filters'  => $request->only(['search', 'complexity_score', 'budget_range']),
         ]);
-
+    }
 
     /**
      * Muestra el detalle del proyecto seleccionado y el listado de proyectos activos
      * de todos los squads donde el desarrollador es líder o miembro.
      */
-    }
     public function devProjects(Request $request): Response
     {
-
         /** @var \App\Models\User $user */
         $user = Auth::user();
 
@@ -294,9 +289,9 @@ class ProjectController extends Controller
             'availableProjects' => $availableProjects,
         ]);
     }
+
     /**
-     * Muestra el detalle del proyecto seleccionado y el listado de proyectos activos
-     * de todos los squads donde el desarrollador es líder o miembro PERO PARA LOS CLIENTES.
+     * Muestra el detalle del proyecto seleccionado para los clientes.
      */
     public function clientProjectDetail(Project $project): Response
     {
@@ -304,7 +299,6 @@ class ProjectController extends Controller
         $user = Auth::user();
         $client = $user->clientProfile;
 
-        // Evita que un cliente vea proyectos de otro cliente
         abort_unless($client && (int) $project->client_id === (int) $client->id, 403);
 
         $project->load([
@@ -394,6 +388,7 @@ class ProjectController extends Controller
             'availableProjects' => [],
         ]);
     }
+
     /**
      * Muestra el detalle de un proyecto específico o redirige al listado según el rol del usuario.
      */
@@ -401,7 +396,6 @@ class ProjectController extends Controller
     {
         $user = $request->user();
 
-        // Si quien entra es un cliente que no es dueño del proyecto, lo bloqueamos redirigiéndolo a su panel
         if ($user->role?->name === 'client') {
             $clientProfileId = $user->clientProfile?->id;
 
@@ -409,24 +403,23 @@ class ProjectController extends Controller
                 return redirect()->route('client.projects');
             }
         }
-        // Cargamos las relaciones necesarias para el detalle del proyecto
+
         $project->load(['client.user', 'skills', 'milestones']);
         $isClientPro = $project->client && $project->client->isPro();
 
         return Inertia::render('Developer/ProjectDetail', [
             'project' => [
-                'id'   => $project->id,
-                'title' => $project->title,
-                'general_objective' => $project->general_objective,
-                // Regla Freemium: Solo mostramos el despliegue técnico completo si el cliente es Pro
+                'id'                    => $project->id,
+                'title'                 => $project->title,
+                'general_objective'     => $project->general_objective,
                 'detailed_requirements' => $isClientPro
                     ? $project->detailed_requirements
                     : __('messages.project.freemium.protected_requirements'),
-                'budget_range'  => $project->budget_range,
-                'complexity_score'  => $project->complexity_score,
-                'status' => $project->status,
-                'skills' => $project->skills,
-                'milestones'  => $project->milestones,
+                'budget_range'          => $project->budget_range,
+                'complexity_score'      => $project->complexity_score,
+                'status'                => $project->status,
+                'skills'                => $project->skills,
+                'milestones'            => $project->milestones,
             ],
         ]);
     }

@@ -240,10 +240,9 @@ class SquadController extends Controller
         abort_if($squad->leader_user_id !== $user->id, 403, __('messages.squads.only_leader_manage'));
 
         // Regla Freemium: El Plan Esencial permite máximo 1 proyecto en el portafolio; el Plan Pro es ilimitado
+
         if (!$squad->isPro() && $squad->portfolioProjects()->count() >= 1) {
-            return back()->withErrors([
-                'live_url' => __('messages.squads.portfolio_limit_esencial'),
-            ]);
+             return back()->with('upgrade_required', 'proyectos ilimitados en el portafolio');
         }
 
         $validated = $request->validate([

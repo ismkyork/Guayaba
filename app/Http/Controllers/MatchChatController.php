@@ -41,9 +41,12 @@ class MatchChatController extends Controller
         $match->loadMissing('project.client');
         $clientProfile = $match->project?->client;
 
+        // Dentro de MatchChatController::store()
         if (!$clientProfile || !$clientProfile->isPro()) {
             return response()->json([
-                'message' => __('messages.membership.errors.chat_requires_pro'),
+                'upgrade_required' => true,
+                'feature_name'     => 'el chat directo en tiempo real',
+                'message'          => __('messages.membership.errors.chat_requires_pro'),
             ], 403);
         }
 

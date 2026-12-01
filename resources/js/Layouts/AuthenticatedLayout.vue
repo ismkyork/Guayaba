@@ -1,13 +1,29 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
-import { Link } from '@inertiajs/vue3';
+import ProUpgradeModal from '@/Components/ProUpgradeModal.vue';
+import { Link, usePage } from '@inertiajs/vue3';
 
 const showingNavigationDropdown = ref(false);
+
+const page = usePage();
+const showProModal = ref(false);
+const proFeatureName = ref('esta función');
+
+watch(
+    () => page.props.flash?.upgrade_required,
+    (newFeature) => {
+        if (newFeature) {
+            proFeatureName.value = newFeature;
+            showProModal.value = true;
+        }
+    },
+    { immediate: true }
+);
 </script>
 
 <template>
@@ -194,5 +210,12 @@ const showingNavigationDropdown = ref(false);
                 <slot />
             </main>
         </div>
+
+        <!-- Pop-up global de Plan Pro -->
+        <ProUpgradeModal
+            :is-open="showProModal"
+            :feature-name="proFeatureName"
+            @close="showProModal = false"
+        />
     </div>
 </template>

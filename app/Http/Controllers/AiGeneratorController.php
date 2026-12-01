@@ -10,8 +10,8 @@ class AiGeneratorController extends Controller
 {
     public function generateProjectDetails(Request $request): JsonResponse
     {
-        $user = $request->user();
-        $clientProfile = $user?->clientProfile;
+        $user =$request->user();
+        $clientProfile =$user?->clientProfile;
 
         // 1. Verificamos que el usuario autenticado tenga un perfil de cliente válido
         if (!$clientProfile) {
@@ -21,19 +21,24 @@ class AiGeneratorController extends Controller
             ], 403);
         }
 
-        // Determinamos si el cliente tiene acceso a la IA Avanzada (Plan Pro) o IA Básica (Plan Esencial)
-        $isPro =$clientProfile->isPro();
+        // Regla Freemium: Exigir Plan Pro y disparar el pop-up en el frontend antes de llamar a Gemini
+        if (!$clientProfile->isPro()) {
+            return response()->json([
+                'success'          => false,
+                'upgrade_required' => true,
+                'feature_name'     => 'la generación de proyectos con IA',
+                'error'            => __('messages.ai.notices.basic_tier_limit'),
+            ], 403);
+        }
 
         // 2. Validación estricta: exigimos que envíen la idea y que tenga al menos 10 caracteres
         $validated =$request->validate([
             'client_idea' => ['required', 'string', 'min:10', 'max:2000'],
         ]);
 
-        $idea = $validated['client_idea'];
-        $geminiKey = config('services.gemini.key', config('services.gemini.api_key')); // Configuración segura
+        $idea = $validated['client_idea'];$geminiKey = config('services.gemini.key', config('services.gemini.api_key'));
 
-
-        // 3. Petición a Google Gemini construyendo el prompt según el nivel del plan (Básico o Pro)
+        // 3. Petición a Google Gemini (siempre modo Pro porque ya validamos arriba)
         $response = Http::withoutVerifying()
             ->withHeaders([
                 'x-goog-api-key' => $geminiKey,
@@ -41,7 +46,7 @@ class AiGeneratorController extends Controller
             ])
             ->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', [
                 'contents' => [
-                    ['parts' => [['text' => $this->buildArchitectPrompt($idea,$isPro)]]],
+                    ['parts' => [['text' => $this->buildArchitectPrompt($idea, true)]]],
                 ],
                 'generationConfig' => [
                     'responseMimeType' => 'application/json',
@@ -56,7 +61,7 @@ class AiGeneratorController extends Controller
         }
 
         // 4. Extraemos el texto crudo que devolvió Gemini
-        $iaText = $response->json('candidates.0.content.parts.0.text');
+        $iaText =$response->json('candidates.0.content.parts.0.text');
 
         // 5. Convertimos ese texto (String) a un Array asociativo de PHP
         $aiData = json_decode($iaText ?? '', true);
@@ -64,31 +69,29 @@ class AiGeneratorController extends Controller
         // 6. Verificamos que el JSON se haya decodificado correctamente
         if (json_last_error() !== JSON_ERROR_NONE || !is_array($aiData)) {
             return response()->json([
-                'error' => __('messages.ai.errors.invalid_json'),
-                'detalle' => $iaText // Lo enviamos para ver qué locura respondió la IA
+                'error'   => __('messages.ai.errors.invalid_json'),
+                'detalle' => $iaText,
             ], 500);
         }
 
-        // 7. Se lo enviamos separadito y limpio lau vista 
+        // 7. Enviamos los datos limpios a la vista
         return response()->json([
-            'success' => true,
-            'ai_tier' => $isPro ? 'advanced' : 'basic',
-            'title' => $aiData['title'] ?? 'Proyecto sin título',
+            'success'           => true,
+            'ai_tier'           => 'advanced',
+            'title'             => $aiData['title'] ?? 'Proyecto sin título',
             'general_objective' => $aiData['general_objective'] ?? $idea,
-            'complexity' => $aiData['complexity'] ?? 0,
-            'budget_range' => $aiData['budget_range'] ?? 'No definido',
-            'suggested_skills' => $aiData['suggested_skills'] ?? [], 
-            'markdown' => $aiData['markdown'] ?? '',
-            'upgrade_notice'   => $isPro ? null : __('messages.ai.notices.basic_tier_limit'),
+            'complexity'        => $aiData['complexity'] ?? 0, 'budget_range'      =>$aiData['budget_range'] ?? 'No definido',
+            'suggested_skills'  => $aiData['suggested_skills'] ?? [],
+            'markdown'          => $aiData['markdown'] ?? '',
+            'upgrade_notice'    => null,
         ]);
     }
+
     /**
      * Construye el prompt del Arquitecto de Software ajustando la profundidad técnica según el plan (Esencial vs Pro).
      */
     private function buildArchitectPrompt(string $idea, bool$isPro): string
     {
-        // Si es Plan Pro, genera el documento arquitectónico completo.
-        // Si es Plan Esencial (Básico), redacta únicamente el resumen general protegiendo la confidencialidad.
         $markdownInstructions =$isPro
             ? <<<MD_PRO
         Debes redactar la propuesta técnica detallada (IA Avanzada - Plan Pro) utilizando EXACTAMENTE este formato (usa \\n para los saltos de línea dentro del JSON):

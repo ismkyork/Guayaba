@@ -35,7 +35,7 @@ class HandleInertiaRequests extends Middleware
             
             // Datos del usuario, rol y sus proyectos disponibles
             'auth' => [
-                    'user' => $request->user() ? [
+                'user' => $request->user() ? [
                     'id' => $request->user()->id,
                     'name' => $request->user()->name,
                     'last_name' => $request->user()->last_name,
@@ -69,6 +69,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
+                'upgrade_required' => fn () => $request->session()->get('upgrade_required'),
             ],          
             
             // Notificaciones en el menú superior
