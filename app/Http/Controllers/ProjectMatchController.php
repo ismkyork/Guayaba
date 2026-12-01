@@ -395,9 +395,11 @@ class ProjectMatchController extends Controller
         ]);
     }
 
-    public function downloadContract(ProjectMatch $match, NegotiationService $negotiationService)
+        public function downloadContract(ProjectMatch $match, NegotiationService $negotiationService)
 {
     $user = auth()->user();
+
+    $match->loadMissing('project.client');
 
     // Verificar que el usuario sea el cliente dueño del proyecto o miembro del squad
     $isClient = $match->project && $match->project->client && $match->project->client->user_id === $user->id;
@@ -405,6 +407,13 @@ class ProjectMatchController extends Controller
 
     if (!$isClient && !$isSquadMember && $user->role?->name !== 'admin') {
         abort(403, 'No tienes permiso para ver este contrato.');
+    }
+
+    // Regla Freemium: El contrato completo requiere que el cliente del proyecto sea Pro
+    $isClientPro = (bool) ($match->project?->client?->isPro() ?? false);
+
+    if (!$isClientPro && $user->role?->name !== 'admin') {
+        return back()->with('upgrade_required', 'el contrato completo');
     }
 
     $filePath = "contratos/match_{$match->id}_contrato.pdf";

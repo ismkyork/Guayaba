@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import SectionTitle from '@/Components/Dashboards/SectionTitle.vue';
+import ProUpgradeModal from '@/Components/ProUpgradeModal.vue';
 import axios from 'axios';
 
 defineOptions({ layout: DashboardLayout });
@@ -16,12 +17,30 @@ const props = defineProps({
     isSquadLeader: { type: Boolean, default: false },
     isSquadMember: { type: Boolean, default: false },
     initialMilestoneId: { type: Number, default: null },
-    contractUrl: { type: String, default: '' }
+    contractUrl: { type: String, default: '' },
+    membershipCapabilities: {
+        type: Object,
+        default: () => ({
+            is_client_pro: false,
+            can_use_realtime_chat: false,
+            contract_access: 'preamble_only',
+            can_use_escrow: true,
+        }),
+    },
 });
 
 const canNegotiate = computed(() => props.isClient || props.isSquadLeader);
 const page = usePage();
 const currentUser = computed(() => page.props.auth.user);
+
+// --- ESTADO DEL MODAL PRO ---
+const showProModal = ref(false);
+const proFeatureName = ref('esta función');
+
+const openProModal = (feature) => {
+    proFeatureName.value = feature;
+    showProModal.value = true;
+};
 
 // --- ESTADO DEL CHAT ---
 const chatMessages = ref([...props.messages]);
@@ -52,6 +71,13 @@ const fetchMessages = async () => {
 
 const sendMessage = async () => {
     if (!newMessage.value.trim() || sendingMessage.value) return;
+
+    // Bloqueo preventivo si el plan del proyecto no tiene chat en tiempo real
+    if (!props.membershipCapabilities?.can_use_realtime_chat) {
+        openProModal('el chat directo en tiempo real');
+        return;
+    }
+
     sendingMessage.value = true;
     const text = newMessage.value;
     newMessage.value = '';
@@ -67,11 +93,24 @@ const sendMessage = async () => {
         scrollToBottom();
     } catch (e) {
         newMessage.value = text;
+        if (e.response?.status === 403 && e.response?.data?.upgrade_required) {
+            openProModal(e.response.data.feature_name || 'el chat directo en tiempo real');
+            return;
+        }
         const msg = e.response?.data?.message || 'No se pudo enviar el mensaje.';
         alert(msg);
     } finally {
         sendingMessage.value = false;
     }
+};
+
+// --- DESCARGA DE CONTRATO PDF (FREEMIUM) ---
+const handleDownloadContract = () => {
+    if (props.membershipCapabilities?.contract_access !== 'full') {
+        openProModal('el contrato completo');
+        return;
+    }
+    window.open(route('matches.contract.download', props.match.id), '_blank');
 };
 
 // --- PROPUESTA DE TÉRMINOS ---
@@ -168,7 +207,7 @@ const signContract = () => {
 
 onMounted(() => {
     scrollToBottom();
-    if (canNegotiate.value) {
+    if (canNegotiate.value && props.membershipCapabilities?.can_use_realtime_chat) {
         pollingInterval = setInterval(fetchMessages, 4000);
     }
 });
@@ -196,13 +235,20 @@ onUnmounted(() => {
             <p class="text-sm text-slate-600">El contrato legal PDF ya fue generado. El cliente debe depositar el anticipo del 50% en Escrow para iniciar.</p>
         </div>
         <div class="flex flex-wrap gap-3">
-                    <a
-                        :href="route('matches.contract.download', match.id)"
-                        target="_blank"
-                        class="inline-flex items-center px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition">
-                        Ver / Descargar Contrato PDF
-                    </a>
-                <a
+            <button
+                type="button"
+                @click="handleDownloadContract"
+                class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition cursor-pointer"
+            >
+                <span>Ver / Descargar Contrato PDF</span>
+                <span
+                    v-if="membershipCapabilities?.contract_access !== 'full'"
+                    class="text-[10px] font-black uppercase bg-white/20 px-1.5 py-0.5 rounded"
+                >
+                    PRO
+                </span>
+            </button>
+            <a
                 v-if="isClient && initialMilestoneId"
                 :href="route('milestones.checkout', initialMilestoneId)"
                 class="px-5 py-2.5 bg-[#2D6A4F] hover:bg-[#1b4332] text-white font-black text-sm rounded-lg shadow transition-colors"
@@ -223,6 +269,23 @@ onUnmounted(() => {
                 <span class="text-xs font-bold px-2.5 py-1 rounded bg-emerald-50 text-[#2D6A4F] border border-emerald-200">
                     {{ isContractSigned ? 'CERRADO' : 'EN NEGOCIACIÓN' }}
                 </span>
+            </div>
+
+            <!-- AVISO PLAN BÁSICO EN CHAT -->
+            <div
+                v-if="!membershipCapabilities?.can_use_realtime_chat"
+                class="px-5 py-3 bg-rose-50 border-b border-rose-200 flex items-center justify-between gap-3"
+            >
+                <p class="text-xs text-slate-700 font-medium">
+                    El chat directo en tiempo real requiere <strong class="text-[#E85D75]">Plan Pro</strong>. Aún puedes proponer términos y firmar el contrato.
+                </p>
+                <button
+                    type="button"
+                    @click="openProModal('el chat directo en tiempo real')"
+                    class="shrink-0 px-3 py-1 bg-[#E85D75] hover:bg-[#d94f6a] text-white text-[11px] font-black uppercase tracking-wider rounded transition-colors cursor-pointer"
+                >
+                    Desbloquear
+                </button>
             </div>
 
             <!-- LISTA DE MENSAJES -->
@@ -256,7 +319,8 @@ onUnmounted(() => {
                 <input
                     v-model="newMessage"
                     type="text"
-                    placeholder="Escribe una propuesta o mensaje..."
+                    :placeholder="membershipCapabilities?.can_use_realtime_chat ? 'Escribe una propuesta o mensaje...' : 'Mejora a Plan Pro para escribir en el chat en vivo...'"
+                    @focus="!membershipCapabilities?.can_use_realtime_chat && openProModal('el chat directo en tiempo real')"
                     class="flex-1 rounded-lg border-slate-300 text-sm focus:border-[#2D6A4F] focus:ring-[#2D6A4F]"
                 />
                 <button
@@ -335,7 +399,7 @@ onUnmounted(() => {
                                 {{ row.status === 'accepted' ? 'Aceptado ✓' : 'Pendiente' }}
                             </span>
                             <button
-                                v-if="!isContractSigned  && Number(row.user_id) === Number(currentUser?.id) && row.savedInDb && row.status !== 'accepted'"
+                                v-if="!isContractSigned && Number(row.user_id) === Number(currentUser?.id) && row.savedInDb && row.status !== 'accepted'"
                                 type="button"
                                 @click="acceptMySplit"
                                 :disabled="acceptingSplit"
@@ -400,4 +464,11 @@ onUnmounted(() => {
             </div>
         </div>
     </div>
+
+    <ProUpgradeModal
+        :is-open="showProModal"
+        :feature-name="proFeatureName"
+        route-name="client.pricing"
+        @close="showProModal = false"
+    />
 </template>

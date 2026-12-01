@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import ProUpgradeModal from '@/Components/ProUpgradeModal.vue';
 import { useProGate } from '@/Composables/useProGate';
 import { router, Link, usePage } from '@inertiajs/vue3';
@@ -11,8 +11,26 @@ const {
     isUpgradeModalOpen,
     modalFeatureName,
     modalRouteName,
+    openUpgradeModal,
     closeUpgradeModal,
 } = useProGate();
+
+// Escucha el flash 'upgrade_required' que envían los controladores de Laravel
+watch(
+    () => page.props.flash?.upgrade_required,
+    (feature) => {
+        if (feature) {
+            if (typeof openUpgradeModal === 'function') {
+                openUpgradeModal(feature);
+            } else {
+                modalFeatureName.value = feature;
+                isUpgradeModalOpen.value = true;
+            }
+        }
+    },
+    { immediate: true }
+);
+
 const userRole = computed(() => page.props.auth.user.role_id);
 const userName = computed(() => page.props.auth.user.name);
 
@@ -49,7 +67,6 @@ const roleConfig = computed(() => {
 const isProPlan = computed(() => {
     return page.props.auth?.user?.is_pro === true;
 });
-// ------------------------------------------------
 
 // ========== MENÚ DINÁMICO POR ROL ==========
 const menuOptions = computed(() => {
@@ -60,6 +77,14 @@ const menuOptions = computed(() => {
         icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9' 
     };
 
+    // Ítem unificado de Negociación (apunta a messages.index -> chat.view)
+    const negotiationItem = {
+        id: 'negotiation',
+        name: 'Negociación',
+        route: 'messages.index',
+        icon: 'M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z'
+    };
+
     if (userRole.value === 3) {
         return [
             { id: 'Dashboard', name: 'Panel', route: 'dev.dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
@@ -68,7 +93,7 @@ const menuOptions = computed(() => {
             { id: 'marketplace', name: 'Marketplace', route: 'dev.marketplace', icon: 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-1.5 1.5M17 13l1.5 1.5M9 21h6M12 18v3M6 21h12' },
             notificationsItem,
             { id: 'support', name: 'Soporte IA', route: 'dev.support', icon: 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z' },
-            { id: 'chat', name: 'Chat', route: 'dev.chat', icon: 'M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z' }
+            negotiationItem,
         ];
     }
     else if (userRole.value === 2) {
@@ -78,7 +103,7 @@ const menuOptions = computed(() => {
             { id: 'marketplace', name: 'Explorar squads', route: 'client.marketplace', icon: 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-1.5 1.5M17 13l1.5 1.5M9 21h6M12 18v3M6 21h12' },
             notificationsItem,
             { id: 'support', name: 'Soporte IA', route: 'client.support', icon: 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z' },
-            { id: 'chat', name: 'Chat', route: 'client.chat', icon: 'M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z' }
+            negotiationItem,
         ];
     }
     else {
@@ -99,6 +124,10 @@ const isRouteActive = (routeName) => {
     
     if (routeName === 'notifications.index') {
         return page.component === 'Notifications/Index';
+    }
+
+    if (routeName === 'messages.index') {
+        return page.component === 'Negotiation/Chat';
     }
     
     const viewName = routeName.split('.').pop().toLowerCase();
@@ -129,15 +158,12 @@ class Particle {
         this.y = y;
         this.vx = (Math.random() - 0.5) * 0.2;
         this.vy = (Math.random() - 0.5) * 0.2;
-        // Partículas más grandes: 8-16px
         this.size = Math.random() * 8 + 6;
         this.width = this.size;
         this.height = this.size * (Math.random() * 0.5 + 0.75);
-        // Opacidad más alta: 0.5-0.9
         this.alpha = Math.random() * 0.4 + 0.5;
         this.rotation = Math.random() * 90;
         this.rotationSpeed = (Math.random() - 0.5) * 0.3;
-        // Colores más saturados
         const colors = ['#2D6A4F', '#E85D75', '#8B5CF6', '#F59E0B', '#10B981', '#EF4444'];
         this.color = colors[Math.floor(Math.random() * colors.length)];
         this.isLine = Math.random() > 0.7;
@@ -183,7 +209,6 @@ class Particle {
             ctx.stroke();
         } else {
             ctx.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
-            // Borde más visible
             if (this.size > 8) {
                 ctx.globalAlpha = this.alpha * 0.4;
                 ctx.lineWidth = 1.5;
@@ -208,7 +233,6 @@ const initParticles = () => {
         canvas.width = width;
         canvas.height = height;
         particles = [];
-        // Menos partículas pero más grandes: 30
         for (let i = 0; i < 35; i++) {
             particles.push(new Particle(
                 Math.random() * width,
@@ -237,7 +261,6 @@ const initParticles = () => {
 
 // ========== GSAP ANIMACIONES ==========
 const animateSidebar = () => {
-    // Animación de entrada para los ítems del sidebar
     gsap.fromTo('.sidebar-item', 
         { opacity: 0, x: -30, scale: 0.95 },
         { 
@@ -253,7 +276,6 @@ const animateSidebar = () => {
 };
 
 const animateHeader = () => {
-    // Animación de entrada para el header
     gsap.fromTo('header', 
         { opacity: 0, y: -20 },
         { 
@@ -266,7 +288,6 @@ const animateHeader = () => {
 };
 
 const animateParticlesEntrance = () => {
-    // Animación de aparición gradual de partículas
     if (canvasRef.value) {
         gsap.fromTo(canvasRef.value, 
             { opacity: 0 },

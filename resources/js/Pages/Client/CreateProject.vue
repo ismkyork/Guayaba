@@ -2,20 +2,23 @@
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 import axios from 'axios';
+import ProUpgradeModal from '@/Components/ProUpgradeModal.vue';
 
-// 1. Estado para la generación de IA
+// 1. Estado para la generación de IA y Modal Pro
 const clientIdea = ref('');
 const isGenerating = ref(false);
 const aiError = ref(null);
 const aiTier = ref(null);
 const upgradeNotice = ref(null);
+const showProModal = ref(false);
+const proFeatureName = ref('la generación de proyectos con IA');
 
 // 2. Formulario de Inertia
 const form = useForm({
     title: '',
     general_objective: '',
     detailed_requirements: '',
-    complexity_score: 0, //
+    complexity_score: 0,
     status: 'open',
     budget_range: 'No especificado',
     suggested_skills: []
@@ -36,7 +39,6 @@ const generateWithAI = async () => {
     upgradeNotice.value = null;
 
     try {
-        // ✨ CORRECCIÓN: Cambiamos 'client_idea' por 'idea' para que coincida con el backend
         const response = await axios.post('/api/ai/generate-project', {
             client_idea: clientIdea.value
         });
@@ -44,16 +46,19 @@ const generateWithAI = async () => {
         if (response.data.success) {
             aiTier.value = response.data.ai_tier;
             upgradeNotice.value = response.data.upgrade_notice || null;
-            // ✨ CORRECCIÓN: Mapeamos exactamente las claves del JSON que devuelve el backend
             form.title = response.data.title;
             form.detailed_requirements = response.data.markdown;
             form.complexity_score = response.data.complexity;
             form.budget_range = response.data.budget_range;
             form.suggested_skills = response.data.suggested_skills;
-            // El objetivo general es exactamente lo que el cliente redactó
             form.general_objective = response.data.general_objective || clientIdea.value;
         }
     } catch (error) {
+        if (error.response?.status === 403 && error.response?.data?.upgrade_required) {
+            proFeatureName.value = error.response.data.feature_name || 'la generación de proyectos con IA';
+            showProModal.value = true;
+            return;
+        }
         aiError.value = error.response?.data?.error || 'Ocurrió un error al conectar con la IA.';
         console.error(error);
     } finally {
@@ -123,9 +128,13 @@ const submitProject = (status = 'open') => {
                             <span class="font-black text-indigo-700 uppercase block mb-0.5">✨ IA Básica </span>
                             {{ upgradeNotice }}
                         </div>
-                        <Link :href="route('client.pricing')" class="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider px-4 py-2 rounded transition-colors">
+                        <button
+                            type="button"
+                            @click="proFeatureName = 'la IA avanzada y requisitos técnicos detallados'; showProModal = true"
+                            class="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider px-4 py-2 rounded transition-colors"
+                        >
                             Mejorar a Pro
-                        </Link>
+                        </button>
                     </div>
 
                     <div class="w-full">
@@ -200,4 +209,11 @@ const submitProject = (status = 'open') => {
             </div>
         </div>
     </div>
+
+    <ProUpgradeModal
+        :is-open="showProModal"
+        :feature-name="proFeatureName"
+        route-name="client.pricing"
+        @close="showProModal = false"
+    />
 </template>
